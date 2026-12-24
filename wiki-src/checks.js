@@ -11,11 +11,11 @@
   window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))
   window.addEventListener('error',e=>errors.push(String(e.message)+' at '+e.lineno+':'+e.colno))
   try{
-    memory.book=[];memory.pack=[];memory.fav=[];memory.note=''
+    memory.book=[];memory.pack=[];memory.fav=[];memory.study=[];memory.note=''
     const keys=new Set()
     const full=window===window.parent||innerWidth===1350
     const selection = Object.keys(pages).filter((k,i)=>full||!DB.regions.hasOwnProperty(k)||k.startsWith('hall-')||k.startsWith('sea_')||i%26===0)
-    t(Object.keys(pages).length===921,'catalog size')
+    t(Object.keys(pages).length===944&&Object.keys(DB.course).length===22,'catalog size')
     t(DB.creatures.length===67,'creatures')
     t(pages['rim_ward'].title==='祈风警示灯'&&pages['entity-rim_ward'].title==='鸣角鹿','different registries')
     for(const k of selection){
@@ -26,10 +26,89 @@
         t(document.documentElement.scrollWidth<=window.innerWidth+1,k+' width '+document.documentElement.scrollWidth)
         t(root.scrollWidth<=root.clientWidth+1,k+' body overflow '+root.scrollWidth+'/'+root.clientWidth)
         t(new Set($$('[id]').map(el=>el.id)).size===$$('[id]').length,k+' duplicate ID')
-        t($$('main a').every(el=>Object.hasOwn(pages,el.hash.slice(1))),k+' links')
+        const release=$('.cover .actions a.release')
+        if(k==='home'){
+          t($$('main .release').length===1&&release?.href==='https://github.com/powchan/Made-in-Abyss/releases/latest','latest release URL')
+          // Observe the click after the document router, then stop navigation in the test only.
+          let allowed=false
+          window.addEventListener('click',e=>{allowed=!e.defaultPrevented;e.preventDefault()},{once:true})
+          release.click()
+          t(allowed,'release navigation')
+        }
+        t($$('main a').every(el=>(k==='home'&&el===release)||(el.getAttribute('href').startsWith('#')&&Object.hasOwn(pages,el.hash.slice(1)))),k+' links')
         for(let e of $$('main img[data-pix]'))keys.add(e.dataset.pix)
         for(let e of $$('main .recipe'))t(e.querySelectorAll('.slot').length===(e.classList.contains('proc')?2:9),k+' recipe width')
     }
+    render('guides')
+    t(studyIds.size===100,'unique guide steps')
+    for(const [q,k] of [['怎么进深渊','gate'],['怎么回主世界','rescue'],['水下怎么呼吸','sea'],['星环怎么转','vortex'],['怎么做白笛','whistle'],['怎么寄东西','mail']]){
+      t(lookup(q)[0]==='guide-'+k,'guide search '+q)
+    }
+    for(const [group,n] of [['初次探窟',7],['七层实战',7],['专项技巧',8],['全部',22]]){
+      $('[data-course-filter="'+group+'"]').click()
+      t($$('[data-unit]:not([hidden])').length===n,'guide filter '+group)
+    }
+    for(const [key,info] of Object.entries(DB.course)){
+      render(key)
+      t(lookup(pages[key].title)[0]===key,'indexing '+key)
+      const fields=$$('[data-list="study"]')
+      t(fields.length===info.steps.length&&fields.every((b,i)=>b.value===key+'.'+i),'guide checklist '+key)
+      t($$('.gd-adj a').length===2&&$$('main details').length>=2,'lesson navigation '+key)
+      if(info.group==='七层实战'){
+        const quiz=$('.gd-practice')
+        const right=['guide-rim','guide-forest','guide-fault','guide-goblets','guide-sea','guide-city','guide-vortex'].indexOf(key)
+        t(Number(quiz.dataset.answer)===[1,0,2,1,0,2,1][right],'lesson solution '+key)
+        for(const b of $$('[data-attempt]')){
+          b.click()
+          const win=b.dataset.attempt===quiz.dataset.answer
+          t(quiz.dataset.solved===String(win)&&quiz.querySelector('output').textContent.includes(b.dataset.tip),'quiz response '+key)
+        }
+        const s=$('.gd-spoiler')
+        t(!s.open,'example hidden '+key)
+        s.querySelector('summary').click()
+        t(s.open&&s.textContent.includes('实测'),'example opens '+key)
+      }
+      t(root.scrollWidth<=root.clientWidth+1,'lesson interaction width '+key)
+    }
+    render('guide-pack')
+    const bill=()=>by('gd-bill').textContent
+    t(bill().includes('铜锭 × 7')&&bill().includes('钻石 × 1')&&bill().includes('红石粉 × 3'),'starter supplies')
+    $('[data-buy-preset="none"]').click()
+    t(!$$('[data-buy]:checked').length&&!bill().includes('铜锭'),'empty supplies')
+    $('[data-buy-preset="next"]').click()
+    t(bill().includes('鸣纹碎片 × 3')&&bill().includes('祈祷陶片 × 2'),'advanced supplies')
+    $('[data-buy][value="relay"]').click()
+    t(bill().includes('鸣纹碎片 × 1'),'remove relay')
+    render('guide-climb')
+    for(const [power,height,hits] of [[1,9,0],[1,9.5,1],[0,30,0],[2,9.5,2],[6,3.5,0]]){
+      change('gd-force',power);change('gd-rise',height)
+      t(by('gd-ascent-result').textContent.includes('触发 '+hits+' 次'),'strain '+power+' '+height)
+    }
+    render('guide-mail')
+    for(const [qty,n] of [[1,1],[16,1],[17,2],[35,3],[64,4]]){
+      change('gd-floor',7);change('gd-qty',qty)
+      t(by('gd-parcels').textContent.includes('需要 '+n+' 艘')&&by('gd-parcels').textContent.includes('70 秒'),'postage '+qty)
+    }
+    const untouched=JSON.stringify([memory.fav,memory.pack,memory.book,memory.note])
+    const checkFirst=()=>$('[data-list="study"]').click()
+    render('guide-pack')
+    checkFirst()
+    render('home')
+    t($('[data-resume]').hash==='#guide-pack'&&$('[data-resume]').dataset.partial==='true','resume from home')
+    render('guide-pack')
+    t($('[data-list="study"]').checked&&notesText().includes('☑ '+DB.course['guide-pack'].steps[0]),'progress export')
+    $$('.gd-steps input:not(:checked)').forEach(box=>box.click())
+    render('guides')
+    t($('.gd-next').hash==='#guide-gate','continue with next lesson')
+    $('[data-course-filter="未完成"]').click()
+    t($$('[data-unit]:not([hidden])').length===21&&$('[data-unit="guide-pack"]').hidden,'hide complete lessons')
+    render('saved')
+    t($('#gd-review a.mini').hash==='#guide-pack','completed chapter in notes')
+    t(untouched===JSON.stringify([memory.fav,memory.pack,memory.book,memory.note]),'older notebook unchanged')
+    memory.study=[...studyIds];render('guides')
+    $('[data-course-filter="未完成"]').click()
+    t(!by('course-done').hidden&&$('.gd-dashboard progress').value===100,'all guides completed')
+    memory.study=[];writeMemory()
     render('atlas')
     for(let h=-384;h<=287;h++){
        change('height',h)

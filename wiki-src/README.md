@@ -25,9 +25,19 @@ python -X utf8 wiki-src/primer.py
 - `app.js` 负责检索、试算、翻页和读者本机的勾选记录。`checks.js` 仅在测试页面使用。
 - `tools\release.py` 只接受本地复测的八个独立目录，要求模组和 Fabric API 与打包输入逐字节相同。使用 `python -X utf8 tools/release.py --help` 查看参数。实测包内包含去除本机路径及主机名的结果、日志节选和原图，不含完整测试实例、账号、游戏文件或存档。
 
+## 探窟教程
+
+[教程目录](https://powchan.github.io/made-in-abyss/wiki/#guides)覆盖初次探窟、七层实战与专项技巧。教程页的勾选进度、行囊清单和笔记由浏览器本地管理。计算器不会读取玩家存档。
+
+- `tutorial_start.py` 编写入门流程，合成用量取自本版配方。
+- `tutorial_layers.py` 记录七层的实际操作，例题对应实测包的 `evidence/route/puzzles.txt`。实际解谜以当前存档路碑为准。
+- `tutorial_projects.py` 讲解装备、营地、寄货、白笛、交易、两类首领和返程救援。
+- `tutorials.py` 生成目录、步骤与相关词条链接。调整步骤次序时请兼顾浏览器里已保存的勾选记录。`tutorials.js` 和 `tutorials.css` 提供交互和版式。
+- `checks.js` 检查下载入口、教程筛选、进度导出、练习反馈、用料与负荷等计算。线上版和单文件版都能从首页跳到 [GitHub 最新发布页](https://github.com/powchan/Made-in-Abyss/releases/latest)。
+
 ## 发布到静态站点
 
-从解压后的玩家包中取出 `来自深渊-Wiki.html`，或使用上面的生成结果。命令的第二个参数是要新建的输出目录。
+使用以上步骤从当前分支重新生成的 `wiki/来自深渊-Wiki.html`。原版 v2.0.0 玩家整包内保留了发布当天的离线 Wiki，直接用它导出会缺少后来增补的教程。命令的第二个参数是要新建的输出目录。
 
 ```powershell
 python -X utf8 wiki-src/export_web.py "wiki/来自深渊-Wiki.html" "dist/made-in-abyss/wiki"

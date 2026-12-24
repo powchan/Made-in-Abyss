@@ -33,6 +33,8 @@ footer button{margin-left:auto;color:var(--green)}footer .si{width:16px!importan
 .cover p{font-size:16px;line-height:1.9;max-width:26em;text-wrap:pretty;color:#f3f4eb}
 .actions{gap:13px;flex-wrap:wrap;margin-top:23px}.actions a,.solid{display:inline-flex;gap:12px;align-items:center;justify-content:center;padding:10px 17px;border:1px solid #e6e5cf90;border-radius:6px;color:white;line-height:1.45;font-size:15px;background:#18322b48}
 .actions a:hover{background:#14291fd1}.actions .solid,.solid{background:#f2d49d;border-color:#f2d49d;color:#17372f;font-weight:700}.actions .solid:hover,.solid:hover{background:#ffe5b5}
+.actions .release{gap:8px;background:#086254;border-color:#89c8af;font-weight:600}.actions .release:hover{background:#117968}
+@media(max-width:560px){.cover .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.actions .release{grid-column:1/-1}.cover .actions a{min-height:44px}}
 .photo-switch{position:absolute;bottom:20px;right:24px;display:flex;align-items:center;gap:7px;color:#fff4db;font-size:13px}
 .photo-switch a{color:inherit;text-shadow:0 1px 5px black;margin-right:5px}.photo-switch button,.viewer-btn{border-radius:50%;border:1px solid #ffffff70;background:#0d282592;width:32px;height:32px;display:grid;place-items:center}.photo-switch button:hover{background:#276154}
 .quick{margin:18px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}

@@ -75,10 +75,12 @@ function populate(scope=root){
   })
 }
 const storeKey='deepwell-wiki.1'
-let memory={book:[],pack:[],fav:[],note:''},persist=true
+const studyIds=new Set(Object.entries(DB.course).flatMap(([key,v])=>v.steps.map((_,i)=>key+'.'+i)))
+let memory={book:[],pack:[],fav:[],study:[],note:''},persist=true
 try{
   const raw=JSON.parse(localStorage.getItem(storeKey)||'{}')
   for(const key of ['book','pack','fav'])if(Array.isArray(raw[key]))memory[key]=[...new Set(raw[key].filter(id=>typeof id==='string'&&(key==='book'?relics.includes(id):Object.hasOwn(key==='pack'?DB.packNames:pages,id))))]
+  if(Array.isArray(raw.study))memory.study=[...new Set(raw.study.filter(id=>studyIds.has(id)))]
   if(typeof raw.note==='string')memory.note=raw.note.slice(0,3000)
 }catch{persist=false}
 function writeMemory(){
@@ -101,6 +103,7 @@ function mark(){
     n.textContent=(id==='pack'?'已准备 ':'已收集 ')+memory[id].length+' / '+(id==='pack'?9:15)+(persist?'':' · 当前仅本次有效')
   })
   if(by('coverage'))by('coverage').style.width=(memory.book.length*100/15)+'%'
+  if(['home','saved','guides'].includes(pageKey)||Object.hasOwn(DB.course,pageKey))markLessons()
 }
 function favorite(k){
    memory.fav=memory.fav.includes(k)?memory.fav.filter(v=>v!==k):[k,...memory.fav]
@@ -120,7 +123,7 @@ function notes(){
 }
 function notesText(){
   const list=(ids,pack=false)=>ids.length?ids.map(k=>'• '+(pack?DB.packNames[k]:pages[k].title)).join('\n'):'暂无'
-  return '来自深渊　/　我的探窟笔记　2.0.0\n\n'+memory.note+'\n\n已收藏\n'+list(memory.fav)+'\n\n已准备的行囊\n'+list(memory.pack,true)+'\n\n已收集的遗物\n'+list(memory.book)
+  return '来自深渊　/　我的探窟笔记　2.0.0\n\n'+memory.note+'\n\n已收藏\n'+list(memory.fav)+'\n\n已准备的行囊\n'+list(memory.pack,true)+'\n\n已收集的遗物\n'+list(memory.book)+'\n\n探窟教程进度\n'+lessonNotes()
 }
 function exportNotes(){
   const str=notesText()
@@ -270,6 +273,7 @@ function lookup(q){
   }
   return Object.values(pages).map(p=>[p.key,score(p)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0])
 }
+let resumeLesson=''
 let searchQueue=[]
 function moreHits(){
   by('more-hits')?.remove()
@@ -345,7 +349,12 @@ function render(key,scroll=true){
        header=crumb+'<div class="article-title">'+pic(p.icon,62)+'<div><span>'+p.label+'</span><h1>'+p.title+'</h1></div>'+(p.key==='saved'?'':'<button id="bookmark"></button>')+'</div><div class="lede">'+p.summary+'</div>'
     }
     root.innerHTML=home?p.body:'<article>'+header+p.body+'</article>'
-    if(home)switchCover(0)
+    if(home){
+      switchCover(0)
+      $('.cover .actions').insertAdjacentHTML('beforeend',
+        '<a class="release" href="https://github.com/powchan/Made-in-Abyss/releases/latest" title="前往 GitHub 最新发布页">'+
+        '<svg class="si" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载最新版</a>')
+    }
     if(pageKey==='atlas')locate()
     if(pageKey==='divert')simulate()
     if(pageKey==='dig')identify()
@@ -361,22 +370,36 @@ function render(key,scroll=true){
     if(by('tailor'))planGear()
     if(by('ring-lab'))orbit()
     if(pageKey==='saved')notes()
+    if(Object.hasOwn(DB.course,pageKey))updateLessonTools()
     mark();populate()
     if(scroll){window.scrollTo(0,0);root.focus({preventScroll:true})}
+    if(resumeLesson===pageKey){
+      const next=$('.gd-steps input:not(:checked)')
+      if(next){
+        next.closest('li').scrollIntoView({block:'start'})
+        next.focus({preventScroll:true})
+      }
+    }
+    resumeLesson=''
 }
 document.addEventListener('click',ev=>{
   const a=ev.target.closest('a')
   if(a){
     if(a.getAttribute('href')==='#maincontent'){ev.preventDefault();root.focus();return}
+    if(a.hasAttribute('data-resume')&&a.dataset.partial==='true'&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!ev.altKey&&ev.button===0)
+      resumeLesson=a.hash.slice(1)
     if(finder.open)finder.close()
     menu(false)
-    if(a.hash===location.hash){ev.preventDefault();window.scrollTo(0,0)}
+    if(a.hash&&a.getAttribute('href')===location.hash){ev.preventDefault();window.scrollTo(0,0)}
     return
   }
   if(ev.target===finder||ev.target===viewer){ev.target.close();return}
   const b=ev.target.closest('button')
   if(!b)return
   const d=b.dataset
+  if(d.courseFilter)filterLessons(d.courseFilter)
+  if(d.buyPreset)setSupplies(d.buyPreset)
+  if(d.attempt!==undefined)answerLesson(b)
   if(b.id==='search-open')openSearch()
   if(b.id==='menu')menu(true)
   if(b.id==='veil'||b.id==='menu-close')menu(false)
@@ -421,6 +444,7 @@ document.addEventListener('click',ev=>{
 })
 root.addEventListener('input',ev=>{
   const e=ev.target
+  if(e.id.startsWith('gd-')||e.hasAttribute('data-buy'))updateLessonTools()
   if(e.id==='filter')runFilter()
   if(e.id==='height')locate()
   if(['power','other','anchor-mode','with-crown'].includes(e.id))simulate()
