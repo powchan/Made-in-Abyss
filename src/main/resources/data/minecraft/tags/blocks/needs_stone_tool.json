@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:echo_ore",
+    "deepwell:rim_ore",
+    "deepwell:rim_metal",
+    "deepwell:forest_ore",
+    "deepwell:forest_metal"
+  ]
+}

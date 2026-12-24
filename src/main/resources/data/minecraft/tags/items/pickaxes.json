@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_pickaxe",
+    "deepwell:forest_pickaxe",
+    "deepwell:fault_pickaxe",
+    "deepwell:goblets_pickaxe",
+    "deepwell:sea_pickaxe",
+    "deepwell:city_pickaxe",
+    "deepwell:vortex_pickaxe"
+  ]
+}

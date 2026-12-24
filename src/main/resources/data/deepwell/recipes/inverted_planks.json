@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:inverted_log"
+    }
+  ],
+  "result": {
+    "item": "deepwell:inverted_planks",
+    "count": 4
+  }
+}

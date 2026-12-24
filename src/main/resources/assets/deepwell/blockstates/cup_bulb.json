@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=false": {
+      "model": "deepwell:block/cup_bulb_bud"
+    },
+    "ripe=true": {
+      "model": "deepwell:block/cup_bulb"
+    }
+  }
+}

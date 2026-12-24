@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_sword",
+    "deepwell:forest_sword",
+    "deepwell:fault_sword",
+    "deepwell:goblets_sword",
+    "deepwell:sea_sword",
+    "deepwell:city_sword",
+    "deepwell:vortex_sword"
+  ]
+}

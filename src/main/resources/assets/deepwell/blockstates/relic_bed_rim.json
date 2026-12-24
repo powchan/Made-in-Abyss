@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "dust=0,moon=false": {
+      "model": "deepwell:block/relic_bed_rim_sun0"
+    },
+    "dust=1,moon=false": {
+      "model": "deepwell:block/relic_bed_rim_sun1"
+    },
+    "dust=2,moon=false": {
+      "model": "deepwell:block/relic_bed_rim_sun2"
+    },
+    "dust=0,moon=true": {
+      "model": "deepwell:block/relic_bed_rim_moon0"
+    },
+    "dust=1,moon=true": {
+      "model": "deepwell:block/relic_bed_rim_moon1"
+    },
+    "dust=2,moon=true": {
+      "model": "deepwell:block/relic_bed_rim_moon2"
+    }
+  }
+}

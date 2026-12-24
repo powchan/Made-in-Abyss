@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:prism_ore",
+    "deepwell:fault_ore",
+    "deepwell:fault_metal",
+    "deepwell:goblets_ore",
+    "deepwell:goblets_metal",
+    "deepwell:sea_ore",
+    "deepwell:sea_metal",
+    "deepwell:city_ore",
+    "deepwell:city_metal"
+  ]
+}

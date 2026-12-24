@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:forest_metal"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:forest_ingot_unpack"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:forest_ingot_unpack"]}}

@@ -1,0 +1,68 @@
+package dev.deepwell.wild;
+
+import dev.deepwell.Deepwell;
+import dev.deepwell.depth.Band;
+import dev.deepwell.explore.Folio;
+import dev.deepwell.probe.Explorer;
+import java.util.*;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.*;
+import net.minecraft.entity.*;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.test.*;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.*;
+import net.minecraft.world.Difficulty;
+
+public final class JournalTests implements FabricGameTest {
+    @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=450)
+    public void lookThroughAirNotWalls(TestContext c) {
+        var w=c.getWorld().getServer().getWorld(Deepwell.ABYSS);
+        var q=new BlockPos(-70,263,69);
+        Explorer.whenReady(c,w,()->{
+            w.getServer().setDifficulty(Difficulty.NORMAL,true);
+            for(int x=-1;x<=1;x++)for(int y=-1;y<=3;y++)for(int z=0;z<=11;z++)
+                w.setBlockState(q.add(x,y,z),(y<0?Blocks.STONE:Blocks.AIR).getDefaultState(),Block.NOTIFY_LISTENERS);
+            try(var a=new Explorer(c,"SurveyorOne");var b=new Explorer(c,"SurveyorTwo")){
+                a.visit(w,q);b.visit(w,q.east());
+                var f=Folio.get(w);var id=a.player.getUuid();
+                var animal=(Resident)Species.get(Band.at(0),3).type.create(w);
+                animal.refreshPositionAndAngles(q.getX()+.5,q.getY(),q.getZ()+8.5,0,0);
+                animal.setAiDisabled(true);
+                c.assertTrue(w.spawnEntity(animal),"Spawn failed");
+                a.hands(FieldJournal.BOOK,null);
+                a.player.setSneaking(true);a.player.setPitch(4);
+                var cover=q.south(4);
+                w.setBlockState(cover,Blocks.STONE.getDefaultState());w.setBlockState(cover.up(),Blocks.STONE.getDefaultState());
+                a.use();
+                c.assertTrue(f.sightings(id).isEmpty()&&FieldJournal.target(a.player)==null,"Occlusion bypass");
+                w.setBlockState(cover,Blocks.AIR.getDefaultState());w.setBlockState(cover.up(),Blocks.AIR.getDefaultState());
+                c.assertTrue(FieldJournal.target(a.player)==animal,"Cannot focus visible stag");
+                a.player.getItemCooldownManager().remove(FieldJournal.BOOK);
+                a.use();
+                c.assertTrue(f.sightings(id).get(3)&&!f.studies(id).get(3),"No observation");
+                a.hands(animal.kind().food(),null);a.player.setSneaking(false);
+                a.visit(w,q.south(7));animal.interact(a.player,Hand.MAIN_HAND);
+                c.assertTrue(f.studies(id).get(3),"Feeding not recorded");
+                animal.discard();
+                var enemy=Species.get(Band.at(0),4).type.create(w);
+                enemy.refreshPositionAndAngles(q.getX()+.5,q.getY(),q.getZ()+9.5,0,0);
+                c.assertTrue(w.spawnEntity(enemy),"Hunter spawn failed");
+                enemy.damage(a.player.getDamageSources().playerAttack(a.player),1000f);
+                c.assertTrue(f.studies(id).get(4),"Kill not recorded");
+                var bId=b.player.getUuid();
+                c.assertTrue(f.sightings(bId).isEmpty(),"Cross-player discovery leak");
+                var types=new HashSet<EntityType<?>>();
+                for(int i=0;i<FieldJournal.COUNT;i++){
+                    var v=FieldJournal.page(i);types.add(v.type());
+                    c.assertTrue(v.index()==i&&v.product()!=null,"Missing profile "+i);
+                    f.observe(bId,i,i%2==0);
+                }
+                c.assertTrue(types.size()==67,"Duplicate book entry");
+                var save=Folio.read(f.writeNbt(new NbtCompound()));
+                c.assertTrue(save.sightings(bId).cardinality()==67&&save.studies(bId).cardinality()==34&&save.studies(id).cardinality()==2,"Journal progress not durable");
+            }
+            c.complete();
+        },q,q.south(11));
+    }
+}

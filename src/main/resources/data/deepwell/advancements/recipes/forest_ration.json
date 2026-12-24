@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:forest_fruit"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:forest_ration"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:forest_ration"]}}

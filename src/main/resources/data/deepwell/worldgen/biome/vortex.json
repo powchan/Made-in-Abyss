@@ -1,0 +1,114 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.4,
+  "downfall": 0.3,
+  "effects": {
+    "fog_color": 4800108,
+    "sky_color": 6509441,
+    "water_color": 8743346,
+    "water_fog_color": 3220565,
+    "grass_color": 9004204,
+    "foliage_color": 6706828,
+    "particle": {
+      "probability": 0.0025,
+      "options": {
+        "type": "minecraft:reverse_portal"
+      }
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6800,
+      "block_search_extent": 8,
+      "offset": 2
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:enderman",
+        "weight": 65,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 45,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:endermite",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:lantern_claw",
+        "weight": 23,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:vortex_mark",
+        "weight": 34,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:vortex_lift",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:vortex_collapse",
+        "weight": 22,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:vortex_silence",
+        "weight": 16,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "creature": [
+      {
+        "type": "deepwell:vortex_light",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:vortex_survey",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:vortex_salvage",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:vortex_anchor",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

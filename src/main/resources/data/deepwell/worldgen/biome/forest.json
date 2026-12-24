@@ -1,0 +1,114 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.9,
+  "downfall": 0.3,
+  "effects": {
+    "fog_color": 4492147,
+    "sky_color": 6992793,
+    "water_color": 2598799,
+    "water_fog_color": 1200224,
+    "grass_color": 4426065,
+    "foliage_color": 3248215,
+    "particle": {
+      "probability": 0.006,
+      "options": {
+        "type": "minecraft:spore_blossom_air"
+      }
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6800,
+      "block_search_extent": 8,
+      "offset": 2
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:spider",
+        "weight": 65,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:cave_spider",
+        "weight": 45,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:zombie",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:forest_mimic",
+        "weight": 34,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:forest_snare",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:forest_cleave",
+        "weight": 22,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:forest_ambush",
+        "weight": 16,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "creature": [
+      {
+        "type": "deepwell:leafear",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:forest_quiet",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:forest_honey",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:forest_feather",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:forest_reveal",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

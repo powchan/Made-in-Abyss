@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_helmet",
+    "deepwell:rim_chestplate",
+    "deepwell:rim_leggings",
+    "deepwell:rim_boots",
+    "deepwell:forest_helmet",
+    "deepwell:forest_chestplate",
+    "deepwell:forest_leggings",
+    "deepwell:forest_boots",
+    "deepwell:fault_helmet",
+    "deepwell:fault_chestplate",
+    "deepwell:fault_leggings",
+    "deepwell:fault_boots",
+    "deepwell:goblets_helmet",
+    "deepwell:goblets_chestplate",
+    "deepwell:goblets_leggings",
+    "deepwell:goblets_boots",
+    "deepwell:sea_helmet",
+    "deepwell:sea_chestplate",
+    "deepwell:sea_leggings",
+    "deepwell:sea_boots",
+    "deepwell:city_helmet",
+    "deepwell:city_chestplate",
+    "deepwell:city_leggings",
+    "deepwell:city_boots",
+    "deepwell:vortex_helmet",
+    "deepwell:vortex_chestplate",
+    "deepwell:vortex_leggings",
+    "deepwell:vortex_boots"
+  ]
+}

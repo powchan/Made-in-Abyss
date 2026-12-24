@@ -1,0 +1,1 @@
+{"type":"minecraft:entity","pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"deepwell:vortex_wild_heart"}]},{"rolls":1,"entries":[{"type":"minecraft:item","name":"deepwell:vortex_ingot","functions":[{"function":"minecraft:set_count","count":4}]}]}]}

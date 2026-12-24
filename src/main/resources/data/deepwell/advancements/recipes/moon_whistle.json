@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "have": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "deepwell:blue_whistle"
+            ]
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "deepwell:moon_whistle"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "have",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "deepwell:moon_whistle"
+    ]
+  }
+}

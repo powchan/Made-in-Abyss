@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_trapdoor",
+    "deepwell:forest_trapdoor",
+    "deepwell:fault_trapdoor",
+    "deepwell:goblets_trapdoor",
+    "deepwell:sea_trapdoor",
+    "deepwell:city_trapdoor",
+    "deepwell:vortex_trapdoor"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "deepwell:abyss",
+  "generator": {
+    "type": "deepwell:abyss",
+    "biome_source": {
+      "type": "deepwell:depth",
+      "strata": [
+        "deepwell:rim", "deepwell:forest", "deepwell:fault", "deepwell:goblets",
+        "deepwell:sea", "deepwell:city", "deepwell:vortex"
+      ]
+    }
+  }
+}

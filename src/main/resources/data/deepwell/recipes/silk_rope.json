@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:cliff_silk"
+    }
+  ],
+  "result": {
+    "item": "deepwell:cave_rope",
+    "count": 12
+  }
+}

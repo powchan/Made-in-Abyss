@@ -1,0 +1,134 @@
+package dev.deepwell.explore;
+
+import dev.deepwell.world.Stratum;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.PersistentState;
+
+/** One small, server-owned ledger shared across dimensions. No chunk tickets or per-tick mail checks. */
+public final class Folio extends PersistentState {
+    public static final int CAPACITY = 8;
+    private static final Type<Folio> TYPE = new Type<>(Folio::new, Folio::read, null);
+    private final HashMap<UUID, Record> records = new HashMap<>();
+
+    private static final class Record {
+        private int visited, known;
+        private final java.util.BitSet sightings=new java.util.BitSet(),studies=new java.util.BitSet();
+        private final List<Parcel> mail = new ArrayList<>();
+    }
+
+    public record Parcel(long arrival, ItemStack cargo) {}
+
+    public static Folio get(ServerWorld world) {
+        return world.getServer().getOverworld().getPersistentStateManager().getOrCreate(TYPE, "deepwell_folio");
+    }
+
+    private Record page(UUID id) { return records.computeIfAbsent(id, key -> new Record()); }
+    public int known(UUID id) { return page(id).known; }
+    public int visited(UUID id) { return page(id).visited; }
+    public boolean observe(UUID id,int position,boolean studied){
+        if(position<0||position>=67)return false;
+        var entry=page(id);
+        boolean fresh=!entry.sightings.get(position);
+        if(fresh||studied&&!entry.studies.get(position)){
+            entry.sightings.set(position);
+            if(studied)entry.studies.set(position);
+            markDirty();
+        }
+        return fresh;
+    }
+    public java.util.BitSet sightings(UUID id){return (java.util.BitSet)page(id).sightings.clone();}
+    public java.util.BitSet studies(UUID id){return (java.util.BitSet)page(id).studies.clone();}
+
+    public void visit(UUID id, Stratum layer) {
+        Record entry = page(id);
+        int old = entry.visited;
+        entry.visited |= 1 << layer.ordinal();
+        if (old != entry.visited) markDirty();
+    }
+
+    public boolean identify(UUID id, Relic relic) {
+        Record entry = page(id);
+        int old = entry.known;
+        entry.known |= relic.bit;
+        if (old == entry.known) return false;
+        markDirty();
+        return true;
+    }
+
+    public int pending(UUID id) { return page(id).mail.size(); }
+
+    public boolean post(UUID id, ItemStack cargo, long arrival) {
+        var box = page(id).mail;
+        if (box.size() >= CAPACITY || cargo.isEmpty()) return false;
+        box.add(new Parcel(arrival, cargo.copy()));
+        box.sort(java.util.Comparator.comparingLong(Parcel::arrival));
+        markDirty();
+        return true;
+    }
+
+    public long waitTime(UUID id, long now) {
+        var box = page(id).mail;
+        return box.isEmpty() ? -1 : Math.max(0L, box.get(0).arrival() - now);
+    }
+
+    public ItemStack collect(UUID id, long now) {
+        if (waitTime(id, now) != 0) return ItemStack.EMPTY;
+        markDirty();
+        return page(id).mail.remove(0).cargo();
+    }
+
+    public static Folio read(NbtCompound root) {
+        Folio book = new Folio();
+        NbtList pages = root.getList("Pages", NbtElement.COMPOUND_TYPE);
+        for (int i = 0; i < pages.size(); i++) {
+            var tag = pages.getCompound(i);
+            if (!tag.containsUuid("Explorer")) continue;
+            UUID id = tag.getUuid("Explorer");
+            var entry = book.page(id);
+            entry.known = tag.getInt("Known");
+            entry.visited = tag.getInt("Visited");
+            entry.studies.or(java.util.BitSet.valueOf(tag.getLongArray("Studies")).get(0,67));
+            entry.sightings.or(java.util.BitSet.valueOf(tag.getLongArray("Sightings")).get(0,67));
+            entry.sightings.or(entry.studies);
+            NbtList mail = tag.getList("Mail", NbtElement.COMPOUND_TYPE);
+            for (int j = 0; j < Math.min(CAPACITY, mail.size()); j++) {
+                var parcel = mail.getCompound(j);
+                book.post(id, ItemStack.fromNbt(parcel.getCompound("Cargo")), parcel.getLong("Arrival"));
+            }
+        }
+        book.setDirty(false);
+        return book;
+    }
+
+    @Override public NbtCompound writeNbt(NbtCompound root) {
+        NbtList pages = new NbtList();
+        records.forEach((id, entry) -> {
+            if (entry.known == 0 && entry.visited == 0 && entry.mail.isEmpty() && entry.sightings.isEmpty()) return;
+            var tag = new NbtCompound();
+            tag.putUuid("Explorer", id);
+            tag.putInt("Known", entry.known);
+            tag.putInt("Visited", entry.visited);
+            tag.putLongArray("Sightings",entry.sightings.toLongArray());
+            tag.putLongArray("Studies",entry.studies.toLongArray());
+            var mail = new NbtList();
+            for (Parcel parcel : entry.mail) {
+                var saved = new NbtCompound();
+                saved.putLong("Arrival", parcel.arrival());
+                saved.put("Cargo", parcel.cargo().writeNbt(new NbtCompound()));
+                mail.add(saved);
+            }
+            tag.put("Mail", mail);
+            pages.add(tag);
+        });
+        root.put("Pages", pages);
+        return root;
+    }
+}

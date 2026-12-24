@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["minecraft:book"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:field_journal"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:field_journal"]}}

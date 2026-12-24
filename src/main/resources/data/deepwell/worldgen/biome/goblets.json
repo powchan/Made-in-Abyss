@@ -1,0 +1,120 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.7,
+  "downfall": 0.3,
+  "effects": {
+    "fog_color": 12160426,
+    "sky_color": 13540288,
+    "water_color": 6740935,
+    "water_fog_color": 2579824,
+    "grass_color": 9812881,
+    "foliage_color": 12220317,
+    "particle": {
+      "probability": 0.004,
+      "options": {
+        "type": "minecraft:spore_blossom_air"
+      }
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6800,
+      "block_search_extent": 8,
+      "offset": 2
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:slime",
+        "weight": 65,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:spider",
+        "weight": 45,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:witch",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:spineback",
+        "weight": 44,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:goblets_venom",
+        "weight": 34,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:goblets_pin",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:goblets_pollen",
+        "weight": 22,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:goblets_siphon",
+        "weight": 16,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "creature": [
+      {
+        "type": "deepwell:leafear",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:goblets_cleanse",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:goblets_mend",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:goblets_nectar",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:goblets_aura",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "have": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "deepwell:venom_spine"
+            ]
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "deepwell:spine_arrows"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "have",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "deepwell:spine_arrows"
+    ]
+  }
+}

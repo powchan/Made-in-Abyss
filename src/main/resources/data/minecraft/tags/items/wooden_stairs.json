@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_wood_stairs",
+    "deepwell:forest_wood_stairs",
+    "deepwell:fault_wood_stairs",
+    "deepwell:goblets_wood_stairs",
+    "deepwell:sea_wood_stairs",
+    "deepwell:city_wood_stairs",
+    "deepwell:vortex_wood_stairs"
+  ]
+}

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:fault_lamp","count":4},"pattern":[" A ","ABA"," A "],"key":{"A":{"item":"deepwell:fault_glass"},"B":{"item":"minecraft:torch"}}}

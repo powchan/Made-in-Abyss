@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:fault_wild_coat"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:fault_token_forage"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:fault_token_forage"]}}

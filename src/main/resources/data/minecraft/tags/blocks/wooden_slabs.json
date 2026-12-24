@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_wood_slab",
+    "deepwell:forest_wood_slab",
+    "deepwell:fault_wood_slab",
+    "deepwell:goblets_wood_slab",
+    "deepwell:sea_wood_slab",
+    "deepwell:city_wood_slab",
+    "deepwell:vortex_wood_slab"
+  ]
+}

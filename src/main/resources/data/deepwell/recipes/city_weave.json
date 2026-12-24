@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:city_weave","count":4},"pattern":["AB","BA"],"key":{"A":{"item":"deepwell:city_fiber"},"B":{"item":"minecraft:string"}}}

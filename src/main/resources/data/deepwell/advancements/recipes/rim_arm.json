@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:rim_wild_heart"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:rim_arm"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:rim_arm"]}}

@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "have": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:diamond"
+            ]
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "deepwell:bedrock_drill"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "have",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "deepwell:bedrock_drill"
+    ]
+  }
+}

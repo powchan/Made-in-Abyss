@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:sea_altar","count":1},"pattern":["ABA","CCC"],"key":{"A":{"item":"deepwell:sea_glyph"},"B":{"item":"deepwell:sea_ingot"},"C":{"item":"deepwell:sea_bricks"}}}

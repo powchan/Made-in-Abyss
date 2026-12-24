@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"deepwell:block/vortex_ladder"},"facing=east":{"model":"deepwell:block/vortex_ladder","y":90},"facing=south":{"model":"deepwell:block/vortex_ladder","y":180},"facing=west":{"model":"deepwell:block/vortex_ladder","y":270}}}

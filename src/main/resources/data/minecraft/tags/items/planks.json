@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:inverted_planks",
+    "deepwell:rim_planks",
+    "deepwell:forest_planks",
+    "deepwell:fault_planks",
+    "deepwell:goblets_planks",
+    "deepwell:sea_planks",
+    "deepwell:city_planks",
+    "deepwell:vortex_planks"
+  ]
+}

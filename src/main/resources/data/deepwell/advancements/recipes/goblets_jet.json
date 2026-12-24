@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:goblets_ingot"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:goblets_jet"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:goblets_jet"]}}

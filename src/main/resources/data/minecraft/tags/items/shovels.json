@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_shovel",
+    "deepwell:forest_shovel",
+    "deepwell:fault_shovel",
+    "deepwell:goblets_shovel",
+    "deepwell:sea_shovel",
+    "deepwell:city_shovel",
+    "deepwell:vortex_shovel"
+  ]
+}

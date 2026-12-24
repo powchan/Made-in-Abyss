@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:goblets_ward","count":1},"pattern":[" A ","BBB"," C "],"key":{"A":{"item":"deepwell:goblets_lamp"},"B":{"item":"minecraft:redstone"},"C":{"item":"deepwell:goblets_glyph"}}}

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:star_ore",
+    "deepwell:vortex_ore",
+    "deepwell:vortex_metal"
+  ]
+}

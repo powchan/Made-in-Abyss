@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=false": {
+      "model": "deepwell:block/eternal_flower_bud"
+    },
+    "ripe=true": {
+      "model": "deepwell:block/eternal_flower"
+    }
+  }
+}

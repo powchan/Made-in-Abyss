@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>来自深渊 · @@VERSION@@ 实测记录</title>
+<style>
+:root{--dark:#102f30;--ink:#193f3d;--accent:#ac622b;--sand:#e1c17a;--line:#d8cfb9;--paper:#f9f6ed;--green:#20675d}
+*{box-sizing:border-box}body{margin:0;font:16px/1.8 "Microsoft YaHei UI","PingFang SC",sans-serif;color:var(--ink);background:var(--paper)}h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:"Songti SC","SimSun",serif;line-height:1.35;text-wrap:balance}
+a{color:var(--green);text-underline-offset:.25em}a:hover{text-decoration-thickness:2px}a:focus-visible,summary:focus-visible{outline:3px solid #e5ab59;outline-offset:3px}
+.wrap{margin:auto;width:min(1130px,91vw)}.top{background:var(--dark);color:#faf0ce;border-bottom:4px solid #c89453}
+header{padding:40px 0 34px;display:grid;grid-template-columns:1fr 1.27fr;gap:4%;align-items:center}
+.eyebrow{font-size:14px;color:var(--sand);letter-spacing:.14em;font-weight:700}h1{font-size:clamp(38px,4.6vw,66px);letter-spacing:.14em;margin:10px 0 16px}
+header p{color:#e5e2d4;max-width:30em}header img{display:block;width:100%;aspect-ratio:16/9;height:auto;outline:1px solid #d1ba77;outline-offset:5px}
+.tags{display:flex;gap:6px 1.2em;flex-wrap:wrap;color:var(--sand);font-size:14px;margin-top:1.3em}nav{display:flex;gap:.8em 1.7em;padding:0 0 15px;flex-wrap:wrap}nav a{color:#fff5dd;text-decoration:none;font-size:15px}nav a:hover{color:var(--sand);text-decoration:underline}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);background:#f0ead9;border:1px solid var(--line);padding:20px 0;margin:36px 0 0;text-align:center}
+.summary div+div{border-left:1px solid #cfc4aa}.summary b{font:700 31px/1.2 Georgia,serif;display:block;color:var(--green)}.summary span{display:block;margin-top:5px;font-size:14px}
+section{padding:42px 0;border-bottom:1px solid var(--line)}h2{font-size:clamp(25px,2.2vw,33px);margin-bottom:15px}h2 small{font:17px Georgia,serif;color:var(--accent);vertical-align:middle;margin-right:.85em}
+p+p,p+details,details+details,details+p{margin-top:15px}.lead{font-size:17px;max-width:59em}.note{font-size:15px;background:#eee6d2;padding:15px 20px;border-left:4px solid #b57d41;margin:20px 0 0}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:21px 0}.gallery:last-child{margin-bottom:0}.gallery a{display:block;background:var(--dark);overflow:hidden}.gallery img{display:block;width:100%;height:auto;aspect-ratio:16/9;transition:transform .14s}.gallery a:hover img{transform:scale(1.02)}
+.pair img{aspect-ratio:auto 820/468;object-fit:contain}figcaption{margin-top:6px;font-size:14px;line-height:1.5}.twos{grid-template-columns:repeat(2,minmax(0,1fr))}
+details{border:1px solid var(--line);padding:13px 18px;background:#fffcf4}summary{cursor:pointer;font-weight:700;color:var(--green)}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;width:100%;white-space:nowrap;text-align:right}th,td{padding:.52em .9em;border-bottom:1px solid var(--line)}th{color:white;background:var(--green);font-weight:500}td:first-child,th:first-child{text-align:left}tbody tr:nth-child(even){background:#eee9db}tbody tr:hover{background:#eee3c4}tbody tr:is(:nth-child(6),:nth-child(8),:nth-child(10)) td{border-top:2px solid #b59d74}
+.scroll{margin:21px 0;overflow:auto;overscroll-behavior-inline:contain;scrollbar-color:var(--green) #e7dfcf}
+@media screen and (max-width:680px){
+  .scroll:before{content:"左右滑动查看完整数据　→";position:sticky;left:0;display:block;margin-bottom:6px;font-size:13px;color:var(--green)}
+  .scroll table{font-size:14px}
+  .scroll td:first-child,.scroll th:first-child{position:sticky;left:0;box-shadow:2px 0 0 #d8cfb9}
+  .scroll td:first-child{background:var(--paper)}.scroll tr:nth-child(even) td:first-child{background:#eee9db}
+  .scroll tbody tr:hover td:first-child{background:#eee3c4}
+}.refs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35em;list-style:none;padding:0}.refs a,code{font:14px/1.7 Consolas,monospace;overflow-wrap:anywhere}footer{padding:25px 0 45px;color:#675e49;font-size:14px}footer code{display:block;color:var(--ink)}
+@media(max-width:760px){header{grid-template-columns:1fr;gap:22px;padding:28px 0}nav{gap:.4em 1.2em}.summary{grid-template-columns:repeat(2,1fr);row-gap:17px}.summary div:nth-child(3){border:0}.gallery,.twos{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.refs{grid-template-columns:1fr}section{padding:30px 0}}
+@media(max-width:520px){.gallery,.twos{grid-template-columns:1fr}body,.lead{font-size:15px}.summary b{font-size:26px}details{padding:10px}.eyebrow{font-size:13px}th,td{padding:.45em .6em}h2 small{margin-right:.45em}}
+@media print{.top{color:var(--dark);background:none}.top p,.tags,.eyebrow{color:var(--green)}nav{display:none}figure,tr,.summary{break-inside:avoid}body{font-size:10pt}.wrap{width:100%}section{padding:24px 0}.scroll{overflow:visible}th,td{padding:3pt;color:#1a3233}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+<header>
+<div><div class="eyebrow">非官方同人模组　/　实测记录　@@VERSION@@</div>
+<h1>来自深渊</h1>
+<p>从风铃葬堂到环星仪殿，逐层解开机关，领回七件珍宝。以下八组测试使用同一版玩家 JAR。每张图均可打开原始截图。</p>
+<div class="tags"><span>Minecraft Java @@MC@@</span><span>Fabric Loader 0.15.6</span><span>Java 17</span></div></div>
+<a href="screenshots/atlas/hall-7.png"><img src="screenshots/atlas/hall-7.png" alt="第七层天然生成的环星仪殿"></a>
+</header>
+<nav><a href="#route">七座遗迹</a><a href="#wild">生物与套装</a><a href="#exp">遗物发掘</a><a href="#shaft">七层与回程</a><a href="#migration">旧档升级</a><a href="#pair">双人往返</a><a href="#perf">运行耗时</a><a href="#evidence">测试原始记录</a></nav>
+</div></div>
+<main class="wrap">
+<div class="summary"><div><b>27 / 27</b><span>单元测试通过</span></div><div><b>37 / 37</b><span>服务端 GameTest 通过</span></div><div><b>8 / 8</b><span>打包后场景通过</span></div><div><b>@@COUNT@@</b><span>游戏截图，点击可放大</span></div></div>
+<section id="route"><h2><small>01</small>七座遗迹的解谜和领奖记录</h2>
+<p class="lead">同一名生存玩家依次读路碑、试开未解的宝匣、操作机关、领取奖励，再试一次宝匣。七层共进行 @@ACTIONS@@ 次方块交互。未解锁时拿不到奖励，解开后每座只发一件珍宝和一枚唤兽印。保存、退出并重开世界，七处领取记录和 14 件物品全都还在。</p>
+<p>第一层按序敲钟，第二层空手潜听后吹笛，第三层限时碰桩，第四层依次献上水、叶子和露，第五层潜入水中操作，第六层平衡砝码，第七层试转方向后对齐三个星环。服务端另用两名独立玩家检查了同一座遗迹的个人进度。</p>
+<p><a href="evidence/route/puzzles.txt">读这次探窟的七组游戏提示与宝匣反馈</a>。提示中的坐标和星环数字只属于本次测试世界。</p>
+<div class="gallery">@@ROUTE@@</div>
+<details><summary>对照七座自然遗迹、机关与独立工坊的 21 张现场图</summary><div class="gallery">@@GALLERY@@</div></details>
+<p class="note">自动化测试驱动把角色移到自然生成的目标旁，准备工具与祭品，按游戏规则发送右键交互。奖励来自模组。这里验证的是交互和存档，未计入赶路、搜集、搭桥和作战所需时间。玩家自行探索仍要备料、避险和规划回程。</p>
+</section>
+<section id="wild"><h2><small>02</small>生物志、装备与 24 格落差</h2>
+<p>客户端打开生物志逐条检查 67 个条目。在人工展台查看本次新增的 63 种生物和七套装备，并检查本批新增内容的 21,149 个方块状态或物品模型引用。一个楼梯可以对应多个状态，这个数字仅表示模型检查量。</p>
+<div class="gallery"><a href="screenshots/atlas/fauna-2-1.png"><img src="screenshots/atlas/fauna-2-1.png" loading="lazy" alt="诱惑之森生物展台"></a><a href="screenshots/atlas/seven-sets.png"><img src="screenshots/atlas/seven-sets.png" loading="lazy" alt="七套护甲展台"></a><a href="screenshots/atlas/journal-62.png"><img src="screenshots/atlas/journal-62.png" loading="lazy" alt="生物志实拍"></a></div>
+<details><summary>按地层查看新增的 63 种生物，每层四种可喂食动物、四种猎手和一位首领</summary><div class="gallery">@@WILD@@</div></details>
+<details><summary>查看七套护甲、图鉴抽样页和测试起点</summary><div class="gallery">@@ATLAS@@@@SUIT@@</div></details>
+<p>同一个生存角色从 24 格高的平台下落，触水时结束计时。空装、混穿和穿三层套装站立时都没有缓降。穿三层套装潜行用了 <strong>@@TIME1@@ 刻</strong>，穿七层套装潜行用了 <strong>@@TIME2@@ 刻</strong>。五次均满血落进预置水池。这个测试没有验证从该高度落在硬地上是否安全。</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>当次状态</th><th>客户端用时（刻）</th><th>服务端采样数</th><th>带缓降的样本数</th><th>最低纵向速度（格/刻）</th></tr></thead><tbody>@@FALLS@@</tbody></table></div>
+</section>
+<section id="exp"><h2><small>03</small>从第一件遗物到第七层的钟声</h2>
+<p class="lead">在生存模式下钻开天然基岩，进入深渊。在第一层天然遗址吹笛、刷取三次并完成鉴定。客户端读到了展台上的星引罗盘。传报船寄出两枚祈祷陶片，关闭世界并重新读取后，个人图鉴、展台、配对门和待收包裹都保留了下来。返回主世界收件后，待收数归零。</p>
+<div class="gallery">@@EXPEDITION@@</div>
+<details><summary>翻看游戏中的 19 页探窟手册</summary><div class="gallery">@@BOOK@@</div></details>
+<p class="note">自动化驱动准备了试验用物资、工作台和展示场，并移动角色到目标地点。三种原生生物和十五件遗物集中摆放以便查看。第七层的天然唤钟台在创造模式下实测召唤，首领的打断、伤害及掉落由服务端测试另行验证。没有用整段无辅助生存通关来评估难度。</p>
+</section>
+<section id="shaft"><h2><small>04</small>沿同一口井穿过七层</h2>
+<p>用原版预设创建未装本模组的独立对照世界，再安装模组重开。原有 4,096 个方块状态、箱内 19 颗绿宝石和 32 处远方地形高度均一致。开启同一扇门进入深渊，关闭并重开世界后，锚门和导流锚仍然有效。</p>
+<p>双梯测试中，角色在受保护区域爬升 <strong>@@CLIMB@@ 格</strong> 后生命值仍为 20。在排放区域爬升 <strong>@@SPILL@@ 格</strong> 后生命值降至 14，下降和休息时保持 14。下落测试从满血开始，生存角色在六道层界始终留在原维度，抵达测试用接水池时仍为满血。正常世界没有这座接水池。</p>
+<p class="note">下图是单独移动相机拍摄的地貌。图注中的 Y 值取自连续下落记录，是角色在每层第一次被记录到的高度。</p>
+<div class="gallery">@@LANDS@@</div>
+<details><summary>查看钻孔、测绘、梯井和返程截图</summary><div class="gallery">@@BASE@@</div></details>
+</section>
+<section id="migration"><h2><small>05</small>从 1.0.0 和 1.1.0 分别升级到 @@VERSION@@</h2>
+<p>分别用两版旧 JAR 在独立目录里创建世界，让角色留在深渊。换成新版后，核对配对锚门、返程点、深压导流锚朝向与实际导流效果、跨越层界的七块青色玻璃、背包中的 13 枚鸣纹碎片和 2 枚日轮棱晶。在新生成的区块找到了遗物土，并从原门回到主世界。</p>
+<p class="note">旧区块不会自动补上新版遗址。升级自己的世界前，请先完整备份存档与配置，再将旧 JAR 移出实例。回退时请使用原备份。</p>
+<details><summary>重开时遇到实验性设置提示怎么办？</summary><p>这张图来自本版遗迹测试。加载新增维度的世界时可能出现该提示。建议选择「创建备份并加载」。如果另有注册项丢失或依赖缺失的提示，先取消加载，检查实例和版本。</p><div class="gallery twos">@@BACKUP@@</div></details>
+<details><summary>查看两次升级前后的八张截图</summary><div class="gallery twos">@@UPGRADE@@</div></details>
+</section>
+<section id="pair"><h2><small>06</small>同一井口，两份返程记录</h2>
+<p>在集成服务器上使用一个本地客户端和一个由 EmbeddedChannel 模拟的玩家连接。两个独立 UUID 以生存模式进同一扇门，各自连续跨层到渊底。关闭并重开世界后，两人保留各自的坐标、背包与返程点。门主先回地面时，仍在深渊的同伴无论在线或离线都能阻止封门。交换进入次序后两人再次成功往返，最后封门恢复基岩。</p>
+<p>另有三项<a href="evidence/gametest-remote.xml">远处出口测试</a>。测试驱动预置配对锚门，再让主世界目标区块卸载。两名玩家可以同时返回同一出口。出口堵死时返程记录保留，清理落点后可再试。等待时更换了深渊端的门则会取消旧请求，再次点击新门才能返回。</p>
+<div class="gallery pair">@@PAIR@@</div>
+<p class="note">这一场景验证了服务端玩家记录和交互。没有覆盖两台真实客户端、外网延时、独立服务器长时间并发及其他模组组合。</p>
+</section>
+<section id="perf"><h2><small>07</small>四个区块内的导流锚耗时</h2>
+<p class="lead">零锚与 4,096 枚锚稳定运行时，第 95 百分位耗时分别为 <strong>@@BASE95@@ 和 @@P95@@ 毫秒</strong>。1,600 个稳定样本中，超过 50 毫秒的有 @@LONG@@ 个。4,096 枚锚的区块重载阶段，@@RESIZE@@ 个样本中有 @@RELONG@@ 个超过 50 毫秒，最高为 <strong>@@REMAX@@ 毫秒</strong>。</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>采样阶段</th><th>锚数量</th><th>样本</th><th>中位数 ms</th><th>P95 ms</th><th>最高 ms</th><th>超过 50 ms</th></tr></thead><tbody>@@TABLE@@</tbody></table></div>
+<p>卸载区块时，两组都有超过 50 毫秒的刻。空场出现 @@EVICT0@@ 次，4,096 枚锚时出现 @@EVICT4@@ 次。测试按数量递增运行，后测的组可能得益于 JVM 预热。单次结果不能说明导流锚越多，游戏就越快。</p>
+<details><summary>把测绘仪调用和整刻耗时分开看</summary><p>表中数字是各档第 95 百分位，单位为毫秒。第一列耗时包含没有主动测绘时的整个服务端刻。其余三列仅计查询或测绘调用。每档有 200 个无操作样本、80 个双点查询样本、20 个单人测绘样本和 20 个双人测绘样本。两人均在线，双人测绘计算两次调用的合计。</p><div class="scroll" tabindex="0"><table><thead><tr><th>锚数量</th><th>无操作整刻</th><th>查两个点</th><th>单人测绘</th><th>双人测绘</th></tr></thead><tbody>@@SURVEYROWS@@</tbody></table></div></details>
+<p>本机一次运行，模拟与视距设为 4，客户端最大帧率 30，Java 最大堆 4 GB。四个相邻区块内混合普通锚和深压锚。每档预热 96 刻再记录 320 刻，含空闲、双点查询、单人和双人整图测绘。每档及重载后对照独立计算的 172 个取样位置。0 和 4,096 枚两档各做两次卸载、返回、重载。</p>
+<p>主表从 Fabric 的服务端刻开始回调计到刻结束回调内的测量点，包含当次主动测绘，排除记录文件的写入和刻间休眠。P95 取排序后第 95 百分位向上取整。整个往返窗口包含卸载、进门、等待、到达及重载，和上方分项有重叠。数据随主机、存档及区块活动变化，无法据此保证服务器恒定刻速率或无卡顿。</p>
+</section>
+<section id="evidence"><h2><small>08</small>复核与复测</h2>
+<p>全部八个场景都在新建的测试目录中运行，使用同一份模组 JAR 和 Fabric API 0.96.11+1.20.4。打包程序逐字节核对产物，检查玩家 JAR 内只有一个新维度、七个群系、488 个方块状态文件、805 个物品模型和 869 条配方，并排除测试驱动和测试预设。</p>
+<p><a href="evidence/registry.txt">服务端注册表</a>实测有 67 种活体生物、488 种方块。805 个物品中，479 个是方块物品，59 个是刷怪蛋，另外 267 个是装备、食物、素材等。九种方块没有独立物品。</p>
+<p>服务端的 37 项测试分为 34 项常规测试和 3 项远处出口测试。常规测试把每条标准配方的示例原料放入对应容器，对照实际匹配结果与产出。标签原料只抽取一个代表物品。切石机允许同一原料对应多种产物。另有兽巢测试，检查每层诱引、冷却和关闭生物生成规则时的果实消耗。</p>
+<p>本地测试身份没有登录启动器账号。客户端启动时出现了离线身份的用户资料和 Realms 鉴权提示，以及原版声音和着色器警告。随附记录保留测试标记行和原始测量数据，省略启动器路径与无关日志。复测命令见源码包中的 README.md。</p>
+<details><summary>打开测试 XML、客户端断言、版本校验值和耗时数据</summary><ul class="refs">@@REFS@@</ul></details>
+</section>
+<footer>玩家模组　@@MOD@@<code>SHA-256　@@HASH@@</code></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:fault_workshop","count":1},"pattern":["ABA","BCB","DDD"],"key":{"A":{"item":"deepwell:fault_planks"},"B":{"item":"deepwell:fault_ingot"},"C":{"item":"deepwell:fault_lamp"},"D":{"item":"deepwell:fault_bricks"}}}

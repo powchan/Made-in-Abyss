@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:sea_ore"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:sea_ingot_blasting_ore"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:sea_ingot_blasting_ore"]}}

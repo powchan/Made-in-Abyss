@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:vortex_binding"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:vortex_shovel"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:vortex_shovel"]}}

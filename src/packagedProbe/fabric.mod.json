@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "deepwell_probe",
+  "version": "1.0.0",
+  "name": "Deepwell client test driver",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.deepwell.probe.WorldProbe"] },
+  "depends": { "fabric-api": "*" }
+}

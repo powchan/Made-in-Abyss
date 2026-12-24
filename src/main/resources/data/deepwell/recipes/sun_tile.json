@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:engraved_stone"
+    },
+    {
+      "item": "deepwell:engraved_stone"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "result": {
+    "item": "deepwell:sun_tile",
+    "count": 2
+  }
+}

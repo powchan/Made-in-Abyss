@@ -1,0 +1,142 @@
+plugins {
+    id 'fabric-loom' version '1.7.4'
+}
+
+group = 'dev.deepwell'
+version = project.mod_version
+base.archivesName = "deepwell-${project.minecraft_version}"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    testImplementation platform('org.junit:junit-bom:5.10.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'failed', 'skipped' }
+}
+
+// Keep test entrypoints, automatic play-throughs and their assets out of the mod.
+sourceSets {
+    probe {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+// TestServer.create() passes an empty dimension registry to the FLAT preset.
+// Feed it the real abyss JSON rather than silently testing an overworld stand-in.
+// This generated preset is on the probe classpath only.
+tasks.named('processProbeResources') {
+    def abyssJson = file('src/main/resources/data/deepwell/dimension/abyss.json')
+    inputs.file(abyssJson)
+    doLast {
+        def target = new File(destinationDir, 'data/minecraft/worldgen/world_preset/flat.json')
+        target.parentFile.mkdirs()
+        def flat = [type: 'minecraft:overworld', generator: [type: 'minecraft:flat',
+            settings: [biome: 'minecraft:plains', lakes: false, features: false, structure_overrides: [],
+                layers: [[height: 1, block: 'minecraft:bedrock'], [height: 2, block: 'minecraft:dirt'],
+                         [height: 1, block: 'minecraft:grass_block']]]]]
+        def abyss = new groovy.json.JsonSlurper().parse(abyssJson)
+        target.text = groovy.json.JsonOutput.toJson([dimensions: ['minecraft:overworld': flat, 'deepwell:abyss': abyss]])
+    }
+}
+
+def expeditionTestDir = "run/expedition-tests-${System.currentTimeMillis()}"
+loom {
+    mods {
+        deepwell { sourceSet sourceSets.main }
+        deepwell_probe { sourceSet sourceSets.probe }
+    }
+    runs {
+        gameTest {
+            server()
+            name "Deepwell GameTests"
+            source sourceSets.probe
+            runDir expeditionTestDir
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest.xml"
+            vmArg "-Xmx3G"
+        }
+        smokeClient {
+            client()
+            name "Deepwell client integration"
+            source sourceSets.probe
+            runDir "run/playtest"
+            vmArg "-Ddeepwell.probe=true"
+            vmArg "-Xmx4G"
+            programArgs "--width", "1280", "--height", "720"
+        }
+    }
+}
+
+tasks.named('runGameTest') {
+    doFirst {
+        def conf = file(expeditionTestDir + '/server.properties')
+        conf.parentFile.mkdirs()
+        if (!conf.exists()) conf.text = "level-name=expedition-tests\n"
+    }
+}
+
+tasks.named("runSmokeClient") {
+    doFirst {
+        def options = file("run/playtest/options.txt")
+        if (!options.exists()) {
+            options.parentFile.mkdirs()
+            options.bytes = file("tools/probe-options.txt").bytes
+        }
+    }
+}
+
+// A separate, remapped test driver lets a normal Fabric client exercise the
+// final jar in an isolated instance. Neither this driver nor the test preset
+// is part of assemble or the release archive.
+def driver = tasks.register('clientDriver', Jar) {
+    dependsOn 'compileProbeJava'
+    archiveFileName = 'client-driver-dev.jar'
+    destinationDirectory = layout.buildDirectory.dir('probe')
+    from(sourceSets.probe.output.classesDirs) {
+        include '**/ClientProbe*.class', '**/WorldProbe*.class', '**/ExpeditionProbe*.class', '**/MigrationProbe*.class', '**/AtlasProbe*.class', '**/LoadoutProbe*.class', '**/RouteProbe*.class'
+    }
+    from('src/packagedProbe')
+}
+tasks.register('remapClientDriver', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn driver, 'remapJar'
+    inputFile.set(driver.flatMap { it.archiveFile })
+    classpath.from(sourceSets.probe.compileClasspath)
+    addNestedDependencies = false
+    destinationDirectory = layout.buildDirectory.dir('probe')
+    archiveFileName = 'client-driver.jar'
+}

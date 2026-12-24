@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "CPC",
+    "PPP"
+  ],
+  "key": {
+    "E": {
+      "item": "deepwell:echo_flake"
+    },
+    "P": {
+      "item": "deepwell:prayer_stone"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    }
+  },
+  "result": {
+    "item": "deepwell:relic_stand",
+    "count": 1
+  }
+}

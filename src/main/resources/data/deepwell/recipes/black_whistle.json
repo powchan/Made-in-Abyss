@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:moon_whistle"
+    },
+    {
+      "item": "deepwell:prism"
+    },
+    {
+      "item": "deepwell:sea_salt"
+    }
+  ],
+  "result": {
+    "item": "deepwell:black_whistle",
+    "count": 1
+  }
+}

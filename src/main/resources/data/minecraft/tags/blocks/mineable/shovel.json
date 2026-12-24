@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:relic_bed_rim",
+    "deepwell:relic_bed_forest",
+    "deepwell:relic_bed_fault",
+    "deepwell:relic_bed_goblets",
+    "deepwell:relic_bed_sea",
+    "deepwell:relic_bed_city",
+    "deepwell:relic_bed_vortex"
+  ]
+}

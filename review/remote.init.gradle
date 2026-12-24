@@ -1,0 +1,26 @@
+// Isolated, optional server fixtures. Never change the production resource set.
+gradle.beforeProject { p ->
+    if (p == p.rootProject && p.name == 'deepwell') {
+        p.layout.buildDirectory.set(p.layout.projectDirectory.dir('build/review-remote'))
+    }
+}
+gradle.afterProject { p, result ->
+    if (p != p.rootProject || result.failure != null || p.name != 'deepwell') return
+    p.sourceSets.probe.java.srcDir(p.file('review/remote'))
+    p.tasks.named('processProbeResources').configure { t ->
+        t.inputs.property('reviewRemote','v1')
+        t.doLast {
+            def path = new File(t.destinationDir, 'fabric.mod.json')
+            def mod = new groovy.json.JsonSlurper().parse(path)
+            mod.entrypoints = ['fabric-gametest':['dev.deepwell.review.RemoteTests']]
+            path.text = groovy.json.JsonOutput.toJson(mod)
+        }
+    }
+    p.tasks.named('runGameTest').configure { task ->
+        task.doFirst {
+            def dir = p.file('run/review-remote-' + System.currentTimeMillis())
+            if (!dir.mkdirs()) throw new GradleException('A fresh QA directory is required')
+            task.workingDir(dir)
+        }
+    }
+}

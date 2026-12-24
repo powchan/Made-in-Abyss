@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:red_whistle"
+    },
+    {
+      "item": "deepwell:soft_fluff"
+    },
+    {
+      "item": "deepwell:echo_flake"
+    }
+  ],
+  "result": {
+    "item": "deepwell:blue_whistle",
+    "count": 1
+  }
+}

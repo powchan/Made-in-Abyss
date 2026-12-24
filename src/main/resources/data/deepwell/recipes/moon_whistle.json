@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:blue_whistle"
+    },
+    {
+      "item": "deepwell:cliff_silk"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "item": "deepwell:moon_whistle",
+    "count": 1
+  }
+}

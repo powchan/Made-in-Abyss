@@ -1,0 +1,1 @@
+{"variants":{"axis=y":{"model":"deepwell:block/vortex_log"},"axis=z":{"model":"deepwell:block/vortex_log_across","x":90},"axis=x":{"model":"deepwell:block/vortex_log_across","x":90,"y":90}}}

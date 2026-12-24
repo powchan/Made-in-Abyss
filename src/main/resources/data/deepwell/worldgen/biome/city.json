@@ -1,0 +1,114 @@
+{
+  "has_precipitation": false,
+  "temperature": 1.4,
+  "downfall": 0.3,
+  "effects": {
+    "fog_color": 11173710,
+    "sky_color": 14195032,
+    "water_color": 4497053,
+    "water_fog_color": 2575431,
+    "grass_color": 13216870,
+    "foliage_color": 13732166,
+    "particle": {
+      "probability": 0.002,
+      "options": {
+        "type": "minecraft:ash"
+      }
+    },
+    "mood_sound": {
+      "sound": "minecraft:ambient.cave",
+      "tick_delay": 6800,
+      "block_search_extent": 8,
+      "offset": 2
+    }
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "minecraft:husk",
+        "weight": 65,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:skeleton",
+        "weight": 45,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "minecraft:silverfish",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:lantern_claw",
+        "weight": 44,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:city_toll",
+        "weight": 34,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:city_mirror",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:city_tax",
+        "weight": 22,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:city_rend",
+        "weight": 16,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ],
+    "ambient": [
+      {
+        "type": "minecraft:bat",
+        "weight": 10,
+        "minCount": 1,
+        "maxCount": 3
+      }
+    ],
+    "creature": [
+      {
+        "type": "deepwell:city_barter",
+        "weight": 35,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:city_lucky",
+        "weight": 26,
+        "minCount": 1,
+        "maxCount": 2
+      },
+      {
+        "type": "deepwell:city_value",
+        "weight": 18,
+        "minCount": 1,
+        "maxCount": 1
+      },
+      {
+        "type": "deepwell:city_watch",
+        "weight": 12,
+        "minCount": 1,
+        "maxCount": 1
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": []
+}

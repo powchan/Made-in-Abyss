@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_leaves",
+    "deepwell:forest_leaves",
+    "deepwell:fault_leaves",
+    "deepwell:goblets_leaves",
+    "deepwell:sea_leaves",
+    "deepwell:city_leaves",
+    "deepwell:vortex_leaves"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:lantern_berry"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "deepwell:echo_flake"
+    }
+  ],
+  "result": {
+    "item": "deepwell:beacon_lamp",
+    "count": 2
+  }
+}

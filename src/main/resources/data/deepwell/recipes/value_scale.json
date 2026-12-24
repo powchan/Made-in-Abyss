@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GCG",
+    " G ",
+    "SSS"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "deepwell:value_pearl"
+    },
+    "S": {
+      "item": "deepwell:sun_tile"
+    }
+  },
+  "result": {
+    "item": "deepwell:value_scale",
+    "count": 1
+  }
+}

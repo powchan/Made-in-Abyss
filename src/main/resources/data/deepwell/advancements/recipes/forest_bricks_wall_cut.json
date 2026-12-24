@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:forest_crag"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:forest_bricks_wall_cut"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:forest_bricks_wall_cut"]}}

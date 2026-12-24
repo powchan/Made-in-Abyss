@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " W ",
+    "GPG",
+    " F "
+  ],
+  "key": {
+    "W": {
+      "item": "deepwell:wellstar"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "P": {
+      "item": "deepwell:prism"
+    },
+    "F": {
+      "item": "minecraft:feather"
+    }
+  },
+  "result": {
+    "item": "deepwell:star_chime",
+    "count": 1
+  }
+}

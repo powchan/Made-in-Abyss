@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:sea_air",
+    "deepwell:sea_swim",
+    "deepwell:sea_night",
+    "deepwell:sea_warm",
+    "deepwell:sea_harpoon",
+    "deepwell:sea_ink",
+    "deepwell:sea_surf",
+    "deepwell:sea_undertow",
+    "deepwell:city_barter",
+    "deepwell:vortex_orbit"
+  ]
+}

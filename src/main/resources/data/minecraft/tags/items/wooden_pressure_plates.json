@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_pressure_plate",
+    "deepwell:forest_pressure_plate",
+    "deepwell:fault_pressure_plate",
+    "deepwell:goblets_pressure_plate",
+    "deepwell:sea_pressure_plate",
+    "deepwell:city_pressure_plate",
+    "deepwell:vortex_pressure_plate"
+  ]
+}

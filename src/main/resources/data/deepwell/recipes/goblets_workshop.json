@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:goblets_workshop","count":1},"pattern":["ABA","BCB","DDD"],"key":{"A":{"item":"deepwell:goblets_planks"},"B":{"item":"deepwell:goblets_ingot"},"C":{"item":"deepwell:goblets_lamp"},"D":{"item":"deepwell:goblets_bricks"}}}

@@ -1,0 +1,142 @@
+package dev.deepwell.client;
+
+import dev.deepwell.wild.FieldJournal;
+import dev.deepwell.world.Stratum;
+import java.util.*;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.item.*;
+import net.minecraft.text.*;
+import net.minecraft.util.math.MathHelper;
+import org.lwjgl.glfw.GLFW;
+import static dev.deepwell.wild.FieldJournal.text;
+
+/** The preview is a detached client model. No entity is added to the active world. */
+public final class JournalScreen extends Screen {
+    private static final int W=312,H=224;
+    private static final int DARK=0xff162f32,PAPER=0xfff4e8ca,TEAL=0xff145552,GOLD=0xff934020,MUTED=0xff685e4c;
+    private final BitSet seen,studied;
+    private int layer,slot,x,y;
+    private ItemStack hover=ItemStack.EMPTY;
+    private MobEntity model;
+    public JournalScreen(int layer,BitSet seen,BitSet studied){
+        super(text("title"));
+        this.layer=MathHelper.clamp(layer,0,7);this.seen=seen;this.studied=studied;
+    }
+    @Override protected void init(){
+        x=(width-W)/2;y=(height-H)/2;
+        addDrawableChild(ButtonWidget.builder(Text.literal("<"),b->changeLayer(-1)).dimensions(x+6,y+24,15,17).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal(">"),b->changeLayer(1)).dimensions(x+101,y+24,15,17).build());
+        addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"),b->close()).dimensions(x+259,y+202,47,17).build());
+        select(layer,slot);
+    }
+    private int count(){return layer==7?4:9;}
+    private int index(){return layer*9+slot;}
+    private void changeLayer(int d){select(Math.floorMod(layer+d,8),0);}
+    private void row(int d){select(layer,Math.floorMod(slot+d,count()));}
+    public void select(int chapter,int page){
+        layer=MathHelper.clamp(chapter,0,7);
+        slot=MathHelper.clamp(page,0,count()-1);
+        if(client!=null&&client.world!=null)model=FieldJournal.page(index()).type().create(client.world);
+    }
+    @Override public boolean keyPressed(int key,int scan,int mods){
+        switch(key) {
+            case GLFW.GLFW_KEY_LEFT,GLFW.GLFW_KEY_A -> changeLayer(-1);
+            case GLFW.GLFW_KEY_RIGHT,GLFW.GLFW_KEY_D -> changeLayer(1);
+            case GLFW.GLFW_KEY_UP,GLFW.GLFW_KEY_W -> row(-1);
+            case GLFW.GLFW_KEY_DOWN,GLFW.GLFW_KEY_S -> row(1);
+            default -> {return super.keyPressed(key,scan,mods);}
+        }
+        return true;
+    }
+    @Override public boolean mouseClicked(double mx,double my,int button){
+        if(button==0&&mx>=x+6&&mx<x+115&&my>=y+44&&my<y+44+count()*17){
+            select(layer,(int)((my-y-44)/17));return true;
+        }
+        return super.mouseClicked(mx,my,button);
+    }
+    @Override public boolean mouseScrolled(double mx,double my,double hx,double vy){
+        if(vy==0)return false;
+        row(vy>0?-1:1);return true;
+    }
+    private void line(DrawContext d,Text t,int left,int top,int w,int color){
+        var rows=textRenderer.wrapLines(t,w);
+        if(rows.isEmpty())return;
+        d.drawText(textRenderer,rows.get(0),x+left,y+top,color,false);
+    }
+    private void scaleLine(DrawContext d,Text t,int left,int top,int w,int color){
+        float size=Math.min(1,w/(float)Math.max(1,textRenderer.getWidth(t)));
+        var m=d.getMatrices();m.push();m.translate(x+left,y+top+(1-size)*4,0);m.scale(size,size,1);
+        d.drawText(textRenderer,t,0,0,color,false);m.pop();
+    }
+    private void icon(DrawContext d,Item item,int left,int top,int mx,int my){
+        var s=item.getDefaultStack();d.drawItem(s,x+left,y+top);
+        if(mx>=x+left&&mx<x+left+16&&my>=y+top&&my<y+top+16)hover=s;
+    }
+    @Override public void renderBackground(DrawContext d,int mx,int my,float tick){
+        super.renderBackground(d,mx,my,tick);
+        d.fill(x-2,y-2,x+W+2,y+H+2,0xff211e1a);
+        d.fill(x-1,y-1,x+W+1,y+H+1,0xffc59452);
+        d.fill(x,y,x+W,y+H,PAPER);d.fill(x,y,x+W,y+21,DARK);
+        d.fill(x,y+21,x+120,y+200,0xffe2d4b4);
+        d.fill(x+119,y+21,x+120,y+199,0xffb5986e);
+        d.fill(x+4,y+199,x+W-4,y+200,0xffc0a571);
+    }
+    @Override public void render(DrawContext d,int mx,int my,float tick){
+        super.render(d,mx,my,tick);
+        hover=ItemStack.EMPTY;
+        scaleLine(d,title,9,6,98,0xffffe9b5);
+        var progress=text("progress",seen.cardinality(),studied.cardinality());
+        int len=Math.min(186,textRenderer.getWidth(progress));
+        scaleLine(d,progress,W-len-8,6,len,0xff9cf2d5);
+        var s=layer<7?Stratum.values()[layer]:null;
+        Text titleLayer=s==null?text("old"):Text.literal(s.numeral+" ").append(Text.translatable(s.key()));
+        scaleLine(d,titleLayer,25,29,72,TEAL);
+        for(int i=0;i<count();i++){
+            int top=y+44+i*17,j=layer*9+i;
+            boolean hot=mx>=x+6&&mx<x+115&&my>=top&&my<top+16;
+            if(i==slot||hot)d.fill(x+5,top,x+115,top+16,i==slot?TEAL:0xfff8eed4);
+            int c=studied.get(j)?0xfff4ab42:seen.get(j)?0xff49b99b:0xffa3947b;
+            d.fill(x+9,top+6,x+13,top+10,c);
+            scaleLine(d,FieldJournal.page(j).type().getName(),17,top-y+4,95,i==slot?PAPER:DARK);
+        }
+        int id=index();var a=FieldJournal.page(id);
+        scaleLine(d,a.type().getName(),127,27,114,TEAL);
+        Text mark=text(studied.get(id)?a.friendly()?"fed":"won":seen.get(id)?"stamp":"blank");
+        scaleLine(d,mark,248,27,55,studied.get(id)?GOLD:MUTED);
+        d.fill(x+127,y+41,x+224,y+122,0xffb99e70);
+        d.fill(x+128,y+42,x+223,y+121,0xffc7d6c2);
+        d.fill(x+130,y+113,x+221,y+119,0xffacbfa8);
+        if(model!=null){
+            float span=Math.max(.8f,Math.max(model.getHeight()*1.27f,model.getWidth()*1.4f));
+            int size=MathHelper.clamp((int)(69/span),12,67);
+            InventoryScreen.drawEntity(d,x+128,y+42,x+223,y+121,size,.015f,mx,my,model);
+        }
+        int j=231;
+        scaleLine(d,text(a.role()),j,43,71,a.friendly()?TEAL:GOLD);
+        scaleLine(d,text(a.habitat()),j,57,71,MUTED);
+        line(d,text("health",a.hp()),j,76,74,DARK);
+        line(d,text("armor",a.armor()),j,90,74,DARK);
+        line(d,text("attack",a.damage()),j,104,74,DARK);
+        Item shown=a.friendly()?a.food():a.elder()?a.seal():null;
+        if(shown!=null){
+            scaleLine(d,text(a.friendly()?"food":"altar"),127,129,27,MUTED);
+            icon(d,shown,154,125,mx,my);scaleLine(d,shown.getName(),171,129,47,TEAL);
+        }
+        int l=shown==null?127:220;
+        scaleLine(d,text("drop"),l,129,25,MUTED);
+        icon(d,a.product(),l+24,125,mx,my);
+        scaleLine(d,a.product().getName(),l+41,129,303-l-41,TEAL);
+        d.fill(x+127,y+143,x+304,y+144,0xffc0a571);
+        int top=149;
+        for(var row:textRenderer.wrapLines(a.notes(),175)){
+            if(top>189)break;
+            d.drawText(textRenderer,row,x+127,y+top,DARK,false);top+=11;
+        }
+        scaleLine(d,text("hint"),7,207,246,MUTED);
+        if(!hover.isEmpty())d.drawItemTooltip(textRenderer,hover,mx,my);
+    }
+}

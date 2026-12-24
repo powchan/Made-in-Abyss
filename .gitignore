@@ -1,0 +1,13 @@
+.gradle/
+.cache/
+build/
+run/
+out/
+dist/
+release/
+.idea/
+.vscode/
+*.iml
+*.hprof
+hs_err_pid*
+__pycache__/

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "deepwell_review",
+  "version": "1.0.0",
+  "name": "Deepwell isolated QA driver",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.deepwell.review.Audit"] },
+  "depends": { "deepwell": "*", "fabric-api": "*" }
+}

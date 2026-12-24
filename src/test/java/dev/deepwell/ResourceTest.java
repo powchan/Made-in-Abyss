@@ -1,0 +1,116 @@
+package dev.deepwell;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.deepwell.world.Stratum;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** The same paths are verified a second time on the remapped release jar. */
+class ResourceTest {
+    private static final String ASSETS = "/assets/deepwell/";
+    private static final String DATA = "/data/deepwell/";
+
+    private InputStream stream(String path) {
+        var input = getClass().getResourceAsStream(path);
+        assertNotNull(input, "Missing resource " + path);
+        return input;
+    }
+
+    private JsonObject json(String path) throws IOException {
+        try (var reader = new InputStreamReader(stream(path+".json"), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject();
+        }
+    }
+
+    @Test void worldDataAndCodeAgree() throws IOException {
+        var type = json(DATA+"dimension_type/abyss");
+        assertEquals(Stratum.MIN_Y, type.get("min_y").getAsInt());
+        assertEquals(Stratum.HEIGHT,type.get("height").getAsInt());
+        assertEquals(Stratum.HEIGHT,type.get("logical_height").getAsInt());
+        var strata = json(DATA+"dimension/abyss").getAsJsonObject("generator")
+                .getAsJsonObject("biome_source").getAsJsonArray("strata");
+        assertEquals(7,strata.size());
+        for (var band : Stratum.values()) {
+            assertEquals("deepwell:"+band.id,strata.get(band.ordinal()).getAsString());
+            assertTrue(json(DATA+"worldgen/biome/"+band.id).has("effects"));
+        }
+    }
+
+    @Test void translationsHaveMatchingFormatArguments() throws IOException {
+        JsonObject zh = json(ASSETS+"lang/zh_cn"), en = json(ASSETS+"lang/en_us");
+        assertEquals(zh.keySet(),en.keySet());
+        for (String key : zh.keySet()) {
+            String a = zh.get(key).getAsString(), b = en.get(key).getAsString();
+            assertFalse(a.isBlank() || b.isBlank(),key);
+            assertEquals(a.split("%s",-1).length,b.split("%s",-1).length,key);
+        }
+        for (var band : Stratum.values()) {
+            assertTrue(zh.has(band.key()));
+            assertTrue(zh.has("deepwell.curse."+band.id));
+            assertTrue(zh.has("deepwell.note."+band.id));
+        }
+    }
+
+    @Test void allFacingsAndSignalStatesHaveWorkingModels() throws IOException {
+        for (String id : List.of("relay","deep_relay","gate","echo_ore","prism_ore","star_ore")) {
+            var variants = json(ASSETS+"blockstates/"+id).getAsJsonObject("variants");
+            if (id.contains("relay")) {
+                assertEquals(8,variants.size());
+                for (String direction : List.of("north","east","south","west")) {
+                    for (boolean on : List.of(false,true))
+                        assertTrue(variants.has("facing="+direction+",powered="+on));
+                }
+            }
+            for (var entry : variants.entrySet()) {
+                String model=entry.getValue().getAsJsonObject().get("model").getAsString().substring("deepwell:".length());
+                checkModel(model);
+            }
+            if (!id.equals("gate")) checkModel("item/"+id);
+        }
+        for(String item : List.of("bedrock_drill","field_meter","echo_flake","prism","wellstar","star_chime"))
+            checkModel("item/"+item);
+    }
+
+    private void checkModel(String path) throws IOException {
+        JsonObject model=json(ASSETS+"models/"+path);
+        if (!model.has("textures")) {
+            String parent=model.get("parent").getAsString();
+            if(parent.startsWith("deepwell:"))checkModel(parent.substring("deepwell:".length()));
+            return;
+        }
+        for(var element : model.getAsJsonObject("textures").entrySet()) {
+            String value=element.getValue().getAsString();
+            if (!value.startsWith("deepwell:")) continue;
+            try(var in=stream(ASSETS+"textures/"+value.substring("deepwell:".length())+".png")) {
+                var im=ImageIO.read(in);
+                assertNotNull(im);
+                assertEquals(0,im.getHeight()%im.getWidth(),value);
+                assertTrue(im.getWidth()==16 || im.getWidth()==32);
+            }
+        }
+    }
+
+    @Test void releaseCodeUsesIsolatedDataPaths() throws Exception {
+        var meta=json("/fabric.mod");
+        assertEquals("deepwell",meta.get("id").getAsString());
+        assertEquals(Set.of("main","client"),meta.getAsJsonObject("entrypoints").keySet());
+        assertFalse(meta.toString().contains("probe"));
+        assertFalse(meta.get("version").getAsString().contains("$"));
+        // Vanilla itself ships a flat preset on the test classpath. Check the
+        // mod's own processed resource directory instead of that entire classpath.
+        Path root = Path.of(getClass().getResource("/fabric.mod.json").toURI()).getParent();
+        assertTrue(Files.isRegularFile(root.resolve("data/deepwell/dimension/abyss.json")));
+        assertFalse(Files.exists(root.resolve("data/minecraft/worldgen")));
+        assertFalse(Files.exists(root.resolve("data/minecraft/dimension")));
+    }
+}

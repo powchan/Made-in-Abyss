@@ -1,0 +1,236 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "deepwell:block/engraved_stone",
+    "engraved_stone": "deepwell:block/engraved_stone",
+    "gear_copper": "deepwell:block/gear_copper",
+    "gear_jade": "deepwell:block/gear_jade",
+    "beacon_lamp": "deepwell:block/beacon_lamp"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#engraved_stone"
+        },
+        "down": {
+          "texture": "#engraved_stone"
+        },
+        "east": {
+          "texture": "#engraved_stone"
+        },
+        "west": {
+          "texture": "#engraved_stone"
+        },
+        "north": {
+          "texture": "#engraved_stone"
+        },
+        "south": {
+          "texture": "#engraved_stone"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        3,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gear_copper"
+        },
+        "down": {
+          "texture": "#gear_copper"
+        },
+        "east": {
+          "texture": "#gear_copper"
+        },
+        "west": {
+          "texture": "#gear_copper"
+        },
+        "north": {
+          "texture": "#gear_copper"
+        },
+        "south": {
+          "texture": "#gear_copper"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        3,
+        4
+      ],
+      "to": [
+        12,
+        9,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#engraved_stone"
+        },
+        "down": {
+          "texture": "#engraved_stone"
+        },
+        "east": {
+          "texture": "#engraved_stone"
+        },
+        "west": {
+          "texture": "#engraved_stone"
+        },
+        "north": {
+          "texture": "#engraved_stone"
+        },
+        "south": {
+          "texture": "#engraved_stone"
+        }
+      }
+    },
+    {
+      "from": [
+        3.8,
+        5,
+        3.8
+      ],
+      "to": [
+        12.2,
+        7,
+        12.2
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gear_jade"
+        },
+        "down": {
+          "texture": "#gear_jade"
+        },
+        "east": {
+          "texture": "#gear_jade"
+        },
+        "west": {
+          "texture": "#gear_jade"
+        },
+        "north": {
+          "texture": "#gear_jade"
+        },
+        "south": {
+          "texture": "#gear_jade"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        9,
+        2
+      ],
+      "to": [
+        14,
+        10,
+        14
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gear_copper"
+        },
+        "down": {
+          "texture": "#gear_copper"
+        },
+        "east": {
+          "texture": "#gear_copper"
+        },
+        "west": {
+          "texture": "#gear_copper"
+        },
+        "north": {
+          "texture": "#gear_copper"
+        },
+        "south": {
+          "texture": "#gear_copper"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        10,
+        1
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ],
+      "faces": {
+        "up": {
+          "texture": "#engraved_stone"
+        },
+        "down": {
+          "texture": "#engraved_stone"
+        },
+        "east": {
+          "texture": "#engraved_stone"
+        },
+        "west": {
+          "texture": "#engraved_stone"
+        },
+        "north": {
+          "texture": "#engraved_stone"
+        },
+        "south": {
+          "texture": "#engraved_stone"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        12,
+        4
+      ],
+      "to": [
+        12,
+        12.4,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#beacon_lamp"
+        },
+        "down": {
+          "texture": "#beacon_lamp"
+        },
+        "east": {
+          "texture": "#beacon_lamp"
+        },
+        "west": {
+          "texture": "#beacon_lamp"
+        },
+        "north": {
+          "texture": "#beacon_lamp"
+        },
+        "south": {
+          "texture": "#beacon_lamp"
+        }
+      }
+    }
+  ]
+}

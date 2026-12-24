@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_axe",
+    "deepwell:forest_axe",
+    "deepwell:fault_axe",
+    "deepwell:goblets_axe",
+    "deepwell:sea_axe",
+    "deepwell:city_axe",
+    "deepwell:vortex_axe"
+  ]
+}

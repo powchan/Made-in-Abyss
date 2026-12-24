@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_fence",
+    "deepwell:forest_fence",
+    "deepwell:fault_fence",
+    "deepwell:goblets_fence",
+    "deepwell:sea_fence",
+    "deepwell:city_fence",
+    "deepwell:vortex_fence"
+  ]
+}

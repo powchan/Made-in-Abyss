@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:forest_workshop","count":1},"pattern":["ABA","BCB","DDD"],"key":{"A":{"item":"deepwell:forest_planks"},"B":{"item":"deepwell:forest_ingot"},"C":{"item":"deepwell:forest_lamp"},"D":{"item":"deepwell:forest_bricks"}}}

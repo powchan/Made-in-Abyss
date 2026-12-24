@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "deepwell:block/relic_bed_city_moon1"
+  }
+}

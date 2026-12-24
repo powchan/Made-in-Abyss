@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:rim_bricks"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:rim_bricks_wall"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:rim_bricks_wall"]}}

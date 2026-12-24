@@ -1,0 +1,54 @@
+package dev.deepwell.depth;
+
+import net.minecraft.block.*;
+import net.minecraft.entity.*;
+import net.minecraft.entity.effect.*;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+public final class Vent extends Block {
+    private final Band band;
+    private final boolean thorn;
+    Vent(Band b,boolean harm) {
+        super(Settings.copy(Blocks.STONE).strength(1.5f,4).requiresTool().luminance(s->harm?4:8));
+        this.band=b;this.thorn=harm;
+    }
+    @Override public void onLandedUpon(World w,BlockState s,BlockPos p,Entity e,float fall) {
+        if(!thorn&&band.index()<3&&!e.isSneaking())e.handleFallDamage(fall,0,e.getDamageSources().fall());
+        else super.onLandedUpon(w,s,p,e,fall);
+    }
+    private static void apply(LivingEntity e,StatusEffect effect,int ticks,int power) {
+        StatusEffectInstance active=e.getStatusEffect(effect);
+        if(active==null||active.getDuration()<ticks/2)e.addStatusEffect(new StatusEffectInstance(effect,ticks,power,true,true));
+    }
+    @Override public void onSteppedOn(World w,BlockPos p,BlockState s,Entity entity) {
+        if(w.isClient || !(entity instanceof LivingEntity e)||e.isSneaking()||e.isSpectator()||e instanceof PlayerEntity user&&user.isCreative())return;
+        if(thorn) {
+            switch(band.layer) {
+                case RIM -> {if(e.timeUntilRegen<=10)e.damage(w.getDamageSources().cactus(),1);}
+                case FOREST -> apply(e,StatusEffects.SLOWNESS,55,2);
+                case FAULT -> {if(e.timeUntilRegen<=10)e.damage(w.getDamageSources().stalagmite(),3);}
+                case GOBLETS -> apply(e,StatusEffects.POISON,80,0);
+                case SEA -> {e.setFrozenTicks(Math.min(260,e.getFrozenTicks()+16));apply(e,StatusEffects.SLOWNESS,50,1);}
+                case CITY -> apply(e,StatusEffects.WEAKNESS,100,1);
+                case VORTEX -> {apply(e,StatusEffects.SLOWNESS,70,3);apply(e,StatusEffects.DARKNESS,70,0);}
+            }
+            return;
+        }
+        switch(band.layer) {
+            case RIM,FAULT -> {
+                if(e.getVelocity().y>.1||!e.isOnGround())return;
+                boolean across=band.index()==2;
+                var v=e.getRotationVector().multiply(1,0,1).normalize().multiply(across?1.05:.1);
+                e.setVelocity(v.x,across?.59:.92,v.z);
+                e.velocityModified=true;
+            }
+            case FOREST -> apply(e,StatusEffects.SLOW_FALLING,100,0);
+            case GOBLETS -> apply(e,StatusEffects.REGENERATION,120,0);
+            case SEA -> {e.setAir(e.getMaxAir());apply(e,StatusEffects.WATER_BREATHING,120,0);}
+            case CITY -> apply(e,StatusEffects.HASTE,160,0);
+            case VORTEX -> apply(e,StatusEffects.LEVITATION,32,2);
+        }
+    }
+}

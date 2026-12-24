@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:goblets_tiles"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:goblets_tiles_wall"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:goblets_tiles_wall"]}}

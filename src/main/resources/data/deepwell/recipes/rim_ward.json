@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:rim_ward","count":1},"pattern":[" A ","BBB"," C "],"key":{"A":{"item":"deepwell:rim_lamp"},"B":{"item":"minecraft:redstone"},"C":{"item":"deepwell:rim_glyph"}}}

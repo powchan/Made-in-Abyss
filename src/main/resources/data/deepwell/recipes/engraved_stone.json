@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:prayer_stone"
+    },
+    {
+      "item": "deepwell:prayer_stone"
+    },
+    {
+      "item": "deepwell:echo_flake"
+    }
+  ],
+  "result": {
+    "item": "deepwell:engraved_stone",
+    "count": 2
+  }
+}

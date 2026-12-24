@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "deepwell:block/cup_bulb_bud"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_hoe",
+    "deepwell:forest_hoe",
+    "deepwell:fault_hoe",
+    "deepwell:goblets_hoe",
+    "deepwell:sea_hoe",
+    "deepwell:city_hoe",
+    "deepwell:vortex_hoe"
+  ]
+}

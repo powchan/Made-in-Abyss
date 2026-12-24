@@ -1,0 +1,125 @@
+package dev.deepwell.wild;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import dev.deepwell.Deepwell;
+import dev.deepwell.depth.Band;
+import dev.deepwell.world.Stratum;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
+import net.minecraft.entity.*;
+import net.minecraft.entity.ai.control.*;
+import net.minecraft.entity.ai.goal.*;
+import net.minecraft.entity.ai.pathing.*;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.mob.*;
+import net.minecraft.item.*;
+import net.minecraft.registry.*;
+import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.*;
+
+import java.util.*;
+
+/** 7 food webs. Each identity is registered once on both sides, before any world is opened. */
+public final class Species {
+    private static final Map<EntityType<?>,Species> INDEX=new IdentityHashMap<>();
+    private static final Species[][] FAUNA=new Species[7][9];
+    private static final Gson GSON=new Gson();
+    public record Definition(String id, int slot, String rig, String skill, String motion, int health,
+                             int armor,int damage,float width,float height,float scale,String tint,String reward,String food) {}
+    public final Band band;
+    public final Definition data;
+    public final boolean hunter,flier,swimmer,boss;
+    public final String skill;
+    public final EntityType<? extends PathAwareEntity> type;
+
+    public static Species of(EntityType<?> type) {return Objects.requireNonNull(INDEX.get(type),"Unregistered wild animal");}
+    public static Species get(Band b,int slot) {return FAUNA[b.index()][slot];}
+    public static void register(Band band,JsonArray list) {
+        if(list.size()!=9)throw new IllegalStateException("Invalid species count");
+        for(var element:list) {
+            Definition d=GSON.fromJson(element,Definition.class);
+            var animal=new Species(band,d);
+            FAUNA[band.index()][d.slot()]=animal;
+            INDEX.put(animal.type,animal);
+        }
+    }
+    public Item reward() {return band.item(data.reward);}
+    public Item food() {return hunter?Items.AIR:band.item(data.food);}
+    private Species(Band b,Definition d) {
+        band=b;data=d;skill=d.skill();
+        hunter=d.slot>=4; boss=d.slot==8;
+        flier=d.motion.equals("flier");swimmer=d.motion.equals("swimmer");
+        var group=hunter?SpawnGroup.MONSTER:swimmer?SpawnGroup.WATER_CREATURE:SpawnGroup.CREATURE;
+        var id=Deepwell.id(d.id);
+        var dims=EntityDimensions.fixed(d.width,d.height);
+        if(hunter) type=Registry.register(Registries.ENTITY_TYPE,id,
+                FabricEntityTypeBuilder.create(group,Hunter::new).dimensions(dims).trackRangeChunks(boss?10:6).build());
+        else type=Registry.register(Registries.ENTITY_TYPE,id,
+                FabricEntityTypeBuilder.create(group,Resident::new).dimensions(dims).trackRangeChunks(6).build());
+        double speed=boss?.23:Math.max(.18,.305-.008*d.armor);
+        var attributes=MobEntity.createMobAttributes()
+                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE,Math.max(1,d.damage))
+                .add(EntityAttributes.GENERIC_MAX_HEALTH,d.health)
+                .add(EntityAttributes.GENERIC_ARMOR,d.armor)
+                .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE,boss?.8:Math.min(.42,d.armor*.035))
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE,boss?36:hunter?21:15)
+                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED,speed)
+                .add(EntityAttributes.GENERIC_FLYING_SPEED,boss?.33:.39);
+        FabricDefaultAttributeRegistry.register(type,attributes);
+        if(boss)return;
+        int tint=Integer.parseInt(d.tint,16);
+        b.registerItem(skill+"_spawn_egg",new SpawnEggItem(type,tint,b.layer.color,new Item.Settings()));
+        SpawnRestriction.register(type,swimmer?SpawnRestriction.Location.IN_WATER:SpawnRestriction.Location.ON_GROUND,
+                Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,(t,w,reason,pos,random)->
+                    Deepwell.inside(w.toServerWorld())&&Stratum.at(pos.getY())==b.layer
+                    &&(!hunter||w.getDifficulty()!=Difficulty.PEACEFUL&&w.getLightLevel(LightType.BLOCK,pos)<10)
+                    &&(swimmer?w.getFluidState(pos).isIn(FluidTags.WATER):MobEntity.canMobSpawn(t,w,reason,pos,random)));
+    }
+    public static EntityNavigation navigation(MobEntity mob,World w) {
+        Species s=of(mob.getType());
+        if(s.swimmer)return new SwimNavigation(mob,w);
+        if(s.flier){
+            var n=new BirdNavigation(mob,w);
+            n.setCanEnterOpenDoors(false);n.setCanPathThroughDoors(true);n.setCanSwim(true);
+            return n;
+        }
+        return new MobNavigation(mob,w);
+    }
+    public MoveControl movement(MobEntity mob, MoveControl vanilla) {
+        if(flier) {mob.setNoGravity(true);return new FlightMoveControl(mob,24,true);}
+        if(swimmer) return new AquaticMoveControl(mob,65,12,.045f,.09f,false);
+        return vanilla;
+    }
+    public void wander(PathAwareEntity mob,GoalSelector goals) {
+        if(!swimmer)goals.add(0,new SwimGoal(mob));
+        goals.add(6,flier?new FlyGoal(mob,.9):swimmer?new SwimAroundGoal(mob,1,36):new WanderAroundFarGoal(mob,.85));
+        goals.add(7,new LookAtEntityGoal(mob,net.minecraft.entity.player.PlayerEntity.class,9));
+        goals.add(8,new LookAroundGoal(mob));
+    }
+    /** Only use active chunks. No extra tickets when exploring or tending a nest. */
+    public boolean fits(ServerWorld w,BlockPos p) {
+        if(!w.isChunkLoaded(p)||w.isOutOfHeightLimit(p)||w.isOutOfHeightLimit(p.up((int)Math.ceil(data.height)-1)))return false;
+        if(swimmer) {
+            if(!w.getFluidState(p).isIn(FluidTags.WATER)||!w.getFluidState(p.up()).isIn(FluidTags.WATER))return false;
+        } else {
+            if(!w.getFluidState(p).isEmpty()||!w.getBlockState(p.down()).isSideSolidFullSquare(w,p.down(),net.minecraft.util.math.Direction.UP))return false;
+        }
+        var box=type.createSimpleBoundingBox(p.getX()+.5,p.getY(),p.getZ()+.5);
+        for(int x=(int)Math.floor(box.minX)>>4;x<=((int)Math.floor(box.maxX)>>4);x++)
+            for(int z=(int)Math.floor(box.minZ)>>4;z<=((int)Math.floor(box.maxZ)>>4);z++)
+                if(w.getChunkManager().getWorldChunk(x,z)==null)return false;
+        return w.getWorldBorder().contains(box)&&w.isSpaceEmpty(box)&&w.getOtherEntities(null,box,e->e instanceof LivingEntity).isEmpty();
+    }
+    public PathAwareEntity spawn(ServerWorld w,BlockPos p,SpawnReason why) {
+        if((hunter&&w.getDifficulty()==Difficulty.PEACEFUL)||!fits(w,p))return null;
+        var entity=type.create(w);
+        if(entity==null)return null;
+        entity.refreshPositionAndAngles(p.getX()+.5,p.getY(),p.getZ()+.5,w.random.nextFloat()*360,0);
+        entity.initialize(w,w.getLocalDifficulty(p),why,null,null);
+        if(boss)entity.setPersistent();
+        return w.spawnEntity(entity)?entity:null;
+    }
+}

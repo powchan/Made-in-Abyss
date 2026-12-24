@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "deepwell",
+  "version": "${version}",
+  "name": "来自深渊",
+  "description": "钻开基岩进入七层相连的深渊。采集栽培、追踪兽群、探索遗迹，用导流锚修建回程路。非官方同人模组。",
+  "authors": ["Deepwell"],
+  "environment": "*",
+  "icon": "assets/deepwell/icon.png",
+  "entrypoints": {
+    "main": ["dev.deepwell.Deepwell"],
+    "client": ["dev.deepwell.client.DeepwellClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.6",
+    "fabric-api": ">=0.96.11",
+    "minecraft": "1.20.4",
+    "java": ">=17"
+  }
+}

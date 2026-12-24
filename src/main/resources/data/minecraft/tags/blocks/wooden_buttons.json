@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_button",
+    "deepwell:forest_button",
+    "deepwell:fault_button",
+    "deepwell:goblets_button",
+    "deepwell:sea_button",
+    "deepwell:city_button",
+    "deepwell:vortex_button"
+  ]
+}

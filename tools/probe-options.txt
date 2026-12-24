@@ -1,0 +1,16 @@
+version:3700
+lang:zh_cn
+renderDistance:7
+simulationDistance:5
+guiScale:2
+enableVsync:false
+maxFps:45
+fullscreen:false
+pauseOnLostFocus:false
+autoJump:false
+soundCategory_master:0.0
+tutorialStep:none
+onboardAccessibility:false
+graphicsMode:1
+entityShadows:true
+gamma:0.6

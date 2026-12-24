@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:vortex_workshop","count":1},"pattern":["ABA","BCB","DDD"],"key":{"A":{"item":"deepwell:vortex_planks"},"B":{"item":"deepwell:vortex_ingot"},"C":{"item":"deepwell:vortex_lamp"},"D":{"item":"deepwell:vortex_bricks"}}}

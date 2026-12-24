@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","result":{"item":"deepwell:city_altar","count":1},"pattern":["ABA","CCC"],"key":{"A":{"item":"deepwell:city_glyph"},"B":{"item":"deepwell:city_ingot"},"C":{"item":"deepwell:city_bricks"}}}

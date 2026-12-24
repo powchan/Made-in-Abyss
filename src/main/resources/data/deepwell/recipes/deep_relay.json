@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "deepwell:relay"
+    },
+    {
+      "item": "deepwell:prism"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "deepwell:deep_relay",
+    "count": 1
+  }
+}

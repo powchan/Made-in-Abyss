@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "meal=0": {
+      "model": "deepwell:block/expedition_pot"
+    },
+    "meal=1": {
+      "model": "deepwell:block/expedition_pot_1"
+    },
+    "meal=2": {
+      "model": "deepwell:block/expedition_pot_2"
+    },
+    "meal=3": {
+      "model": "deepwell:block/expedition_pot_3"
+    },
+    "meal=4": {
+      "model": "deepwell:block/expedition_pot_4"
+    },
+    "meal=5": {
+      "model": "deepwell:block/expedition_pot_5"
+    },
+    "meal=6": {
+      "model": "deepwell:block/expedition_pot_6"
+    }
+  }
+}

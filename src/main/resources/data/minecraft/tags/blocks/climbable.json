@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:cave_rope",
+    "deepwell:rim_ladder",
+    "deepwell:forest_ladder",
+    "deepwell:fault_ladder",
+    "deepwell:goblets_ladder",
+    "deepwell:sea_ladder",
+    "deepwell:city_ladder",
+    "deepwell:vortex_ladder"
+  ]
+}

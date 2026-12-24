@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_leaves",
+    "deepwell:rim_weave",
+    "deepwell:rim_carpet",
+    "deepwell:forest_leaves",
+    "deepwell:forest_weave",
+    "deepwell:forest_carpet",
+    "deepwell:fault_leaves",
+    "deepwell:fault_weave",
+    "deepwell:fault_carpet",
+    "deepwell:goblets_leaves",
+    "deepwell:goblets_weave",
+    "deepwell:goblets_carpet",
+    "deepwell:sea_leaves",
+    "deepwell:sea_weave",
+    "deepwell:sea_carpet",
+    "deepwell:city_leaves",
+    "deepwell:city_weave",
+    "deepwell:city_carpet",
+    "deepwell:vortex_leaves",
+    "deepwell:vortex_weave",
+    "deepwell:vortex_carpet"
+  ]
+}

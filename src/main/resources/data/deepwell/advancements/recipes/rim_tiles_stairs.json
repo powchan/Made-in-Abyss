@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:rim_tiles"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:rim_tiles_stairs"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:rim_tiles_stairs"]}}

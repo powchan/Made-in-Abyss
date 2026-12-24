@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"deepwell:block/sea_ladder"},"facing=east":{"model":"deepwell:block/sea_ladder","y":90},"facing=south":{"model":"deepwell:block/sea_ladder","y":180},"facing=west":{"model":"deepwell:block/sea_ladder","y":270}}}

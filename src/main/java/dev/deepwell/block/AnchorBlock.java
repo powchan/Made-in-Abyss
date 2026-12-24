@@ -1,0 +1,182 @@
+package dev.deepwell.block;
+
+import com.mojang.serialization.MapCodec;
+import dev.deepwell.Content;
+import dev.deepwell.Deepwell;
+import dev.deepwell.field.Expeditions;
+import dev.deepwell.world.AbyssGenerator;
+import dev.deepwell.world.Landform;
+import dev.deepwell.world.Stratum;
+import net.minecraft.block.*;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.World;
+
+public final class AnchorBlock extends Block implements BlockEntityProvider {
+    private static final MapCodec<AnchorBlock> CODEC = createCodec(AnchorBlock::new);
+    public AnchorBlock(Settings settings) { super(settings); }
+    @Override protected MapCodec<AnchorBlock> getCodec() { return CODEC; }
+    @Override public BlockEntity createBlockEntity(BlockPos pos, BlockState state) { return new AnchorEntity(pos, state); }
+
+    @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity user, Hand hand, BlockHitResult hit) {
+        if (user.isSneaking() && user.getStackInHand(hand).isOf(Content.DRILL)) return ActionResult.PASS;
+        if (world.isClient) return ActionResult.SUCCESS;
+        if (!(world instanceof ServerWorld source) || !(user instanceof ServerPlayerEntity player)
+                || player.isSpectator() || !player.isAlive()) return ActionResult.FAIL;
+        if (!(source.getBlockEntity(pos) instanceof AnchorEntity gate)) return warn(player, "unavailable");
+        boolean goingDown = source.getRegistryKey().equals(World.OVERWORLD);
+        if (!goingDown && !Deepwell.inside(source)) return warn(player, "unavailable");
+        ServerWorld target = source.getServer().getWorld(goingDown ? Deepwell.ABYSS : World.OVERWORLD);
+        if (target == null) return warn(player, "unavailable");
+        if (GateTransfers.defer(player, source, gate, target, GateTransfers.Action.TRAVEL)) return ActionResult.CONSUME;
+        return travel(player, source, gate, target, player.isSneaking());
+    }
+
+    static ActionResult travel(ServerPlayerEntity player, ServerWorld source, AnchorEntity gate,
+                               ServerWorld target, boolean emergency) {
+        BlockPos pos = gate.getPos();
+        boolean goingDown = source.getRegistryKey().equals(World.OVERWORLD);
+        // Never send the player into a shaft whose top already has no usable exit.
+        if (goingDown && landing(source, pos) == null) return warn(player, "blocked");
+        BlockPos dest = gate.partner();
+        boolean paired = matches(target, dest, pos);
+        if (!paired && goingDown) {
+            dest = findRim(target, pos);
+            if (dest == null || !target.setBlockState(dest, Content.GATE.getDefaultState(), Block.NOTIFY_ALL)) return warn(player, "blocked");
+            if (!(target.getBlockEntity(dest) instanceof AnchorEntity other)) {
+                target.removeBlock(dest, false);
+                return warn(player, "unavailable");
+            }
+            other.pair(pos, gate.driller());
+            gate.pair(dest, gate.driller());
+            paired = true;
+        }
+        BlockPos feet = paired ? landing(target, dest) : null;
+        if (feet == null) {
+            // A missing or obstructed exit (e.g. after operator edits) must not
+            // strand an explorer. Require a deliberate second, sneaking use.
+            if (goingDown) return warn(player, "blocked");
+            if (!emergency) return warn(player, "emergency");
+            feet = surfaceNear(target, target.getSpawnPos(), target.getBottomY(), false);
+            if (feet == null) return warn(player, "blocked");
+        }
+        if (goingDown) ReturnLedger.get(target).remember(player.getUuid(), dest);
+        Expeditions.reset(player);
+        player.setVelocity(Vec3d.ZERO);
+        player.fallDistance = 0;
+        float yaw = player.getYaw();
+        if (goingDown) {
+            var land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
+            yaw = land.axis(feet.getX(),feet.getZ()).yawFrom(feet.getX(),feet.getZ());
+        }
+        player.teleport(target, feet.getX()+.5, feet.getY(), feet.getZ()+.5, yaw, goingDown ? 18 : 0);
+        if (!goingDown) ReturnLedger.get(source).forget(player.getUuid());
+        target.playSound(null, feet, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.PLAYERS, 1, .72f);
+        target.spawnParticles(ParticleTypes.REVERSE_PORTAL, feet.getX()+.5, feet.getY()+.8, feet.getZ()+.5, 30,.45,.7,.45,.03);
+        if (goingDown) player.sendMessage(Text.translatable("deepwell.gate.position", dest.getX(),dest.getY(),dest.getZ()), false);
+        return ActionResult.CONSUME;
+    }
+
+    private static boolean matches(ServerWorld target, BlockPos dest, BlockPos source) {
+        return dest != null && target.isInBuildLimit(dest) && target.getWorldBorder().contains(dest)
+                && target.getBlockEntity(dest) instanceof AnchorEntity gate && source.equals(gate.partner());
+    }
+
+    private static BlockPos findRim(ServerWorld target, BlockPos source) {
+        Landform land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
+        var axis = land.axis(source.getX(),source.getZ());
+        double dx = source.getX()-axis.x(), dz = source.getZ()-axis.z();
+        double len = Math.hypot(dx,dz);
+        if (len < .01) { dx = 1; len = 1; }
+        // Aim for a lip overlooking the local chasm, not a distant forest or a free fall.
+        var lip = new BlockPos(axis.x() + (int)Math.round(43*dx/len), 0,
+                axis.z() + (int)Math.round(43*dz/len));
+        if (target.getWorldBorder().contains(lip)) {
+            var perch = surfaceNear(target,lip,Stratum.RIM.bottom()+36,true);
+            if (perch != null) return perch;
+        }
+        return surfaceNear(target,source,Stratum.RIM.bottom()+8,true);
+    }
+
+    /** Choose an existing ledge rather than removing the player's ceiling or paving the pit. */
+    private static BlockPos surfaceNear(ServerWorld world, BlockPos origin, int minY, boolean placing) {
+        for (int r = 0; r <= 60; r += (r < 4 ? 1 : 4)) {
+            int step = Math.max(1, r / 4);
+            for (int dx = -r; dx <= r; dx += step) {
+                for (int dz = -r; dz <= r; dz += step) {
+                    if (Math.max(Math.abs(dx),Math.abs(dz)) != r) continue;
+                    int x = origin.getX()+dx, z = origin.getZ()+dz;
+                    if (!world.getWorldBorder().contains(new BlockPos(x,0,z))) continue;
+                    var manager = world.getChunkManager();
+                    // World.getTopY reports the dimension minimum for unloaded chunks.
+                    // Predict obvious void columns before materialising a destination.
+                    if (placing && manager.getWorldChunk(x >> 4,z >> 4) == null &&
+                            manager.getChunkGenerator().getHeight(x,z,Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                                    world,manager.getNoiseConfig()) < minY) continue;
+                    int y = world.getChunk(x >> 4,z >> 4).sampleHeightmap(
+                            Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,x & 15,z & 15) + 1;
+                    if (y < minY || y + 2 >= world.getTopY()) continue;
+                    BlockPos p = new BlockPos(x,y,z);
+                    if (!safe(world, p)) continue;
+                    if (placing && (world.getBlockState(p.down()).isOf(Content.GATE) || !world.isAir(p.up(2)))) continue;
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static BlockPos landing(ServerWorld target, BlockPos gate) {
+        for (BlockPos feet : BlockPos.iterateOutwards(gate.up(), 5, 5, 5)) {
+            if (safe(target, feet)) return feet.toImmutable();
+        }
+        return null;
+    }
+
+    private static boolean safe(ServerWorld world, BlockPos feet) {
+        if (!world.isInBuildLimit(feet.down()) || !world.isInBuildLimit(feet.up())
+                || !world.getWorldBorder().contains(feet) || !world.isAir(feet) || !world.isAir(feet.up())) return false;
+        BlockPos below = feet.down();
+        BlockState floor = world.getBlockState(below);
+        return floor.isSideSolidFullSquare(world, below, Direction.UP)
+                && !floor.isOf(Blocks.MAGMA_BLOCK) && !floor.isOf(Blocks.CACTUS)
+                && !floor.isOf(Blocks.POWDER_SNOW) && floor.getFluidState().isEmpty();
+    }
+
+    public static ActionResult seal(ServerWorld source, BlockPos pos, ServerPlayerEntity player) {
+        if (!source.getRegistryKey().equals(World.OVERWORLD) || !(source.getBlockEntity(pos) instanceof AnchorEntity gate)
+                || gate.driller() == null || (!player.getUuid().equals(gate.driller()) && !player.hasPermissionLevel(2)))
+            return warn(player, "owner");
+        ServerWorld abyss = source.getServer().getWorld(Deepwell.ABYSS);
+        if (abyss == null) return warn(player, "unavailable");
+        var ledger = ReturnLedger.get(abyss);
+        ledger.forget(player.getUuid());
+        if (ledger.inUse(gate.partner()) || (!abyss.getPlayers().isEmpty() && gate.partner()!=null
+                && abyss.getPlayers().stream().anyMatch(p -> ledger.arrival(p.getUuid())==null)))
+            return warn(player, "occupied");
+        if (GateTransfers.defer(player, source, gate, abyss, GateTransfers.Action.SEAL)) return ActionResult.CONSUME;
+        if (matches(abyss, gate.partner(), pos)) abyss.removeBlock(gate.partner(), false);
+        source.setBlockState(pos, Blocks.BEDROCK.getDefaultState(), Block.NOTIFY_ALL);
+        source.playSound(null, pos, SoundEvents.BLOCK_ANVIL_USE, SoundCategory.BLOCKS, .5f, .65f);
+        player.sendMessage(Text.translatable("deepwell.gate.sealed"), true);
+        return ActionResult.CONSUME;
+    }
+
+    static ActionResult warn(PlayerEntity user, String key) {
+        user.sendMessage(Text.translatable("deepwell.gate." + key), false);
+        return ActionResult.FAIL;
+    }
+}

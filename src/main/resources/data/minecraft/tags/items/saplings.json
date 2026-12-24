@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "deepwell:rim_sapling",
+    "deepwell:forest_sapling",
+    "deepwell:fault_sapling",
+    "deepwell:goblets_sapling",
+    "deepwell:sea_sapling",
+    "deepwell:city_sapling",
+    "deepwell:vortex_sapling"
+  ]
+}

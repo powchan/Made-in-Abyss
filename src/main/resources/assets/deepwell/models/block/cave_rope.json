@@ -1,0 +1,299 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "deepwell:block/inverted_planks",
+    "inverted_planks": "deepwell:block/inverted_planks",
+    "prayer_stone": "deepwell:block/prayer_stone",
+    "gear_copper": "deepwell:block/gear_copper"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        0,
+        6.5
+      ],
+      "to": [
+        9.5,
+        16,
+        9.5
+      ],
+      "faces": {
+        "up": {
+          "texture": "#inverted_planks"
+        },
+        "down": {
+          "texture": "#inverted_planks"
+        },
+        "east": {
+          "texture": "#inverted_planks"
+        },
+        "west": {
+          "texture": "#inverted_planks"
+        },
+        "north": {
+          "texture": "#inverted_planks"
+        },
+        "south": {
+          "texture": "#inverted_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        1.5,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#prayer_stone"
+        },
+        "down": {
+          "texture": "#prayer_stone"
+        },
+        "east": {
+          "texture": "#prayer_stone"
+        },
+        "west": {
+          "texture": "#prayer_stone"
+        },
+        "north": {
+          "texture": "#prayer_stone"
+        },
+        "south": {
+          "texture": "#prayer_stone"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        1,
+        6
+      ],
+      "to": [
+        9,
+        3,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#inverted_planks"
+        },
+        "down": {
+          "texture": "#inverted_planks"
+        },
+        "east": {
+          "texture": "#inverted_planks"
+        },
+        "west": {
+          "texture": "#inverted_planks"
+        },
+        "north": {
+          "texture": "#inverted_planks"
+        },
+        "south": {
+          "texture": "#inverted_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        4,
+        6
+      ],
+      "to": [
+        10,
+        5.5,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gear_copper"
+        },
+        "down": {
+          "texture": "#gear_copper"
+        },
+        "east": {
+          "texture": "#gear_copper"
+        },
+        "west": {
+          "texture": "#gear_copper"
+        },
+        "north": {
+          "texture": "#gear_copper"
+        },
+        "south": {
+          "texture": "#gear_copper"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        5,
+        6
+      ],
+      "to": [
+        9,
+        7,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#inverted_planks"
+        },
+        "down": {
+          "texture": "#inverted_planks"
+        },
+        "east": {
+          "texture": "#inverted_planks"
+        },
+        "west": {
+          "texture": "#inverted_planks"
+        },
+        "north": {
+          "texture": "#inverted_planks"
+        },
+        "south": {
+          "texture": "#inverted_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        8,
+        6
+      ],
+      "to": [
+        10,
+        9.5,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#prayer_stone"
+        },
+        "down": {
+          "texture": "#prayer_stone"
+        },
+        "east": {
+          "texture": "#prayer_stone"
+        },
+        "west": {
+          "texture": "#prayer_stone"
+        },
+        "north": {
+          "texture": "#prayer_stone"
+        },
+        "south": {
+          "texture": "#prayer_stone"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        9,
+        6
+      ],
+      "to": [
+        9,
+        11,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#inverted_planks"
+        },
+        "down": {
+          "texture": "#inverted_planks"
+        },
+        "east": {
+          "texture": "#inverted_planks"
+        },
+        "west": {
+          "texture": "#inverted_planks"
+        },
+        "north": {
+          "texture": "#inverted_planks"
+        },
+        "south": {
+          "texture": "#inverted_planks"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        12,
+        6
+      ],
+      "to": [
+        10,
+        13.5,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#gear_copper"
+        },
+        "down": {
+          "texture": "#gear_copper"
+        },
+        "east": {
+          "texture": "#gear_copper"
+        },
+        "west": {
+          "texture": "#gear_copper"
+        },
+        "north": {
+          "texture": "#gear_copper"
+        },
+        "south": {
+          "texture": "#gear_copper"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        13,
+        6
+      ],
+      "to": [
+        9,
+        15,
+        10
+      ],
+      "faces": {
+        "up": {
+          "texture": "#inverted_planks"
+        },
+        "down": {
+          "texture": "#inverted_planks"
+        },
+        "east": {
+          "texture": "#inverted_planks"
+        },
+        "west": {
+          "texture": "#inverted_planks"
+        },
+        "north": {
+          "texture": "#inverted_planks"
+        },
+        "south": {
+          "texture": "#inverted_planks"
+        }
+      }
+    }
+  ]
+}

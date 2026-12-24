@@ -1,0 +1,1 @@
+{"parent":"minecraft:recipes/root","criteria":{"have":{"trigger":"minecraft:inventory_changed","conditions":{"items":[{"items":["deepwell:sea_stripped_log"]}]}},"known":{"trigger":"minecraft:recipe_unlocked","conditions":{"recipe":"deepwell:sea_planks_from_stripped_log"}}},"requirements":[["have","known"]],"rewards":{"recipes":["deepwell:sea_planks_from_stripped_log"]}}
