@@ -26,6 +26,13 @@
         t(document.documentElement.scrollWidth<=window.innerWidth+1,k+' width '+document.documentElement.scrollWidth)
         t(root.scrollWidth<=root.clientWidth+1,k+' body overflow '+root.scrollWidth+'/'+root.clientWidth)
         t(new Set($$('[id]').map(el=>el.id)).size===$$('[id]').length,k+' duplicate ID')
+        const region=layers.indexOf(k.replace(/^guide-/,''))
+        if(region>=0)t($('.journal-depth')?.dataset.depth===String(region),k+' plate')
+        if(k==='brush'){
+          const grid=$$('[data-rid="field_brush"] .slot').map(x=>x.textContent.trim())
+          t(grid.join('|')==='|羽毛|||铜锭|||木棍|','vertical feather brush')
+          t($('[data-rid="brush_kit"]')&&$('.reg').textContent.includes('deepwell:brush'),'legacy brush')
+        }
         const release=$('.cover .actions a.release')
         if(k==='home'){
           t($$('main .release').length===1&&release?.href==='https://github.com/powchan/Made-in-Abyss/releases/latest','latest release URL')
@@ -35,7 +42,32 @@
           release.click()
           t(allowed,'release navigation')
         }
-        t($$('main a').every(el=>(k==='home'&&el===release)||(el.getAttribute('href').startsWith('#')&&Object.hasOwn(pages,el.hash.slice(1)))),k+' links')
+        if(k==='home'||k==='settings'){
+          const pick=(id,value)=>{by(id).value=value;by(id).dispatchEvent(new Event('change'))}
+          const stem='https://github.com/powchan/Made-in-Abyss/releases/download/v2.1.0/Made-in-Abyss-2.1.0-'
+          t(by('build-guide').getAttribute('href')===(DB.web?stem+'Guide.pdf':'来自深渊-探窟入门.pdf'),'guide link')
+          t(by('build-wiki').href===(DB.web?stem+'Wiki.zip':'https://powchan.github.io/made-in-abyss/wiki/'),'Wiki link')
+          const original=[by('build-minecraft').value,by('build-loader').value]
+          for(const x of DB.downloads){
+            pick('build-minecraft',x.game)
+            pick('build-loader',x.loader)
+            const forge=x.loader==='forge'
+            t(by('build-jar').href==='https://github.com/powchan/Made-in-Abyss/releases/download/v'+x.version+'/'+x.filename,'JAR '+x.filename)
+            t(by('build-file').textContent===x.filename&&by('build-sha').textContent===x.sha256,'digest '+x.filename)
+            t(by('build-java').textContent==='Java '+x.java,'Java '+x.game)
+            t(by('build-loader').disabled===(DB.downloads.filter(y=>y.game===x.game).length===1),'available platforms')
+            t(by('build-api').hidden===forge&&(!forge||!by('build-api').hasAttribute('href')),'no stale API link')
+            const specific=by('build-specific')
+            const expected=forge&&({'1.19':'数据包','1.19.1':'数据包','1.19.2':'数据包','1.21':'51.0.33','1.21.3':'forge:bucket_milk'})[x.game]
+            t(expected?(!specific.hidden&&specific.textContent.includes(expected)):(specific.hidden&&!specific.textContent),'build warning '+x.filename)
+            t(by('build-legacy').hidden===!x.game.startsWith('1.19'),'brush availability '+x.filename)
+            t(by('build-loader-link').href===(forge?'https://files.minecraftforge.net/net/minecraftforge/forge/index_'+x.game+'.html':'https://fabricmc.net/use/installer/'),'loader URL')
+            if(!forge)t(by('build-api').href==='https://modrinth.com/mod/fabric-api/version/'+x.api_id,'API URL')
+            t(root.scrollWidth<=root.clientWidth+1,'file display width '+x.filename)
+          }
+          pick('build-minecraft',original[0]);pick('build-loader',original[1])
+        }
+        t($$('main a').every(el=>(k==='home'&&el===release)||['build-jar','build-api','build-loader-link','build-guide','build-wiki'].includes(el.id)||(el.getAttribute('href').startsWith('#')&&Object.hasOwn(pages,el.hash.slice(1)))),k+' links')
         for(let e of $$('main img[data-pix]'))keys.add(e.dataset.pix)
         for(let e of $$('main .recipe'))t(e.querySelectorAll('.slot').length===(e.classList.contains('proc')?2:9),k+' recipe width')
     }
@@ -113,8 +145,15 @@
     for(let h=-384;h<=287;h++){
        change('height',h)
        t($('#at-height a').hash==='#'+layers[Math.floor((287-h)/96)],'height '+h)
+       t($('.cut-strip.selected').hash===$('#at-height a').hash&&$('.cut-row.selected a').hash===$('#at-height a').hash,'height marking '+h)
     }
-    for(const h of [288,-385,10.5,'']){change('height',h);t(!$('#at-height a'),'out of bounds')}
+    for(const h of [288,-385,10.5,'']){change('height',h);t(!$('#at-height a')&&!$('.cut-band .selected'),'out of bounds')}
+    for(const [i,k] of layers.entries()){
+       const area=$('[data-zone="'+i+'"]'),row=$('[data-depth="'+i+'"]')
+       const u=area.getBoundingClientRect(),v=row.getBoundingClientRect()
+       t(Math.abs(u.top-v.top)<1&&Math.abs(u.bottom-v.bottom)<1,'vertical alignment '+k)
+       t(row.querySelector('.cut-lesson').hash==='#guide-'+k,'guide from map '+k)
+    }
     render('dig')
     for(let i=0;i<7;i++){
        change('dig-layer',i)
@@ -237,7 +276,16 @@
         t(lookup(s).includes(want),'keyword '+s)
     }
     render('home')
-    for(let i=0;i<7;i++){$('[data-slide="1"]').click();t(by('slide-link').hash==='#'+layers[(i+2)%7],'cover switch')}
+    t(by('cover-photo').getAttribute('src')===DB.art.rim,'illustrated opening')
+    for(let i=0;i<7;i++){$('[data-slide="1"]').click();t(by('slide-link').hash==='#'+layers[i]&&by('cover-photo').getAttribute('src')===shots['layer-'+(i+1)],'seven photos '+i)}
+    $('[data-slide="1"]').click()
+    t(by('slide-link').hash==='#atlas'&&by('cover-photo').getAttribute('src')===DB.art.rim,'return to illustrated opening')
+    for(const [i,k] of layers.entries()){
+       const band=$('[data-zone="'+i+'"]')
+       t(band.hash==='#'+k&&$('[data-depth="'+i+'"] a').hash===band.hash,'cross-section '+k)
+       band.dispatchEvent(new Event('pointerenter'))
+       t($('.cut-row.tracking').dataset.depth===String(i),'pointer on '+k)
+    }
     cb('search-open')
     t(finder.open,'dialog')
     change('query','白笛')
@@ -276,7 +324,7 @@
     complete(true)
     if(full)for(const k of inventory)keys.add(k)
     const imgs=await Promise.all([...keys].map(bake))
-    const allImgs=await Promise.all([...imgs,...Object.values(shots)].map(async url=>{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error("image decode"));im.src=url});return im}))
+    const allImgs=await Promise.all([...imgs,...Object.values(shots),...Object.values(DB.art)].map(async url=>{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error("image decode"));im.src=url});return im}))
     t(allImgs.every(im=>im.naturalWidth>0),'decoded')
   }catch(e){errors.push('exception '+String(e)+' '+String(e.stack).slice(0,160))}
   complete()

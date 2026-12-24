@@ -1,17 +1,19 @@
 from lib import *
+from downloads import chooser
+
 def extra():
-    body=h('安装到 Java 版')+steps(('准备一个 Fabric 1.20.4 实例','实测环境为 Java 17、Fabric Loader 0.15.6 和 Fabric API 0.96.11+1.20.4。玩家包不包含游戏、Java 或加载器。'),('放入模组文件','关闭游戏，解压玩家包，将 mods 里的两个 JAR 放进目标实例的 mods 文件夹。如果已有兼容的 Fabric API，只放 <code>deepwell-1.20.4-2.0.0.jar</code>。不要直接放 ZIP。'),('多人同时安装','服务器和每名客户端都要安装相同版本的模组与依赖。启动后，在创造物品栏可以找到“来自深渊”分类。'))
+    body=chooser()+h('安装到 Java 版')+steps(('核对实例','在启动器查看完整的 Minecraft 版本和加载器名称。1.20、1.20.1 和 1.20.4 的包不能互换。Forge 与 Fabric 分开安装，NeoForge、基岩版和手机版不在本次测试范围内。'),('安装依赖','Minecraft 1.19 至 1.20.4 使用 Java 17，1.20.5 起使用 Java 21。先安装匹配的加载器。Fabric 还需要对应版本的 Fabric API。下载区列出了实测组合。'),('放入模组文件','退出游戏，用启动器打开当前实例的游戏目录，把选中的一个模组 JAR 放入 mods。Fabric 的 API 也放在这里。移出旧的 deepwell 模组 JAR，检查目录中只保留一个版本。'),('多人同时安装','服务器和每名客户端都要安装相同版本的模组与依赖。启动后，在创造物品栏可以找到“来自深渊”分类。'))
     body+=p('重开世界时，Minecraft 可能提示使用了实验性设置。新增维度的世界会遇到这个提示，建议选择“创建备份并加载”。如果弹窗提示缺少数据包或注册项，请先取消，核对模组和依赖。')
-    body+=note('从 1.0 或 1.1 升级','先备份整个存档和配置。退出游戏或停服后移出旧版 JAR，换上新文件。原有锚门、方块和维度仍沿用旧标识，已生成的深渊区块不会补上新遗迹。如果测线盘指向旧地形，请到尚未探索的区域再测，或在远处另开井口。回退请使用备份。','warn')
+    body+=note('从 2.0.0 或 1.x 升级','先备份整个存档和配置。升级 2.0.0 世界时，保留原版 Minecraft 1.20.4 和 Fabric，在副本上测试。跨 Minecraft 版本、换加载器或降级时，旧存档的物品和维度可能无法恢复。退出游戏或停服后移出旧版 JAR，换上新文件。原有锚门、方块和维度仍沿用旧标识，已生成的深渊区块不会补上新遗迹。如果测线盘指向旧地形，请到尚未探索的区域再测，或在远处另开井口。回退请使用备份。','warn')
     body+=p('卸载前让所有玩家返回主世界，封好入口并备份。移除维度、物品和方块注册后，对应的数据可能丢失。')
     body+=h('怎样调整诅咒')+p('首次启动后生成 <code>config/deepwell.json</code>。单人修改实例内文件，联机由服主修改服务器文件。保存后完全重启游戏或服务器。')
     body+='<pre><code>'+json.dumps(dict(freeRise=3.5,strainPerPulse=6,restTicks=30,strictLastDive=False,stratumStrength=[1]*7,pulseDamage=[0,0,1,2,2,4,6]),indent=2).replace('[\n    1,\n    1,\n    1,\n    1,\n    1,\n    1,\n    1\n  ]','[1, 1, 1, 1, 1, 1, 1]').replace('[\n    0,\n    0,\n    1,\n    2,\n    2,\n    4,\n    6\n  ]','[0, 0, 1, 2, 2, 4, 6]')+'</code></pre>'
     body+=table('配置项/范围/含义',[('<code>'+k+'</code>',a,b) for k,a,b in [
         ('freeRise','0 至 64','连续上升免计负荷的格数。'),('strainPerPulse','0.5 至 1,000','每次诅咒需要的负荷。'),('restTicks','5 至 1,200，整数','清空负荷所需游戏刻数，正常每秒 20 刻。'),('strictLastDive','true 或 false','严格绝界行，默认关闭。'),('stratumStrength','每项 0 至 10','各层原场倍率。'),('pulseDamage','每项 0 至 100','每次触发的基础伤害点数。')]])
     body+=p('两个数组均须按第一层到第七层排列，每个数组七个数。想保留状态但免去直接伤害，可以关闭严格绝界行，再把伤害数组七项都设为 0。配置无效时使用默认值，原文件保留。')
-    body+=note('关于这份百科','内容对应《来自深渊》非官方同人模组 2.0.0。探窟笛、遗物与深渊的设定经过游戏化改编。文中效果和规则均以模组为准。地图和物品图来自本项目测试截图及游戏资源。建议路线可以自由跳过。')
-    body+='<div class="reg">维度 <code>deepwell:abyss</code>　·　模组标识 <code>deepwell</code><br>本版 JAR 的 SHA-256　<code>'+HASH+'</code></div>'
-    chapter('settings','本 Wiki 可以直接离线阅读，不需要安装模组。开始游戏时请使用 Minecraft Java 版 1.20.4 的 Fabric 实例。',body,'badge','start field faq','版本 安装 依赖 配置文件 严格绝界行 开关 strictLastDive 服务器 旧区块 升级')
+    body+=note('关于这份百科','内容对应《来自深渊》非官方同人模组 2.1.0。探窟笛、遗物与深渊的设定经过游戏化改编。文中效果和规则均以模组为准。井口封面和七层剖面是用 imagegen 生成的示意插画。标有实机的照片来自本项目的测试世界，物品图来自游戏资源。建议路线可以自由跳过。')
+    body+='<div class="reg">维度 <code>deepwell:abyss</code>　·　模组标识 <code>deepwell</code><br>1.20.4 Fabric 资料来源 JAR 的 SHA-256　<code>'+HASH+'</code></div>'
+    chapter('settings','本 Wiki 可以直接离线阅读，不需要安装模组。按启动器里的版本和加载器选择文件，校验值随所选文件切换。',body,'badge','start field faq','Forge Fabric Java 版本 安装 下载 JAR 依赖 配置文件 严格绝界行 开关 strictLastDive 服务器 旧区块 升级')
     groups=[
     ('下潜和返程',[
         ('怎么找到深渊入口？','不用寻找预设地点。拿到钻石后合成[[bedrock_drill]]，在主世界自己挑一块基岩，给门旁留出可站立空间，右键钻孔后再右键门。'),

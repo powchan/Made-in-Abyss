@@ -1,32 +1,35 @@
-# 来自深渊
+# Made in Abyss · 来自深渊
 
-《我的世界》Java 版 1.20.4 · Fabric · Java 17 · 模组 2.0.0
+Minecraft Java 版 · Forge 与 Fabric · 模组 2.1.0
 
-在自己选的基岩上钻一扇门，沿着崖壁探索同一个世界里的七层深渊。下去之前先想好怎么回来。你可以把竖井的力场排进废洞，再用红石切换路线。没有固定入口、前置任务或补给镇。
+[下载最新版](https://github.com/powchan/Made-in-Abyss/releases/latest)　[按版本选择安装包](https://powchan.github.io/made-in-abyss/wiki/#settings)　[第一次下潜](https://powchan.github.io/made-in-abyss/wiki/#start)　[兼容表与实测记录](COMPATIBILITY.md)
+
+在主世界自选一块基岩钻开入口，进入独立的深渊维度。七层沿崖壁向下延伸，跨过层界就能继续探索。下去之前先想好怎么回来。你可以把竖井的力场排进废洞，再用红石切换路线。没有固定入口、前置任务或补给镇。
 
 这是受《来自深渊》启发的非官方同人模组。探窟家、遗物、白笛和第六层的绝界行参考了[官方世界观](https://miabyss.com/2nd_intro.html)，运送货物的传报船参考了[第二季第 2 话](https://miabyss.com/story/story02.html)。笛阶功能、配方、导流锚、首领和遗物能力为本模组的玩法设计。新增像素贴图、模型、地形和程序由本项目制作，音效调用游戏自带资源。
 
-[下载 2.0.0 玩家包](https://github.com/powchan/Made-in-Abyss/releases/tag/v2.0.0)　·　[在线 Wiki](https://powchan.github.io/made-in-abyss/wiki/)　·　[第一次下潜](https://powchan.github.io/made-in-abyss/wiki/#start)　·　[配方查询](https://powchan.github.io/made-in-abyss/wiki/#recipes)
+[中文 Wiki](https://powchan.github.io/made-in-abyss/wiki/) 收录 22 篇教程、七座遗迹的机关图和 67 种生物。按 `/` 搜索，或在装备与野炊页按人数备料。发布页另有单文件离线 Wiki。
 
-玩家包内含离线 Wiki 和十页入门图解。在 Wiki 中按 `/` 打开全站搜索。点击“装备与野炊”可按人数备料，点击“七座遗迹与工坊”可查机关平面图、相对高度和操作说明。
+[![深渊井口示意插画，点击查阅探窟手记](wiki-src/art/rim.jpg)](https://powchan.github.io/made-in-abyss/wiki/)
 
 ## 安装
 
-1. 选用 **Java 版 1.20.4** 的 Fabric 实例。本次验证用 Java 17、Fabric Loader 0.15.6 和 Fabric API 0.96.11+1.20.4。需要加载器时可用 [Fabric 官方安装器](https://fabricmc.net/use/installer/) 创建对应实例。
-2. 退出游戏，解压玩家包。把 `mods` 里的两个 JAR 放进**该实例的 mods 目录**。已经装了兼容版本的 Fabric API 时只放 `deepwell-1.20.4-2.0.0.jar`。请勿把压缩包、源码或两个版本的 API 一起放入 mods。
-3. 以 Fabric 1.20.4 启动。建议先开一个普通世界体验。要在旧存档中使用，请先完整备份世界。多人游戏时，服务器和每个客户端都要安装相同的模组与依赖。
+1. 从启动器查看 **完整的 Minecraft 版本号** 和加载器。在 [Wiki 下载区](https://powchan.github.io/made-in-abyss/wiki/#settings) 选择对应组合，按提示下载 JAR。例如 MC 1.20.1 Forge 对应 `Made-in-Abyss-1.20.1-Forge-2.1.0.jar`。不能混用不同实例、补丁版本和加载器的包。
+2. [Forge](https://files.minecraftforge.net/) 实例放入匹配的模组 JAR 即可。[Fabric](https://fabricmc.net/use/installer/) 实例还要放入对应的 [Fabric API](https://modrinth.com/mod/fabric-api)。1.19 至 1.20.4 使用 Java 17，1.20.5 起使用 Java 21。
+3. 退出游戏，打开当前实例的游戏目录，将文件放进 `mods`。移出旧版同名模组。启动后在新的创造世界搜索「基岩钻」和「力场测绘仪」。联机时，服务端和每名玩家要使用同一组合。
+4. 存档与配置请先完整备份。在老世界升级，请先在副本上确认门、物品栏和回程位置正常。本次存档测试使用相同的 Minecraft 版本和加载器，跨版本迁移或降级不在验证范围。
 
 加载带有自定义维度的世界时，Minecraft 可能显示「不支持使用实验性设置的世界」。建议选择**创建备份并加载**。如果同时提示缺少注册项或数据包，请先取消，核对实例与模组版本。
 
-主世界沿用原有生成规则。深渊作为附加维度加载，标识符为 `deepwell:abyss`。**卸载前先回到主世界、封好入口并备份存档**，移除维度和方块注册后可能丢失对应数据。玩家包不包含 Minecraft、加载器或 Java。
+主世界沿用原有生成规则。深渊作为附加维度加载，标识符为 `deepwell:abyss`。**卸载前先回到主世界、封好入口并备份存档**，移除维度和方块注册后可能丢失对应数据。发布包不含 Minecraft、加载器或 Java。
 
-### 从 1.0.x 或 1.1.0 升级
+### 从 2.0.0 或 1.x 升级
 
-备份整个存档和配置。退出游戏或关闭服务器，把原来的 `deepwell` 模组 JAR 移出实例，再放入新 JAR。模组名为《来自深渊》，维度、入口、旧方块和物品沿用原标识。**已生成的深渊区块不会自动补遗址**。若原井附近吹笛无回声，沿崖壁走向未探索区域。请保留旧区块和建筑。升级后若要回退，请恢复备份。
+备份整个存档和配置。退出游戏或关闭服务器，把原来的 `deepwell` 模组 JAR 移出实例，再放入新 JAR。保留原有的 `deepwell` 模组标识，维度、入口、旧方块和物品沿用原标识。**已生成的深渊区块不会自动补遗址**。若原井附近吹笛无回声，沿崖壁走向未探索区域。请保留旧区块和建筑。升级后若要回退，请恢复备份。
 
 ## 第一次下潜
 
-1. 拿到钻石后，在工作台合成 **基岩钻** 和 **力场测绘仪**。把测绘仪放在副手方便随时看表。带上赤笛、原版刷子、镐、探窟绳、水桶、食物和工作台。有条件时再带上遗物鉴定台。
+1. 拿到钻石后，在工作台合成 **基岩钻** 和 **力场测绘仪**。把测绘仪放在副手方便随时看表。带上赤笛、刷子（1.19 系列用模组的探窟刷）、镐、探窟绳、水桶、食物和工作台。有条件时再带上遗物鉴定台。
 2. 找到任意一块可操作的主世界基岩，给门面上方或旁边留出两格高的安全站位。用基岩钻右键基岩，原地变成实心锚门。钻头有 8 点耐久，每开一扇门用 1 点。不会掉落基岩，最底层也不会出现通往虚空的洞。
 3. 再右键锚门，第一次会在对应井口附近的第一层寻找安全落点，并生成配对的返程锚门。测绘仪会记下该门的坐标，金色箭头显示水平方向。站在同一列时箭头变成方框，此时要核对高度。
 4. 在浅层用石镐或更好的镐采集发青光的鸣纹矿，做出导流锚。**先在回程梯旁试放一枚，再往深处走**。测绘仪放主手，潜行右键空气可翻阅 19 页探窟手册，按左右键翻页，数字键 1 至 5 跳转章节，Home 和 End 直达首页与末页。
@@ -65,11 +68,11 @@
 
 ### 数量怎么算
 
-游戏资源中有 **488 个方块、805 个物品栏条目、67 种生物和 869 条标准配方**。方块数包括台阶、楼梯、墙和门，805 个物品里有 479 个方块物品、59 个刷怪蛋和 267 个其他物品。方块和物品不能直接相加。生物包括 29 种可喂食生物、30 种敌对生物、8 位可选首领。标准配方由 540 条工作台、280 条切石与 49 条烧炼或烹饪配方组成。鉴定、喂食、寄货、遗迹奖励及现场设备交互另计。离线 Wiki 可按层、分类、中文名和注册名检索。
+1.20 系列和 1.21 系列的游戏资源中有 **488 个方块、805 个物品栏条目、67 种生物和 869 条标准配方**。方块数包括台阶、楼梯、墙和门，805 个物品里有 479 个方块物品、59 个刷怪蛋和 267 个其他物品。方块和物品不能直接相加。1.19 系列另有一把探窟刷和它的羽毛配方，共 806 个物品栏条目、870 条配方。生物包括 29 种可喂食生物、30 种敌对生物、8 位可选首领。标准配方由 540 条工作台、280 条切石与 49 条烧炼或烹饪配方组成。鉴定、喂食、寄货、遗迹奖励及现场设备交互另计。离线 Wiki 可按层、分类、中文名和注册名检索。
 
 ## 工作台配方
 
-[配方查询](https://powchan.github.io/made-in-abyss/wiki/#recipes) 可按成品和材料检索 869 条配方。玩家包内的离线版断网也能用。这里列出常用配方。每格一个材料，按上、中、下三排摆放。「·」表示空位。
+[合成与加工](https://powchan.github.io/made-in-abyss/wiki/#recipes) 可按成品和材料查询 869 条通用配方。各版本的刷子都能在工作台用羽毛、铜锭、木棍从上到下排成一列制作。这里列出常用配方。每格一个材料，按上、中、下三排摆放。「·」表示空位。
 
 | 成品 | 上排 | 中排 | 下排 |
 | --- | --- | --- | --- |
@@ -198,6 +201,8 @@
 
 ## 从源码构建与复测
 
+多版本的构建入口和独立服验证方法见 [ports/README.md](ports/README.md)。Forge 与 Fabric 共享同一套地形、配方、存档和玩法代码，每个发行包只包含对应加载器的程序。下方 Gradle 指令用于基础开发版本 1.20.4 Fabric。
+
 JDK 17，Gradle Wrapper 8.9，Fabric Loom 1.7.4。初次构建需要访问依赖仓库。Windows 下在项目根目录执行以下命令。其他系统可用 `./gradlew`。
 
 ```powershell
@@ -206,18 +211,18 @@ JDK 17，Gradle Wrapper 8.9，Fabric Loom 1.7.4。初次构建需要访问依赖
 .\gradlew.bat runSmokeClient
 ```
 
-- 成品是 `build/libs/deepwell-1.20.4-2.0.0.jar`。带 `-sources` 的文件只供阅读源码。
+- 成品是 `build/libs/Made-in-Abyss-1.20.4-Fabric-2.1.0.jar`。带 `-sources` 的文件只供阅读源码。
 - 普通测试覆盖地形、力场、上升逻辑、配置和资源。结果在 `build/test-results/test`。
 - GameTest 在单独的测试服务端验证配方、掉落、兽巢、锚门、导流、建筑和落点，结果在 `build/gametest.xml`。注册表清点来自同一次运行的 `run/expedition-tests-*/logs/latest.log`，打包时读取最近一次常规 GameTest 的结果。测试服务端专用预设只存在于测试资源中。配方测试对 869 条标准配方逐条试放原料，标签原料选择一个代表物品，工作台与烧炼配方会检查是否存在不同产出的竞争配方。切石机允许多种可选产出。
 - 额外运行 `.\gradlew.bat --init-script review/remote.init.gradle runGameTest` 检查出口区块未加载、落点堵塞和等待中更换锚门三种情形。会使用专属构建目录和新测试世界，输出 `build/review-remote/gametest.xml`。
 - `runSmokeClient` 需要图形环境。自动化驱动会在 `run/playtest` 创建新测试世界，记录截图和结果后退出。它会准备物品、试验台、梯井及接水池，关闭测试世界的刷怪与自然回血。
 - 如需在 Windows 上直接复测最终 JAR，先执行 `.\gradlew.bat build remapClientDriver`，再运行 `.\tools\run-packaged-probe.ps1`。它要求本地已有原版 1.20.4 和 Fabric Loader 0.15.6 对应的标准安装、库与资源，使用独立的 `run/packaged-*` 目录。可用 `-MinecraftHome`、`-JavaHome`、`-GradleCache` 指定路径。测试用的本地身份不访问启动器账号，离线身份可能产生 Realms 验证提示。
 - 运行 `.\tools\run-packaged-probe.ps1 -ExistingWorld` 会先在独立目录中创建未装本模组的测试世界，再加装模组并重开。它比较 4096 个已有方块状态、箱内物品和 32 个远处地形采样，之后继续下潜、测试导流并读档返程。测试不会打开玩家已有的存档。
-- 添加 `-Expedition` 开关可在新世界测试刷取、鉴定、传报船、图鉴、展台和第七层唤钟台。使用 `-MigrateFrom '旧版 JAR 绝对路径'` 可用归档的 1.0.0 或 1.1.0 先创建一份测试世界，再启动 2.0.0 重开同一份测试存档。
+- 添加 `-Expedition` 开关可在新世界测试刷取、鉴定、传报船、图鉴、展台和第七层唤钟台。使用 `-MigrateFrom '旧版 JAR 绝对路径'` 可用归档的 1.0.0、1.1.0 或 2.0.0 先创建一份测试世界，再启动 2.1.0 重开同一份测试存档。
 - `-Atlas` 检查模型、七套穿戴、67 条图鉴记录和自然遗迹。生物展示区由测试代码搭设，七座遗迹、各自的三处机关和七处野外工坊来自真实世界生成。
 - `-Loadout` 在 24 格落差处以相同接水池比较空装、混穿、站立与潜行，共五组移动测试。
 - `-Route` 在七层天然遗迹逐一操作机关，检查未解锁、第一次领取、重复尝试以及存档重开后的奖励。测试驱动提供点位移动和所需的工具、祭品，谜题进度与掉落由正式模组产生。
 - `src/probe` 与 `src/packagedProbe` 属于测试源集。普通游戏不加载驱动。贴图、语言、战利品、配方与数据生成结果已经完整随附，直接运行 Gradle 即可。
 - 要修改第 2 版的数据，编辑 `tools/depths` 下的 Python 文件，运行 `python -X utf8 tools/depths/build.py`。像素画生成脚本是同目录的 `art.mjs`、`hall-art.mjs`、`gear-art.mjs`、`skins.mjs`。生成后重新打包并核对 Wiki。
-- 双人测试使用一个游戏客户端和一个独立玩家记录的模拟网络连接。在 Windows 下运行 `.\gradlew.bat --init-script review/qa.init.gradle remapReview`，然后运行 `.\review\run.ps1 -Scope both -Runs 1 -TestJar 'build\libs\deepwell-1.20.4-2.0.0.jar'`。测试使用四个相邻区块，逐档放置 0、64、512、2048、4096 枚导流锚，每档预热 96 刻后采样 320 刻。数据只代表本机测试条件。
-- 在模组根目录执行 `python -X utf8 tools/release.py --help` 查看打包参数。资料与实测截图另见 `wiki-src/README.md`。
+- 双人测试使用一个游戏客户端和一个独立玩家记录的模拟网络连接。在 Windows 下运行 `.\gradlew.bat --init-script review/qa.init.gradle remapReview`，然后运行 `.\review\run.ps1 -Scope both -Runs 1 -TestJar 'build\libs\Made-in-Abyss-1.20.4-Fabric-2.1.0.jar'`。测试使用四个相邻区块，逐档放置 0、64、512、2048、4096 枚导流锚，每档预热 96 刻后采样 320 刻。数据只代表本机测试条件。
+- 正式版的各包 SHA-256 和实测依赖见 [兼容清单](wiki-src/distributions.json)。资料与实测截图另见 `wiki-src/README.md`。

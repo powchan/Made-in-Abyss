@@ -27,7 +27,7 @@ public final class MigrationProbe extends ClientProbe {
     private static final Path META=Path.of("legacy-meta.txt");
     private static final boolean LEGACY=Boolean.getBoolean("deepwell.seedLegacy");
     private static final String PREVIOUS=System.getProperty("deepwell.previous","1.1.0");
-    private static final String CURRENT=System.getProperty("deepwell.current","2.0.0");
+    private static final String CURRENT=System.getProperty("deepwell.current","2.1.0");
     private static final BlockPos RELAY=new BlockPos(24,240,6);
     private static final BlockPos MARKER=new BlockPos(27,191,5);
 

@@ -62,7 +62,7 @@ class ExplorationTest {
 
     @Test void oldWorldIdentityAndNonlethalDefault() throws Exception {
         var metadata=json(ROOT.resolve("fabric.mod.json"));
-        assertEquals("来自深渊",metadata.get("name").getAsString());
+        assertEquals("Made in Abyss（来自深渊）",metadata.get("name").getAsString());
         assertEquals("deepwell",metadata.get("id").getAsString());
         assertFalse(new Tuning().strictLastDive);
         var cfg=new com.google.gson.Gson().fromJson("{\"restTicks\":45}",Tuning.class);

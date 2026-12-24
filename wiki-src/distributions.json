@@ -1,0 +1,322 @@
+[
+  {
+    "game": "1.21.4",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.119.4+1.21.4",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.4-Fabric-2.1.0.jar",
+    "sha256": "2a59d85332bc9c92a58a9b92fa4ad8b170a2b614da6161a7516dc05ad79715bf"
+  },
+  {
+    "game": "1.21.4",
+    "loader": "forge",
+    "loader_version": "54.1.22",
+    "api": null,
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.4-Forge-2.1.0.jar",
+    "sha256": "8067cb20759305821228a5b4bd0b05a37a985269b1e04fc0e1d92612f4c08697"
+  },
+  {
+    "game": "1.21.3",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.114.1+1.21.3",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.3-Fabric-2.1.0.jar",
+    "sha256": "426710827dc482ceeeeea8be94c566203d801ec4ae2d0b64d9ecc43c9ca0c440"
+  },
+  {
+    "game": "1.21.3",
+    "loader": "forge",
+    "loader_version": "53.1.16",
+    "api": null,
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.3-Forge-2.1.0.jar",
+    "sha256": "5038038d68eeabef130b9fcca7f5367f74d3246442f139b44888dc5c8ff534a5"
+  },
+  {
+    "game": "1.21.2",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.106.1+1.21.2",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.2-Fabric-2.1.0.jar",
+    "sha256": "4e2de28f7b9ee5d9832ad1a2a154cb9426550cfaf112e426af9b13a503821f70"
+  },
+  {
+    "game": "1.21.1",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.116.19+1.21.1",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.1-Fabric-2.1.0.jar",
+    "sha256": "a36c8fe5ebdba372fd94c95c41171fcdac4198ff75df82917c8cb49da56694f1"
+  },
+  {
+    "game": "1.21.1",
+    "loader": "forge",
+    "loader_version": "52.1.22",
+    "api": null,
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21.1-Forge-2.1.0.jar",
+    "sha256": "e9f7af7f3872155b6d01eb0f70707af40e2478fc20751ee6e13b826c98c7e157"
+  },
+  {
+    "game": "1.21",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.102.0+1.21",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21-Fabric-2.1.0.jar",
+    "sha256": "14d89dca42b1b40847132cf44ae5972b213ba9bf78e4a5cfd544d0e11e9188c9"
+  },
+  {
+    "game": "1.21",
+    "loader": "forge",
+    "loader_version": "51.0.5",
+    "api": null,
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.21-Forge-2.1.0.jar",
+    "sha256": "89a9f985380b27149a4e20edd5f23ca6791d19315a65132effafed04d6f79ca2"
+  },
+  {
+    "game": "1.20.6",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.100.8+1.20.6",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.6-Fabric-2.1.0.jar",
+    "sha256": "afcdd7c8bc49a53da7d0263d6cdbd865dad100af89eb039b00320acea0fa9723"
+  },
+  {
+    "game": "1.20.6",
+    "loader": "forge",
+    "loader_version": "50.2.17",
+    "api": null,
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.6-Forge-2.1.0.jar",
+    "sha256": "3a920ad75ec3a734a2fb4409b487164810d5e562fe28f9194145a276a4e18a91"
+  },
+  {
+    "game": "1.20.5",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.97.8+1.20.5",
+    "java": 21,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.5-Fabric-2.1.0.jar",
+    "sha256": "8e12820e22e7b2cc348b1cf6881bf0125ff528648505ee0c5b8cae0e20e3d4b8"
+  },
+  {
+    "game": "1.20.4",
+    "loader": "fabric",
+    "loader_version": "0.15.6",
+    "api": "0.96.11+1.20.4",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.4-Fabric-2.1.0.jar",
+    "sha256": "d5f01c73e8e71921ddb8e2244392e72a502234b7cc7416fc6b94c945f7ed2571"
+  },
+  {
+    "game": "1.20.4",
+    "loader": "forge",
+    "loader_version": "49.2.13",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.4-Forge-2.1.0.jar",
+    "sha256": "001ab6f9b28827fcc103721eeff5d11cba7c9dcec4ccb025c6b153215f2e200e"
+  },
+  {
+    "game": "1.20.3",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.91.1+1.20.3",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.3-Fabric-2.1.0.jar",
+    "sha256": "5a3bd650621057e008620110f7d0b4d88fc9441b2cc331ef2ae7c5dc0698d18a"
+  },
+  {
+    "game": "1.20.3",
+    "loader": "forge",
+    "loader_version": "49.0.2",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.3-Forge-2.1.0.jar",
+    "sha256": "b4b6e20c10fde096d54ab095b28029090a190b4018911c3f8894a16d18e54028"
+  },
+  {
+    "game": "1.20.2",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.91.6+1.20.2",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.2-Fabric-2.1.0.jar",
+    "sha256": "60f01154215fbfc62bcd7d470671e8bf88e3c1db132013d386d07cdb9cfb59a0"
+  },
+  {
+    "game": "1.20.2",
+    "loader": "forge",
+    "loader_version": "48.1.0",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.2-Forge-2.1.0.jar",
+    "sha256": "078c6110884d624fc9c039db70d7bc0f02bc331454b020eedc9c959bb1e4d60b"
+  },
+  {
+    "game": "1.20.1",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.92.13+1.20.1",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.1-Fabric-2.1.0.jar",
+    "sha256": "437996a36ac06dbadbb6044a6b4c57d436100456e75788e1ba77ab4cd8bfd56d"
+  },
+  {
+    "game": "1.20.1",
+    "loader": "forge",
+    "loader_version": "47.4.32",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20.1-Forge-2.1.0.jar",
+    "sha256": "5276585edb31c1ba618fea8cc6ddedc52db34da8be414c5fcba6a7e656b59e28"
+  },
+  {
+    "game": "1.20",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.83.0+1.20",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20-Fabric-2.1.0.jar",
+    "sha256": "062c5c9021e2f62fb12067c2b2550173c8fdf76b865619f57e488c0f3fe6e351"
+  },
+  {
+    "game": "1.20",
+    "loader": "forge",
+    "loader_version": "46.0.14",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.20-Forge-2.1.0.jar",
+    "sha256": "43b4ca87c13b6a92102e50ed749874f782ea25b6e19bba733311404bbc6e9244"
+  },
+  {
+    "game": "1.19.4",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.87.2+1.19.4",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.4-Fabric-2.1.0.jar",
+    "sha256": "a1a2e92d39a4a1d3e90d91b65ca6f82925435092962ca3c262e39e641cae5547"
+  },
+  {
+    "game": "1.19.4",
+    "loader": "forge",
+    "loader_version": "45.4.0",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.4-Forge-2.1.0.jar",
+    "sha256": "e7cb283106decee6502e0c5bf899e888aad5f280dab11046eb5ad68d596910ba"
+  },
+  {
+    "game": "1.19.3",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.76.1+1.19.3",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.3-Fabric-2.1.0.jar",
+    "sha256": "8aa28d2c69b5bd1f6b5a3b4fc4802ef268982d1892d4871a73732b806d85f2e0"
+  },
+  {
+    "game": "1.19.3",
+    "loader": "forge",
+    "loader_version": "44.1.0",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.3-Forge-2.1.0.jar",
+    "sha256": "f4701bd2bcea1e901a66c10bcf52b1c86a63a7e93953c526025795bf53462454"
+  },
+  {
+    "game": "1.19.2",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.77.0+1.19.2",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.2-Fabric-2.1.0.jar",
+    "sha256": "2bebfcbb74b027e58f8d6c531ee5a8b9024ca84d005dbaae5a3df779fcc2f927"
+  },
+  {
+    "game": "1.19.2",
+    "loader": "forge",
+    "loader_version": "43.5.0",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.2-Forge-2.1.0.jar",
+    "sha256": "ae7ed796655f4970b2df00969c10e6b5ca896cc8259961d66a53fa119bcd9914"
+  },
+  {
+    "game": "1.19.1",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.58.5+1.19.1",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.1-Fabric-2.1.0.jar",
+    "sha256": "17a5bbc99745b9b62115a2b9fbe616169a1ed8607e0096c5e75854c824e6f000"
+  },
+  {
+    "game": "1.19.1",
+    "loader": "forge",
+    "loader_version": "42.0.9",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19.1-Forge-2.1.0.jar",
+    "sha256": "a428d82c23f7b19d8160373c060ff0a89180bc3798fb5c6b9fc544bb61bd086d"
+  },
+  {
+    "game": "1.19",
+    "loader": "fabric",
+    "loader_version": "0.18.6",
+    "api": "0.58.0+1.19",
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19-Fabric-2.1.0.jar",
+    "sha256": "b29d9b5b04acc023ebc0f19b8c7e53cd864662ca958a67383f1771f6fd37c614"
+  },
+  {
+    "game": "1.19",
+    "loader": "forge",
+    "loader_version": "41.1.0",
+    "api": null,
+    "java": 17,
+    "version": "2.1.0",
+    "filename": "Made-in-Abyss-1.19-Forge-2.1.0.jar",
+    "sha256": "9a0a3e416ce45cb2ad681db0dd06afb931a6d6b0466b30d6ae3be0e39720832f"
+  }
+]

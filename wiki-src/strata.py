@@ -35,12 +35,26 @@ landscapes=[
   '每块土都给一颗[[wellstar]]。挑战前至少留两颗，一颗用于唤醒[[abyss_emperor]]，另一颗在获胜后与渊鸣之心制作[[abyss_crown]]。',
   '有些薄层的原场超过 4.00。重叠两枚深压锚或绕开这一段，别忘了复测。严格绝界行开启时，第一次触发诅咒就会死亡，留魂灯也无法挡住。','star_chime abyss_emperor abyss_crown')]
 
+def cutaway(compact=False):
+    # The drawing is interpretive. Each hit area maps to a distinct real 96-block stratum.
+    caption='七层示意图 · 选择地层查看详情'
+    lessons=['听懂石碑的钟声','辨认倒悬的真花','修复断桥','备好水庭的祭品','打开冰下的气阀','配平黄金秤','复位三个星环']
+    body=f'<section class="cutaway{" smallmap" if compact else ""}" aria-label="{caption}">'
+    edges=(0,7,18,33,48,60,76,100)
+    for i,k in enumerate(layer_ids):
+        span=edges[i+1]-edges[i]
+        body+=f'<div class="cut-band"><a href="#{k}" class="cut-strip" aria-label="地图上的{titles[k]}" data-zone="{i}" tabindex="-1"><img data-art="descent" style="height:{10000/span:.5f}%;top:{-100*edges[i]/span:.5f}%" alt="" loading="lazy"></a>'
+        extra='' if compact else f'<a class="cut-lesson" href="#guide-{k}">{lessons[i]} {el("arrow",15)}</a>'
+        loot=img(relic_ids[i*2],29)+img(relic_ids[i*2+1],29) if compact else f'<span>{places[i]}</span>'
+        body+=f'<div class="cut-row" data-depth="{i}"><a class="cut-layer" href="#{k}"><span class="num">{roman[i]}</span><span><b>{titles[k]}</b><small>{ys(i)}</small></span><span class="cut-find">{loot}</span>{el("right",15)}</a>{extra}</div></div>'
+    return body+'</section>'
+
 def atlas():
     body='<div class="locate"><div><b>我在哪一层？</b><small>输入脚下方块的 Y 坐标</small></div><label>Y <input id="height" type="number" value="248" min="-384" max="287" step="1" inputmode="text"></label><output id="at-height" aria-live="polite"></output></div>'
-    body+='<div class="plates">'
+    body+=cutaway()+p('插画是探窟路线示意。点击图中的地层查看物产与回程风险，点机关名称打开实战教程。实际入口由你在主世界的基岩上选定。')+h('七层实机风景')+'<div class="plates">'
     for i,k in enumerate(layer_ids):
         body+=f'<a href="#{k}"><img data-shot="layer-{i+1}" alt="" loading="lazy"><div><span class="num">{roman[i]}</span><h3>{names[k]}</h3><span>{ys(i)}　·　{places[i]}</span></div>'+el('arrow',19)+'</a>'
-    body+='</div>'+note('这些照片怎样拍的','七张图来自同一份 2.0.0 测试存档。角色曾在生存模式下连续穿过六道层界，拍摄全景时另行调整了相机。你的井口和遗址位置会随种子变化。')
+    body+='</div>'+note('这些照片怎样拍的','七张图来自同一份 2.1.0 测试存档。角色曾在生存模式下连续穿过六道层界，拍摄全景时另行调整了相机。你的井口和遗址位置会随种子变化。')
     body+=h('选一条自己的路线')+cards([('whistles','white_whistle','带着材料走一遍五阶笛的升级路线'),('dig','sealed_relic','每层一对日纹与月纹，凑齐十四件'),('divert','deep_relay','修一条能反复走的回程梯'),('bestiary','venom_spine','寻找原生生物，了解战利品')])
     chapter('atlas','深渊是独立维度，从 Y 287 延伸至 Y −384，共 672 格。每隔 96 格换一层。步行、攀爬、挖掘或搭桥都能直接跨界，建筑可以贯穿七层。',body,'star_compass',keywords='地图 高度 坐标 地形 层界 深界 维度 深度 分布')
     for i,k in enumerate(layer_ids):

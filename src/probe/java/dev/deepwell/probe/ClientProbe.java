@@ -65,6 +65,7 @@ public class ClientProbe implements ClientModInitializer {
     private BlockPos pool;
     private World continuousWorld;
     private int depth;
+    private int returnTicks;
     private double previousY, largestStep;
     private float injury;
     private CompletableFuture<Void> pending;
@@ -374,8 +375,13 @@ public class ClientProbe implements ClientModInitializer {
                 next(40);
             }
             case 21 -> {
-                if(!ready || world.getRegistryKey()!=World.OVERWORLD)return;
+                // Old clients can clear DownloadingTerrainScreen before the next frame is rendered.
+                if(!ready || world.getRegistryKey()!=World.OVERWORLD || !world.getBlockState(bed).isOf(Content.GATE)) {
+                    returnTicks=0;
+                    return;
+                }
                 require(bed.up().equals(p.getBlockPos()),"Wrong return coordinates");
+                if(++returnTicks<36)return;
                 photo(mc,"08-return");
                 Files.writeString(results.resolve("PASS.txt"),"Normal preset, natural bedrock, survival drill, entry, notes, " +
                         "15-block protected climb, outlet health " + injury + ", rest, continuous survival drop through " +

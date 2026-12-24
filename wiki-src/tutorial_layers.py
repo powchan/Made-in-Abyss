@@ -1,4 +1,4 @@
-"""Survival walkthroughs. Examples come from 2.0.0 report/evidence/route/puzzles.txt."""
+"""Survival walkthroughs. Examples come from 2.1.0 report/evidence/route/puzzles.txt."""
 from lib import *
 
 def challenge(question, options, correct):
@@ -25,7 +25,7 @@ def crossings(add):
             annotation += ' **若服务器启用了[[field|严格绝界行]]，'+risk+'会导致角色直接死亡。**'
         sample = ('<details class="gd-spoiler"><summary>展开实测例题和解法'+el('down',16)
                   +'</summary>'+p(example)
-                  +'<small>摘自 2.0.0 生存交互实测。测试驱动提供站位和材料。地形、朝向和坐标请以你面前的路碑为准。</small></details>')
+                  +'<small>摘自 2.1.0 生存交互实测。测试驱动提供站位和材料。地形、朝向和坐标请以你面前的路碑为准。</small></details>')
         fieldtrip = (h('先收好珍宝，再决定是否开战')
                      +p('宝匣里有'+link(trophy,ic=True)+'和'+link(token,ic=True)+'。'+prize,
                         '如果要挑战'+link(actor)+'，主手拿本层唤兽印右键唤兽台。'+fight)

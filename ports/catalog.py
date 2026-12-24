@@ -1,0 +1,145 @@
+"""Generate a download catalog from exact verified production bytes, never from file names alone."""
+from __future__ import annotations
+import argparse, json, os, re, sys, tomllib, zipfile
+from pathlib import Path
+from bundle import ROOT, OUT, MOD_VERSION, jar_name, encode
+from fetch import CACHE, configs, digest
+from prepare import version
+
+REPORTS=CACHE/'reports'
+INDEX=ROOT/'wiki-src/distributions.json'
+BOTH=('server','client')
+
+def pairs():
+    for v,cfg in reversed(list(configs().items())):
+        for loader in ('fabric','forge'):
+            if loader=='forge' and not cfg.get('forge'):continue
+            yield v,loader
+
+def identity(v,loader):
+    cfg=configs()[v]
+    jar=OUT/jar_name(v,loader)
+    return dict(game=v,loader=loader,loader_version=cfg['forge'] if loader=='forge' else cfg['loader'],
+                api=cfg['api'] if loader=='fabric' else None,java=cfg['java'],version=MOD_VERSION,
+                filename=jar.name,sha256=digest(jar,'sha256'))
+
+def proofs(row,kinds=BOTH):
+    result={}
+    for kind in kinds:
+        key=f"{row['game']}-{row['loader']}-{kind}-{row['sha256'][:12]}"
+        p=REPORTS/(key+'.json')
+        if not p.exists():continue
+        test=json.loads(p.read_bytes())
+        if not all(test.get(k)==v for k,v in row.items()):continue
+        if test['result']!='pass' or test.get('diagnostics') or test.get('kind')!=kind:continue
+        events=test.get('events',[])
+        if kind in ('server','load'):
+            if sum('MATRIX PASS round=' in s for s in events)!=2:continue
+            old=version(row['game'])<(1,20,0)
+            if sum(f'MATRIX recipes={870 if old else 869} biomes=7' in s for s in events)!=2:continue
+            if old and sum('MATRIX brush=feather+copper+stick' in s for s in events)!=2:continue
+            if sum('eggs=59 mobs=67 other=2' in s for s in events)!=2:continue
+        if kind=='client':
+            if not test.get('screenshots') or not any('PASS. Returned' in s for s in events):continue
+        result[kind]=test
+    return result
+
+def inspect(row):
+    jar=OUT/row['filename']
+    v=row['game']
+    mc=version(v)
+    with zipfile.ZipFile(jar) as z:
+        keys=set(z.namelist())
+        assert len(keys)==len(z.namelist()) and z.testzip() is None,jar
+        assert 'dev/deepwell/Deepwell.class' in keys
+        for k in keys:
+            assert not ('..' in k.split('/') or k.startswith(('/','\\')) or '\\' in k)
+            if k.endswith('.class'):
+                assert k.startswith('dev/deepwell/') and '/probe/' not in k and 'ServerProbe' not in k,k
+                data=z.read(k)
+                assert int.from_bytes(data[6:8],'big')<=row['java']+44
+                if row['loader']=='forge': assert b'net/fabricmc/' not in data,k
+                else: assert b'net/minecraftforge/' not in data,k
+            assert not k.endswith(('.jar','.dat','.log','.py','.class.old','.java')),k
+        if row['loader']=='forge':
+            assert 'fabric.mod.json' not in keys
+            meta=tomllib.loads(z.read('META-INF/mods.toml').decode('utf8'))
+            mod=meta['mods'][0]
+            assert mod['modId']=='deepwell' and mod['version']==MOD_VERSION
+            deps={dep['modId']:dep['versionRange'] for dep in meta['dependencies']['deepwell']}
+            assert deps['minecraft']=='['+v+']' and row['loader_version'] in deps['forge']
+        else:
+            assert 'META-INF/mods.toml' not in keys
+            meta=json.loads(z.read('fabric.mod.json'))
+            assert meta['id']=='deepwell' and meta['version']==MOD_VERSION
+            assert meta['depends']['minecraft']=='='+v
+            assert meta['depends']['java']=='>='+str(row['java'])
+            assert 'fabric-api' in meta['depends'] or mc<(1,19,2) and 'fabric' in meta['depends']
+            for mixin in meta.get('mixins',[]):
+                assert mixin in keys
+        def files(directory):
+            return {k for k in keys if k.startswith(directory+'/') and k.endswith('.json')}
+        assert len(files('data/deepwell/recipe'+('s' if mc<(1,21,0) else '')))==(870 if mc<(1,20,0) else 869)
+        if mc<(1,20,0):
+            for lang in ('zh_cn','en_us'):
+                messages=json.loads(z.read('assets/deepwell/lang/'+lang+'.json'))
+                assert messages['item.deepwell.brush'] in messages['deepwell.dig.hint']
+            advance=json.loads(z.read('data/deepwell/advancements/recipes/field_brush.json'))
+            assert advance['criteria']['have']['conditions']['items'][0]['items']==['minecraft:feather']
+            assert advance['rewards']['recipes']==['deepwell:field_brush']
+            field=json.loads(z.read('data/deepwell/recipes/field_brush.json'))
+            assert field['type']=='minecraft:crafting_shaped' and field['pattern']==['F','C','S']
+            assert [field['key'][k]['item'] for k in 'FCS']==['minecraft:feather','minecraft:copper_ingot','minecraft:stick']
+            for recipe in ('field_brush','brush_kit'):
+                assert json.loads(z.read('data/deepwell/recipes/'+recipe+'.json'))['result']=={'item':'deepwell:brush','count':1}
+        assert len(files('data/deepwell/worldgen/biome'))==7
+        assert len(files('assets/deepwell/blockstates'))==488
+        item_count=806 if mc<(1,20,0) else 805
+        models=files('assets/deepwell/models/item')
+        assert len(models)==item_count
+        if mc>=(1,21,4):
+            definitions=files('assets/deepwell/items')
+            assert {m.replace('/models/item/','/items/') for m in models}==definitions
+            assert sum(len(json.loads(z.read(k))['model'].get('tints',[]))==2 for k in definitions)==59
+        if mc>=(1,21,2):
+            for k in files('data/deepwell/worldgen/biome'):
+                assert json.loads(z.read(k))['carvers']==[]
+            assert len(files('data/deepwell/tags/item/repair'))==7
+            assert len(files('assets/deepwell/'+('models/' if mc<(1,21,4) else '')+'equipment'))==7
+        assert 'data/deepwell/dimension/abyss.json' in keys
+
+def catalog(quick=False,partial=False):
+    from save_check import inspect_save
+    rows=[]
+    incomplete=[]
+    for v,loader in pairs():
+        try:
+            row=identity(v,loader)
+            tests=proofs(row)
+            if len(tests)!=2:
+                incomplete.append((v,loader,sorted(set(BOTH)-tests.keys())))
+                continue
+            if not quick:
+                inspect(row)
+                for kind,rec in tests.items():
+                    try:inspect_save(rec)
+                    except Exception as error:
+                        raise ValueError(f'Closed world verification failed for {v} {loader} {kind}') from error
+            rows.append(row)
+        except FileNotFoundError:
+            incomplete.append((v,loader,['build']))
+    if incomplete:
+        print('Missing evidence',incomplete,flush=True)
+        if not partial:raise SystemExit('Incomplete compatibility matrix')
+    print('Verified files',len(rows),'MC versions',len({r['game'] for r in rows}),flush=True)
+    return rows
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--preview',action='store_true',help='Output a local preview of completed rows only')
+    p.add_argument('--write',action='store_true',help='Update the shipping Wiki manifest after all checks')
+    o=p.parse_args()
+    if o.preview and o.write:p.error('A preview is not a shipping manifest')
+    data=catalog(o.preview,o.preview)
+    if o.preview:(CACHE/'downloads-preview.json').write_bytes(encode(data))
+    if o.write:INDEX.write_bytes(encode(data))

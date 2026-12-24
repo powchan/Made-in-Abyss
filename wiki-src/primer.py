@@ -9,7 +9,20 @@ OUTDIR.mkdir(exist_ok=True,parents=True)
 PDF.mkdir(exist_ok=True,parents=True)
 expand(allids+special+['brush','spectral_arrow'],{},{})
 photo_update()
+shots['rim-painting']=inline((SRC/'art/rim.jpg').read_bytes(),'jpeg')
 pages_out=[]
+WIKI='https://powchan.github.io/made-in-abyss/wiki/'
+chapters=[
+    ('guides','全部教程'),('guide-gate','第一次开井'),('guide-dig','发掘与鉴定'),
+    ('divert','试算导流'),('atlas','按高度查层'),('bestiary','生物图鉴'),
+    ('equipment','计算备料'),('ruins','遗迹平面图'),('guide-map','定位遗迹'),('guide-mail','传报船寄货')
+]
+def online(key,label):
+    return f'<a href="{WIKI}#{key}">{escape(label)}</a>'
+def chapter_link(num):
+    key,label=chapters[num-1]
+    return online(key,'在线查阅　·　'+label)
+
 def picture(k,desc='',cls=''):
     return f'<figure class="{cls}"><img src="{shots[k]}" alt="{escape(desc)}">'+(f'<figcaption>{desc}</figcaption>' if desc else '')+'</figure>'
 def icon(k,size=38):
@@ -24,7 +37,7 @@ def note(label,s):
 def page(top,title,sub,body,theme='jade'):
     num=len(pages_out)+1
     top=top.split('　')[0]+'　/　'+f'{num:02d}'
-    pages_out.append(f'<section class="{theme}"><header><div><i></i>来自深渊　/　探窟入门</div><b>{top}</b></header><main><h1>{title}</h1><p class="sub">{sub}</p>{body}</main><footer><span>JAVA 版　1.20.4　 ·　FABRIC　 /　 2.0.0</span><span>探窟手记　　<b>{num:02d}</b></span></footer></section>')
+    pages_out.append(f'<section class="{theme}"><header><div><i></i>来自深渊　/　探窟入门</div><b>{top}</b></header><main><h1>{title}</h1><p class="sub">{sub}</p>{body}</main><footer><span>JAVA 版　 ·　FORGE + FABRIC　 /　 2.1.0</span>{chapter_link(num)}<span>探窟手记　　<b>{num:02d}</b></span></footer></section>')
 def shortname(k):return titles[k].replace('红石粉','红石').replace('鸣纹碎片','鸣纹').replace('祈祷陶片','陶片')
 def grid(key):
     cells=''.join('<span>'+shortname(k)+'</span>' if k else '<span class="empty"></span>' for k in recipes[key]['slots'])
@@ -43,6 +56,9 @@ header,footer,.itname,.legend,.trip,.ribbon,.num{display:flex;align-items:center
 header{border-bottom:1px solid #b2bfb3;padding:0 0 3mm;margin-bottom:6mm;font-size:9pt;letter-spacing:.5pt;color:var(--tone);font-weight:bold}
 header i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);background:#af7031;margin:0 10px 0 2px}
 footer{position:absolute;bottom:9mm;left:15mm;right:15mm;color:#66736a;border-top:1px solid #b8c3b7;padding-top:2.5mm;font:8pt/1.2 'Microsoft YaHei',sans-serif;letter-spacing:.7pt}
+a{color:inherit;text-decoration:underline;text-underline-offset:1mm;text-decoration-color:#9b8656}
+footer a{color:#1f574b;letter-spacing:.3pt}
+.front footer a,.ending a{color:#ffdd9e;text-decoration-color:#f2cc82}
 footer b{font:700 13pt/1 Consolas;color:var(--tone)}
 main{position:relative}h1,h2,h3,p,figure{margin:0}
 h1{font:700 25pt/1.32 'SimSun','STSong',serif;color:#183c37;letter-spacing:.9pt;margin-bottom:2.5mm}
@@ -82,7 +98,7 @@ aside b{color:#8a4c1c}
 .ending{padding:5mm 6mm;background:#144039;color:#eaf2e3;border-radius:2mm}.ending h2{color:#ffdd9e;margin-top:0}
 .front{padding:0;color:#f9f3db;background:#102f2a}
 .front .hero{margin:0;display:block}
-.front .hero img{height:170mm;object-fit:cover;border-radius:0}
+.front .hero img{height:170mm;object-fit:cover;object-position:100% 50%;border-radius:0}
 .front .ribbon{position:absolute;top:0;width:100%;padding:6mm 15mm;font-weight:bold;background:#123831;color:#f2e6be;letter-spacing:1pt;font-size:9pt}
 .front .piece{position:relative;margin:-15mm 15mm 0;padding:8.3mm 9mm 8.5mm;z-index:1;background:#f6f1e1;color:#1c433b;border-top:4px solid #c79050}
 .front .piece small{font-size:9pt;font-weight:bold;letter-spacing:2pt;color:#93602a}
@@ -93,9 +109,9 @@ aside b{color:#8a4c1c}
 .front .num span{font-size:9pt;letter-spacing:.4pt}
 .front footer{color:#d2e0d1;border-color:#41756c}.front footer b{color:#f8d390}
 """
-pages_out.append('<section class="front">'+picture('layer-2','','hero')+'<div class="ribbon"><span>深 界 探 窟 手 记</span><span>第二层　 ·　 诱惑之森</span></div><div class="piece"><small>JAVA 版模组　 /　 探窟入门</small><h1>来自深渊</h1><p>从你选定的基岩井口出发，带一件遗物回家。等第一条回程梯修好，再去找倒悬树冠间的真声、冰下的气阀和最深处的星轨。</p></div><div class="num">'+''.join('<div><b>'+n+'</b><span>'+v+'</span></div>' for n,v in [('07','连续地层'),('67','原生生物'),('14','大遗迹与工坊'),('08','可选首领')])+'</div><footer><span>MINECRAFT　1.20.4　 /　 FABRIC　 /　 2.0.0</span><span>游戏实景　　<b>01</b></span></footer></section>')
+pages_out.append('<section class="front">'+picture('rim-painting','','hero')+'<div class="ribbon"><span>深 界 探 窟 手 记</span><span>MADE IN ABYSS</span></div><div class="piece"><small>JAVA 版模组　 /　 探窟入门</small><h1>来自深渊</h1><p>从你选定的基岩井口出发，带一件遗物回家。等第一条回程梯修好，再去找倒悬树冠间的真声、冰下的气阀和最深处的星轨。</p></div><div class="num">'+''.join('<div><b>'+n+'</b><span>'+v+'</span></div>' for n,v in [('07','连续地层'),('67','原生生物'),('14','大遗迹与工坊'),('08','可选首领')])+'</div><footer><span>MINECRAFT JAVA　 /　 FORGE + FABRIC　 /　 2.1.0</span>'+chapter_link(1)+'<span>井口插画　　<b>01</b></span></footer></section>')
 body=box('grids',''.join(grid(k) for k in ('bedrock_drill','field_meter','red_whistle')))
-body+=note('出发清单','上面三件工具合计消耗 1 颗钻石、6 个铜锭、1 个铁锭、3 份红石粉、1 块玻璃、1 个成品指南针和 1 根线。另带原版刷子、水桶、梯子、石镐、火把、食物和搭路用的方块。')
+body+=note('出发清单','上面三件工具合计消耗 1 颗钻石、6 个铜锭、1 个铁锭、3 份红石粉、1 块玻璃、1 个成品指南针和 1 根线。另带刷子、水桶、梯子、镐、火把、食物和方块。刷子用羽毛、铜锭、木棍竖排合成，1.19 系列称探窟刷。')
 body+=box('twins',picture('00-bedrock','主世界的基岩钻开后会变成实心锚门。')+picture('01-arrival','第一层的返程门。先照亮门口，记下坐标。'))
 body+=head('先试一次短途往返')
 body+=block('01　开门','在主世界矿道里留两格高的净空。拿基岩钻右键基岩，脚下会变成实心锚门。再右键一次进入深渊。基岩不会掉落。','bedrock_drill')
@@ -123,7 +139,7 @@ body+=note('队友也会经过','用醒目的方块封住排放通道并立标�
 page('回程　 /　 03','把诅咒引向废洞','下降时先给自己留条上来的路。探得越深，临时搭一条长梯直冲井口的风险越大。',body,'blue')
 colours=['367564','367255','536c82','93556b','28687d','936025','675385']
 tips=['从祈祷墓地带走陶片，第一组锚就放在回门的梯子旁。','认清倒悬的树冠。把绳子从落脚台往下铺，先找到回声的来处。','在跨度大的风口留护栏和水桶。带上本层木板和探窟绳。','采净棘兰叶，收集巨杯露。给有毒的地面留一条绕行线。','在冰下先找呼吸孔，用药饮或整套寒潮钴装备延长潜水时间。','把当地兽材换成价值珠。先留出做装备和再战需要的那几份。','用测绘仪复核薄弱区。先搭好回程平台，再挑战上升中的强流。']
-body=''.join('<div class="row"><img src="'+shots['layer-'+str(i+1)]+'"><div><h3><div>'+letter(roman[i],colours[i])+titles[k]+'</div><span>'+ys(i)+'</span></h3><p>'+tips[i]+'</p></div></div>' for i,k in enumerate(layer_ids))
+body=''.join('<div class="row"><img src="'+shots['layer-'+str(i+1)]+'"><div><h3><div>'+letter(roman[i],colours[i])+online(k,titles[k])+'</div><span>'+ys(i)+'</span></h3><p>'+tips[i]+'</p></div></div>' for i,k in enumerate(layer_ids))
 body+=note('量力而行','在主世界设置重生点。深渊内使用床或重生锚会爆炸。服务器开启严格绝界行时，第七层第一次触发诅咒就会死亡。')
 page('地形　 /　 04','从井口望向七层','从 Y 287 到 Y −384，共 672 格。每隔 96 格是一条自然层界，走过去就能到下一层。地图不切换，建筑可以跨层。',body)
 body=picture('journal-62','生物志会显示首领的基础数据、产物和攻击提示。用鼠标转动模型。','full')
@@ -150,7 +166,7 @@ routes=[
 '每环在 0 到 3 之间循环，转动前一环会带动后一环。依次对准Ⅰ、Ⅱ、Ⅲ，调过头就潜行反转。']
 def vault(i):
     b=bands[i]
-    return box('vault',picture('hall-'+str(i+1))+'<div><h3>'+letter(roman[i],colours[i])+' '+b['hall'][0]+'</h3><div class="meta">'+titles[bandkey(i,'prize')]+'　/　'+titles[b['animals'][8]['id']]+'</div>'+pad(routes[i])+'</div>')
+    return box('vault',picture('hall-'+str(i+1))+'<div><h3>'+letter(roman[i],colours[i])+' '+online('guide-'+layer_ids[i],b['hall'][0])+'</h3><div class="meta">'+titles[bandkey(i,'prize')]+'　/　'+titles[b['animals'][8]['id']]+'</div>'+pad(routes[i])+'</div>')
 body=''.join(vault(i) for i in range(4))
 body+=note('关于宝匣','每人每座有独立进度和一份奖励。你可以先回家，也能取出唤兽印直接挑战。工坊的补给箱由同伴共用。')
 page('遗迹　 /　 07','敲钟、辨声、过桥与献礼','右键测线盘找大遗迹，空手阅读门口路碑。机关、宝匣和唤兽台的位置都能在聊天栏查到。想自己解谜，可以先跳到最后一页。',body,'ochre')
@@ -159,7 +175,7 @@ body+=head('带回一件首领武器')
 body+=pad('用唤兽印右键原生层的唤兽台。清开头顶空间，留好撤退路线。每一层的首领材料都能做一件武器，或做一枚会发光、能控制红石的战徽。')
 body+=note('还想再战','把本层四种喂食产物或四种普通猎手材料集齐，加一枚本层金属锭，就能做一枚新印。想先练习配重或星环操作，在离线 Wiki 搜索「千价回廊」或「环星仪殿」。')
 page('遗迹　 /　 08','潜入冰下，穿过黄金回廊','先在当地工坊收集补给，再处理最后三座大遗迹。开宝匣只需解机关，挑战首领由你决定。',body,'indigo')
-body=box('twins',picture('02-together','联机测试中的同伴。每个人都要记好返程门。')+picture('08-mail','传报船送来的物资，在主世界收报匣领取。'))
+body=box('twins',picture('02-together','共用井口测试。第二名玩家使用模拟连接。')+picture('08-mail','传报船送来的物资，在主世界收报匣领取。'))
 body+=head('把最想留下的东西先寄走')
 body+=block('放飞传报船','主手拿船，副手放货，找头顶连续六格都是空气的地方。站直后右键空气寄给自己。寄给同伴要先用船右键对方。潜行右键空气可改回自己。','mail_balloon')
 body+=block('回到主世界收件','每艘最多运送 16 件同类物品。第一层约需 10 秒，每深一层再加 10 秒。主世界运行时才计时。空手右键收报匣，每次领取一份。')
@@ -167,9 +183,9 @@ body+=head('一起探窟的三种分工')
 body+=block('探路者','拿测线盘找工坊，持苍笛或更高阶的笛子潜行吹奏，向附近的同伴报告坐标。','blue_whistle')
 body+=block('守梯者','每次加深竖井，先测梯井和排放区。用颜色鲜明的木板标出休息台，把排放洞与生活区隔开。','field_meter')
 body+=block('采集者','携带种苗、药饮和绑件。随身留一把刷子，经过遗址就能顺手带走日纹或月纹遗物。','pottery_shard')
-body+=box('ending',head('安装与查阅')+pad('使用 Java 17 和 Minecraft 1.20.4 的 Fabric 实例。把玩家包 mods 目录中的模组和 Fabric API 放入实例。服务器和客户端版本保持一致。升级前先备份存档，旧区块不会补生成新遗迹。若提示使用实验性设置，建议选择“创建备份并加载”。|完整合成表、层界查询、导流试算与七座机关图，见随包的《来自深渊》离线 Wiki。'))
+body+=box('ending',head('安装与查阅')+pad('在'+online('settings','安装页')+'选好游戏版本和加载器，将对应的 JAR 放入 mods。Fabric 还要装 Fabric API。1.19 至 1.20.4 使用 Java 17，1.20.5 起使用 Java 21。联机时双方版本一致，升级前备份存档。|查配方、层界和七座机关图，或练习导流，请访问 <a href="'+WIKI+'">powchan.github.io/made-in-abyss/wiki/</a>。'))
 page('同行　 /　 09','带回来的，才是旅途的收获','先寄回贵重物品，再沿修好的梯井回家。传报船只运货物，人物仍需自己通过原来的锚门。',body)
 assert len(pages_out)==10
 html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>来自深渊 · 探窟入门</title><style>'+css+'</style><body>'+''.join(pages_out)+'</body></html>'
-(OUTDIR/'primer.html').write_text(html,encoding='utf8')
+(OUTDIR/'primer-2.1.0.html').write_text(html,encoding='utf8')
 print(len(pages_out),'pages',len(html),'characters')

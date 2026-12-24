@@ -20,7 +20,16 @@ import net.minecraft.util.math.MathHelper;
 
 /** Optional instrument display. The server only sends telemetry while the meter is held. */
 public final class DeepwellClient implements ClientModInitializer {
-    private record Display(FieldModel.Reading field, float strain, float rise, BlockPos gate, int age) {}
+    private record Display(FieldModel.Reading field, float strain, float rise, BlockPos gate, int age,
+                           Text number, Text ascent, String balance, Text home) {
+        Display(FieldModel.Reading field, float strain, float rise, BlockPos gate, int age) {
+            this(field, strain, rise, gate, age,
+                    Text.translatable(field.clear() ? "deepwell.hud.clear" : "deepwell.hud.field",Survey.number(field.strength())),
+                    Text.translatable("deepwell.hud.rise",(int)rise),
+                    Survey.number(field.natural())+"  -"+Survey.number(field.exported())+"  +"+Survey.number(field.imported()),
+                    gate==null ? null : Text.translatable("deepwell.hud.home",gate.getX(),gate.getY(),gate.getZ()));
+        }
+    }
     private Display display;
 
     @Override public void onInitializeClient() {
@@ -70,10 +79,8 @@ public final class DeepwellClient implements ClientModInitializer {
                 : value >= 1.2 ? 0xFFCD73 : 0xC0ED89;
         Text heading = Text.literal(band.numeral + "  ").append(Text.translatable(band.key()));
         String altitude = "Y " + player.getBlockY();
-        Text number = Text.translatable(d.field.clear() ? "deepwell.hud.clear" : "deepwell.hud.field",Survey.number(value));
-        Text rise = Text.translatable("deepwell.hud.rise", (int)d.rise);
-        String balance = Survey.number(d.field.natural())+"  -"+Survey.number(d.field.exported())+"  +"+Survey.number(d.field.imported());
-        Text home = d.gate == null ? null : Text.translatable("deepwell.hud.home",d.gate.getX(),d.gate.getY(),d.gate.getZ());
+        Text number=d.number, rise=d.ascent, home=d.home;
+        String balance=d.balance;
         int width = Math.max(146, Math.max(font.getWidth(heading)+font.getWidth(altitude)+28,
                 (home == null ? 0 : font.getWidth(home))+26));
         int x = 8, y = 8;
@@ -105,7 +112,7 @@ public final class DeepwellClient implements ClientModInitializer {
                 int px = end-6+(int)Math.round(ax*i), py = y+67+(int)Math.round(ay*i);
                 draw.fill(px,py,px+2,py+2,0xFFFFD981);
             }
-            for (int side : new int[]{-1,1}) {
+            for (int side=-1;side<=1;side+=2) {
                 for (int i=1;i<=3;i++) {
                     int px = end-6+(int)Math.round(ax*(6-i)+side*ay*i);
                     int py = y+67+(int)Math.round(ay*(6-i)-side*ax*i);

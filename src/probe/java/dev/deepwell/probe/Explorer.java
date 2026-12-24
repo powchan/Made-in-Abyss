@@ -25,10 +25,11 @@ public final class Explorer implements AutoCloseable {
     private final EmbeddedChannel channel = new EmbeddedChannel(connection);
     public final ServerPlayerEntity player;
 
-    public Explorer(TestContext ctx,String nick) {
+    public Explorer(TestContext ctx,String nick) { this(ctx,nick,UUID.randomUUID()); }
+    public Explorer(TestContext ctx,String nick,UUID id) {
         test=ctx;
         ServerWorld w=ctx.getWorld();
-        var data=ConnectedClientData.createDefault(new GameProfile(UUID.randomUUID(),nick));
+        var data=ConnectedClientData.createDefault(new GameProfile(id,nick));
         player=new ServerPlayerEntity(w.getServer(),w,data.gameProfile(),data.syncedOptions());
         channel.attr(ClientConnection.SERVERBOUND_PROTOCOL_KEY).set(NetworkState.PLAY.getHandler(NetworkSide.SERVERBOUND));
         channel.attr(ClientConnection.CLIENTBOUND_PROTOCOL_KEY).set(NetworkState.PLAY.getHandler(NetworkSide.CLIENTBOUND));

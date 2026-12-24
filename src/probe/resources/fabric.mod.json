@@ -5,7 +5,7 @@
   "name": "Deepwell integration tests",
   "environment": "*",
   "entrypoints": {
-    "fabric-gametest": ["dev.deepwell.probe.AbyssTests", "dev.deepwell.probe.ExpansionTests", "dev.deepwell.field.StrainTests", "dev.deepwell.probe.PowerTests", "dev.deepwell.probe.DepthTests", "dev.deepwell.wild.WildTests", "dev.deepwell.probe.HallTests", "dev.deepwell.probe.GearTests", "dev.deepwell.wild.JournalTests", "dev.deepwell.probe.RecipeTests", "dev.deepwell.wild.RoostTests", "dev.deepwell.probe.RegistryTests"],
+    "fabric-gametest": ["dev.deepwell.probe.AbyssTests", "dev.deepwell.probe.SharedGateTests", "dev.deepwell.probe.ExpansionTests", "dev.deepwell.field.StrainTests", "dev.deepwell.field.SurveyChecks", "dev.deepwell.probe.PowerTests", "dev.deepwell.probe.DepthTests", "dev.deepwell.wild.WildTests", "dev.deepwell.probe.HallTests", "dev.deepwell.probe.GearTests", "dev.deepwell.wild.JournalTests", "dev.deepwell.probe.RecipeTests", "dev.deepwell.wild.RoostTests", "dev.deepwell.probe.RegistryTests"],
     "client": ["dev.deepwell.probe.ClientProbe"]
   },
   "depends": { "deepwell": "*", "fabric-api": "*" }

@@ -8,7 +8,7 @@ def more():
         for phase,label,ridx in [('sun','日纹',2*i),('moon','月纹',2*i+1)]:
             strip+='<div class="find"><b>'+label+'　·　'+link(relic_ids[ridx])+'</b><div class="artrow">'+(el('right',15).join(img(key+'_'+phase+str(k),48) for k in range(3)))+'</div></div>'
         strip+='</div>'
-        entry(k,'遗物土',places[i]+'中的发掘方块，有日、月两种纹路。',level(i)+'的'+places[i]+'，'+ys(i)+'。每处遗址各有一块日纹土和月纹土。',p('三张纹理分别对应未刷、已刷一次和已刷两次。主手拿原版刷子，间隔约 0.35 秒连刷三次。')+strip+p('完成后获得 1 件未鉴定的遗物和 '+('1' if i==6 else '2')+' 份'+link(supplies[i])+'。直接敲掉土块只能获得 1 枚祈祷陶片。'),key+' dig '+supplies[i],words=places[i]+' 纹路 日纹 月纹')
+        entry(k,'遗物土',places[i]+'中的发掘方块，有日、月两种纹路。',level(i)+'的'+places[i]+'，'+ys(i)+'。每处遗址各有一块日纹土和月纹土。',p('三张纹理分别对应未刷、已刷一次和已刷两次。主手拿刷子，间隔约 0.35 秒连刷三次。')+strip+p('完成后获得 1 件未鉴定的遗物和 '+('1' if i==6 else '2')+' 份'+link(supplies[i])+'。直接敲掉土块只能获得 1 枚祈祷陶片。'),key+' dig '+supplies[i],words=places[i]+' 纹路 日纹 月纹')
     for k,source,use,extra in [
         ('prayer_stone','第一层祈祷墓地的石柱。','蓝色纹饰的建筑石材，可以在基地标记纪念墙。','pottery_shard rim'),
         ('engraved_stone','可在多层遗址边缘找到。','自带亮度 2 的装饰方块，纹路适合用来勾勒道路边线。','prayer_stone sun_tile'),

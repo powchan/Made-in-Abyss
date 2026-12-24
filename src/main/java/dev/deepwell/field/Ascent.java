@@ -54,5 +54,10 @@ public final class Ascent {
 
     public double climbed() { return high - foot; }
     public double fraction() { return strain / threshold; }
+    /** Mirror the preconditions for adding pressure without changing the motion history. */
+    public boolean needsField(double y) {
+        return Double.isFinite(last) && movingUp(y) && y-last<=MAX_TICK_TRAVEL
+                && y>foot+grace && risingTicks>=2;
+    }
     public boolean movingUp(double y) { return y > high + EPS; }
 }

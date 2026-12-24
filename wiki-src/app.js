@@ -6,7 +6,7 @@ const svg=(key,size=18)=>'<svg width="'+size+'" height="'+size+'" class="si" ari
 const pic=(key,size=30)=>'<img width="'+size+'" height="'+size+'" alt="" class="pix" data-pix="'+key+'">'
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const root=by('maincontent')
-let pageKey='',slide=1,face=0,category='all',shelf=-1,listPage=0,picked=0,toastTimer
+let pageKey='',slide=0,face=0,category='all',shelf=-1,listPage=0,picked=0,toastTimer
 const pictureMap={leafear:'lantern_berry',spineback:'venom_spine',lantern_claw:'lantern_shell',abyss_emperor:'primal_heart',camp:'expedition_pot'}
 const drawings=new Map()
 function sketch(k) {
@@ -67,6 +67,7 @@ function bake(k){
   return pending
 }
 function populate(scope=root){
+  scope.querySelectorAll('img[data-art]:not([src])').forEach(im=>{im.src=DB.art[im.dataset.art]})
   scope.querySelectorAll('img[data-shot]:not([src])').forEach(im=>{
     im.src=shots[im.dataset.shot]
   })
@@ -123,7 +124,7 @@ function notes(){
 }
 function notesText(){
   const list=(ids,pack=false)=>ids.length?ids.map(k=>'• '+(pack?DB.packNames[k]:pages[k].title)).join('\n'):'暂无'
-  return '来自深渊　/　我的探窟笔记　2.0.0\n\n'+memory.note+'\n\n已收藏\n'+list(memory.fav)+'\n\n已准备的行囊\n'+list(memory.pack,true)+'\n\n已收集的遗物\n'+list(memory.book)+'\n\n探窟教程进度\n'+lessonNotes()
+  return '来自深渊　/　我的探窟笔记　2.1.0\n\n'+memory.note+'\n\n已收藏\n'+list(memory.fav)+'\n\n已准备的行囊\n'+list(memory.pack,true)+'\n\n已收集的遗物\n'+list(memory.book)+'\n\n探窟教程进度\n'+lessonNotes()
 }
 function exportNotes(){
   const str=notesText()
@@ -226,7 +227,11 @@ function locate(){
    const i=Math.floor((287-y)/96)
    const ok=Number.isInteger(y)&&i>=0&&i<7
    by('at-height').innerHTML=ok?'<a class="wiki" href="#'+layers[i]+'">'+roman[i]+' '+pages[layers[i]].title+'　'+svg('arrow',16)+'</a>':'请输入 −384 至 287 的整数'
-   $$('.plates a').forEach((n,k)=>n.classList.toggle('selected',ok&&i===k))
+   for(const sel of ['.plates a','[data-depth]','[data-zone]'])$$(sel).forEach((n,k)=>{
+      n.classList.toggle('selected',ok&&i===k)
+      if(ok&&i===k)n.setAttribute('aria-current','location')
+      else n.removeAttribute('aria-current')
+   })
 }
 function identify(){
   const i=+by('dig-layer').value
@@ -247,13 +252,38 @@ function simulate(){
   set('lab-rise','回程梯　'+risk(x-move));set('lab-spill','废洞　　'+risk(y+move))
 }
 function switchCover(d){
-    slide=(slide+7+d)%7
-    const k=layers[slide], im=by('cover-photo')
-    im.src=shots['layer-'+(slide+1)]
+    const count=layers.length+1
+    slide=(slide+count+d)%count
+    const im=by('cover-photo'),link=by('slide-link'),k=layers[slide-1]
+    im.closest('.cover').classList.toggle('painted',slide===0)
+    if(!slide){
+        delete im.dataset.shot
+        im.src=DB.art.rim
+        im.alt='井口插画。阳光照亮山城，瀑布沿着峭壁落入深渊'
+        link.href='#atlas'
+        link.textContent='井口插画'
+        return
+    }
+    im.dataset.shot='layer-'+slide
+    im.src=shots[im.dataset.shot]
     im.alt=pages[k].title+'的游戏画面'
-    im.dataset.shot='layer-'+(slide+1)
-    by('slide-link').setAttribute('href','#'+k)
-    by('slide-link').textContent=roman[slide]+'　'+pages[k].title
+    link.href='#'+k
+    link.textContent='实机 · '+roman[slide-1]+' '+pages[k].title
+}
+function bindCutaway(){
+    const chart=$('.cutaway')
+    if(!chart)return
+    const zones=$$('[data-zone]'),rows=$$('[data-depth]')
+    function focusIndex(i){
+        for(const group of [rows,zones])
+            group.forEach((node,n)=>node.classList.toggle('tracking',n===i))
+    }
+    for(const group of [rows,zones])group.forEach((node,i)=>{
+        node.addEventListener('pointerenter',()=>focusIndex(i))
+        node.addEventListener('focusin',()=>focusIndex(i))
+    })
+    chart.addEventListener('pointerleave',()=>focusIndex(-1))
+    chart.addEventListener('focusout',()=>focusIndex(-1))
 }
 const finder=by('finder'),query=by('query'),viewer=by('viewer')
 function lookup(q){
@@ -330,6 +360,18 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();openSearch()
   }
 })
+// Reuse the relevant watercolor band in the margin of each field note.
+// The two images stay in one stylesheet entry, including in the offline book.
+for(const name of ['rim','descent']){
+    document.documentElement.style.setProperty('--journal-'+name,'url("'+DB.art[name]+'")')
+}
+function pageArt(key){
+    let i=layers.indexOf(key.replace(/^guide-/,''))
+    if(i<0)i=DB.regions[key]??-1
+    if(i<0||i>=layers.length)return '<span aria-hidden="true" class="journal-edge"></span>'
+    const centers=[0,10,23,40,54,69,96]
+    return '<span aria-hidden="true" class="journal-edge journal-depth" data-depth="'+i+'" style="--depth:'+centers[i]+'%"></span>'
+}
 function render(key,scroll=true){
     pageKey=Object.hasOwn(pages,key)?key:'home'
     const p=pages[pageKey],home=pageKey==='home'
@@ -346,15 +388,17 @@ function render(key,scroll=true){
     let header=''
     if(!home){
        const crumb='<div class="crumbs"><a href="#home">百科首页</a>'+svg('right',14)+(p.main===p.key?'':'<a href="#'+p.main+'">'+pages[p.main].title+'</a>'+svg('right',14))+'<span>'+p.title+'</span></div>'
-       header=crumb+'<div class="article-title">'+pic(p.icon,62)+'<div><span>'+p.label+'</span><h1>'+p.title+'</h1></div>'+(p.key==='saved'?'':'<button id="bookmark"></button>')+'</div><div class="lede">'+p.summary+'</div>'
+       header=crumb+'<div class="article-title">'+pageArt(pageKey)+pic(p.icon,62)+'<div><span>'+p.label+'</span><h1>'+p.title+'</h1></div>'+(p.key==='saved'?'':'<button id="bookmark"></button>')+'</div><div class="lede">'+p.summary+'</div>'
     }
     root.innerHTML=home?p.body:'<article>'+header+p.body+'</article>'
+    if(by('build-chooser'))mountBuildChooser()
     if(home){
       switchCover(0)
       $('.cover .actions').insertAdjacentHTML('beforeend',
         '<a class="release" href="https://github.com/powchan/Made-in-Abyss/releases/latest" title="前往 GitHub 最新发布页">'+
         '<svg class="si" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载最新版</a>')
     }
+    if(home||pageKey==='atlas')bindCutaway()
     if(pageKey==='atlas')locate()
     if(pageKey==='divert')simulate()
     if(pageKey==='dig')identify()

@@ -13,13 +13,13 @@ OUT=ROOT/'wiki'
 # before remapping, but is never written over the published offline file.
 import os
 draft=os.environ.get("DEEPWELL_DRAFT")=='1'
-SOURCE=ROOT/'release/来自深渊-1.20.4-Fabric-2.0.0'
-JAR=ROOT/'build/libs/deepwell-1.20.4-2.0.0.jar'
-if not JAR.is_file():JAR=SOURCE/'mods'/JAR.name
+SOURCE=ROOT/'release/Made-in-Abyss-2.1.0'
+JAR=ROOT/'build/ports/Made-in-Abyss-1.20.4-Fabric-2.1.0.jar'
+if not JAR.is_file():JAR=SOURCE/'assets'/JAR.name
 if not draft:
     z=ZipFile(JAR)
     HASH=sha256(JAR.read_bytes()).hexdigest()
-    assert json.loads(z.read('fabric.mod.json'))['version']=='2.0.0'
+    assert json.loads(z.read('fabric.mod.json'))['version']=='2.1.0'
 else:
     class Resources:
         folder=ROOT/'src/main/resources'

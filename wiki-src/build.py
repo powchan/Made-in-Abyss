@@ -64,18 +64,20 @@ def second_verify():
         assert not any(t in page['text'] for t in ('；','：')),(k,'punctuation')
     for k,r in recipes.items():
         assert r['out'] in pages and all(t in titles for t in r['cost']),(k,r)
-    print(f"2.0.0  {len(pages)} pages | {len(inv)} inventory rows | {len(creatures)} creatures | {len(recipes)} recipes | {len(shots)} screenshots")
+    print(f"2.1.0  {len(pages)} pages | {len(inv)} inventory rows | {len(creatures)} creatures | {len(recipes)} recipes | {len(shots)} screenshots")
 second_verify()
 pack_names=dict(re.findall(r'data-list="pack" value="([^"]+)".*?<b>([^<]+)</b>',pages['start']['body']))
 assert len(pack_names)==9 and set(pack_names)<=set(pages)
 payload=dict(eggColors=v2.eggs,regions=v2.regions,pages=pages,inventory=inv,cat=cat,packNames=pack_names,creatures=creatures,recipes={k:dict(cost=v['cost'],count=v['count'],group=recipe_group[k],region=v2.regions.get(v['out'],-2),html=cook(k),text=machine_names[v.get('mode','crafting_shaped')]+' '+names[v['out']]+' '+k+' '+' '.join(names[t] for t in v['cost'])) for k,v in recipes.items()},
              roman=roman,layers=layer_ids,relics=relic_ids,icons=icons,models=models,shots=shots)
-payload.update(course=tutorials.course, shopping=tutorials.shopping())
+import downloads
+payload.update(art={k:inline((SRC/'art'/(k+'.jpg')).read_bytes(),'jpeg') for k in ('rim','descent')},
+               downloads=downloads.catalog(),course=tutorials.course, shopping=tutorials.shopping())
 def build():
     OUT.mkdir(exist_ok=True)
     source=(SRC/'shell.html').read_text('utf8')
-    replacements={'NAV':nav(),'CSS':'\n'.join((SRC/n).read_text('utf8') for n in ['skin.css','tutorials.css']),
-                   'JS':'\n'.join((SRC/n).read_text('utf8') for n in ['app.js','tutorials.js']),
+    replacements={'NAV':nav(),'CSS':'\n'.join((SRC/n).read_text('utf8') for n in ['skin.css','tutorials.css','downloads.css','journal.css']),
+                   'JS':'\n'.join((SRC/n).read_text('utf8') for n in ['downloads.js','app.js','tutorials.js']),
                    'DATA':q(payload),'BADGE':icons['badge'],'COUNT':str(len(pages))}
     for key,txt in replacements.items():source=source.replace('@@'+key+'@@',txt)
     assert '@@' not in source

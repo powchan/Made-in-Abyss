@@ -22,7 +22,7 @@ def collection():
     body+=note('特别小心','直接用镐打碎遗物土只会得到一枚祈祷陶片。即使已经刷过两次，也要用刷子完成最后一下。','warn')
     body+=h('先试一次鉴定')+'<div class="identify"><div class="choices"><label for="dig-layer">出土地层</label><select id="dig-layer">'+''.join(f'<option value="{i}">{roman[i]}　{names[k]}</option>' for i,k in enumerate(layer_ids))+'</select></div><div class="choices"><button data-face="0" aria-pressed="true">日纹</button><button data-face="1" aria-pressed="false">月纹</button></div><label class="ck"><input type="checkbox" id="invert">副手拿一枚鸣纹碎片</label><div id="yield" aria-live="polite"></div></div>'
     body+=h('收进个人图鉴')+p('主手拿测绘仪，潜行右键空气。手册第 14、15 页显示遗物和足迹，绿色表示已收录。登记后就算用掉或卖掉遗物，也保留记录。','从别人手里拿到成品时，通常可以在鉴定台补登记。命响之石的操作会转入白笛刻名。想登记它，亲自鉴定第六层月纹遗物，或到价值天平购买。')
-    chapter('dig','先用探窟笛找目标，再用原版刷子发掘。提前选好日纹或月纹，就能决定自己要带回哪一件。',body,'sealed_relic','relics red_whistle brush appraisal_bench','考古 遗物土 鉴定 反转 刷取 发掘 保留 纹路 日纹 月纹')
+    chapter('dig','先用探窟笛找目标，再用刷子发掘。提前选好日纹或月纹，就能决定自己要带回哪一件。',body,'sealed_relic','relics red_whistle brush appraisal_bench','考古 遗物土 鉴定 反转 刷取 发掘 保留 纹路 日纹 月纹')
     body=photo('05-collection','十五件图鉴遗物在测试展示场中的摆放效果。','panorama')
     body+=h('我的收藏清单')+p('前七层各有一对遗物，另有一件深渊冠冕。勾选下面的方框可以记录进度，点击遗物名称查看用法。清单不会读取或修改你的存档。')
     body+='<div class="taskhead"><span data-progress="book"></span><a href="#saved">查看笔记 →</a></div><div class="bar"><i id="coverage"></i></div>'

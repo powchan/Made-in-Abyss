@@ -53,7 +53,7 @@ $run = Join-Path $root ("run\review-{0}" -f (Get-Date -Format 'yyyyMMdd-HHmmss-f
 $mods = Join-Path $run 'mods'
 New-Item -ItemType Directory -Path $mods -Force | Out-Null
 Copy-Item -LiteralPath $api,$driver -Destination $mods
-$options = (Get-Content -Raw -LiteralPath (Join-Path $root 'tools\probe-options.txt')).Replace('renderDistance:7','renderDistance:4').Replace('simulationDistance:5','simulationDistance:4').Replace('maxFps:45','maxFps:30')
+$options = (Get-Content -Raw -LiteralPath (Join-Path $root 'tools\probe-options.txt')).Replace('renderDistance:7','renderDistance:4').Replace('maxFps:45','maxFps:30')
 Set-Content -LiteralPath (Join-Path $run 'options.txt') -Value $options -Encoding ascii
 $assets = Join-Path $GradleCache 'caches\fabric-loom\assets'
 $index = '1.20.4-12'

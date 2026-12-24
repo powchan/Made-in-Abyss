@@ -21,6 +21,12 @@ ROOT = Path(__file__).resolve().parents[1]
 PROPS = dict(row.split("=", 1) for row in (ROOT / "gradle.properties").read_text().splitlines() if "=" in row)
 MC = PROPS["minecraft_version"]
 VERSION = PROPS["mod_version"]
+if __name__ == "__main__" and VERSION == "2.1.0":
+    # Keep the former command usable after switching to per-loader downloads.
+    import runpy, sys
+    sys.path.insert(0, str(ROOT / "ports"))
+    runpy.run_path(str(ROOT / "ports/release.py"), run_name="__main__")
+    raise SystemExit(0)
 PREFIX = f"来自深渊-{MC}-Fabric-{VERSION}"
 DIST = ROOT / "release" / PREFIX
 MOD = f"deepwell-{MC}-{VERSION}.jar"

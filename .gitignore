@@ -11,3 +11,7 @@ release/
 *.hprof
 hs_err_pid*
 __pycache__/
+/tmp/
+/output/
+/wiki/
+/report/

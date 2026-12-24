@@ -45,7 +45,7 @@ if ((Get-FileHash -LiteralPath $api -Algorithm SHA1).Hash -ne '5537a4592773739e7
     throw 'Wrong Fabric API artifact.'
 }
 $modVersion = ((Get-Content -LiteralPath (Join-Path $root 'gradle.properties') | Where-Object { $_ -like 'mod_version=*' }) -split '=')[1]
-$release = Join-Path $root ("build\libs\deepwell-1.20.4-{0}.jar" -f $modVersion)
+$release = Join-Path $root ("build\libs\Made-in-Abyss-1.20.4-Fabric-{0}.jar" -f $modVersion)
 $driver = Join-Path $root 'build\probe\client-driver.jar'
 $run = Join-Path $root ("run\packaged-{0}" -f (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 $mods = Join-Path $run 'mods'
@@ -77,7 +77,7 @@ try {
     if ($MigrateFrom) {
         if ($ExistingWorld -or $Expedition) { throw 'Select a single migration scenario.' }
         $old = (Resolve-Path -LiteralPath $MigrateFrom).Path
-        if ([IO.Path]::GetFileName($old) -notmatch '^deepwell-1\.20\.4-(1\.[01]\.0)\.jar$') { throw 'Expected a 1.0.0 or 1.1.0 archived jar.' }
+        if ([IO.Path]::GetFileName($old) -notmatch '^deepwell-1\.20\.4-(1\.[01]\.0|2\.0\.0)\.jar$') { throw 'Expected a 1.0.0, 1.1.0 or 2.0.0 archived jar.' }
         $previousVersion=$Matches[1]
         $priorCopy = Join-Path $mods 'legacy-test.jar'
         Copy-Item -LiteralPath $old -Destination $priorCopy

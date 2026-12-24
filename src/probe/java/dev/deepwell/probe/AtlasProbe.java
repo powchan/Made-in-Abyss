@@ -86,8 +86,13 @@ public final class AtlasProbe extends ClientProbe {
             look=l.point(-2,switch(b.layer){case FOREST,VORTEX->4;case FAULT->3;case SEA->-2;case RIM->0;default->2;},19);
         }else if(shot==1) {
             int h=l.stopH(0);
-            eye=l.point(-14,h+(b.index()==4?3:4),l.stopV(0)-(b.index()==4?3:5));
-            look=l.point(-14,h+1,l.stopV(0));
+            // Stand inside the lane, beyond the rear wall of the first market stall.
+            eye=switch (b.layer) {
+                case CITY -> l.point(l.stopU(0)+3,h+3,l.stopV(0)-3);
+                case SEA -> l.point(l.stopU(0),h+3,l.stopV(0)-3);
+                default -> l.point(l.stopU(0),h+4,l.stopV(0)-5);
+            };
+            look=l.node(0);
         }else{
             eye=l.point(2,l.campHeight()+3,-73);
             look=l.workbench();
@@ -96,6 +101,14 @@ public final class AtlasProbe extends ClientProbe {
         require(w.getBlockState(landmark).isOf(b.block(shot==2?"workshop":"guide")),"Missing landmark "+landmark);
         while(!w.getBlockState(eye).getCollisionShape(w,eye).isEmpty()&&eye.getY()<l.y()+20)eye=eye.up();
         Vec3d at=eye.toCenterPos(),offset=look.toCenterPos().subtract(at);
+        if (shot==1) {
+            var ray=new RaycastContext(at,look.toCenterPos(),RaycastContext.ShapeType.OUTLINE,
+                    RaycastContext.FluidHandling.NONE,p);
+            var hit=w.raycast(ray);
+            require(hit.getType()==net.minecraft.util.hit.HitResult.Type.BLOCK && hit.getBlockPos().equals(look),
+                    "Obstructed rune photo in "+b.layer+" at "+hit.getBlockPos());
+            Deepwell.LOG.info("[PLAYTEST] first rune visible in {}",b.layer);
+        }
         float yaw=(float)Math.toDegrees(Math.atan2(-offset.x,offset.z));
         float pitch=(float)Math.toDegrees(Math.atan2(-offset.y,offset.horizontalLength()));
         p.teleport(w,at.x,at.y-p.getStandingEyeHeight(),at.z,yaw,pitch);

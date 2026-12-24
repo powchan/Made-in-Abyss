@@ -55,7 +55,10 @@ public final class Expeditions {
             if (Deepwell.inside(oldPlayer.getWorld()) && !Deepwell.inside(newPlayer.getWorld()))
                 ReturnLedger.get(oldPlayer.getServerWorld()).forget(newPlayer.getUuid());
         });
-        ServerLifecycleEvents.SERVER_STOPPED.register(server -> ACTIVE.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            ACTIVE.clear();
+            RelayIndex.clear();
+        });
     }
 
     public static void reset(ServerPlayerEntity player) { ACTIVE.remove(player); }
@@ -74,24 +77,27 @@ public final class Expeditions {
         BlockPos pos = player.getBlockPos();
         Stratum band = Stratum.at(pos.getY());
         boolean changed = band != t.band;
-        if (changed) {
+        if (player.isSpectator()) {
+            // A spectator must not consume the next real visit or its first-entry warning.
+            t.band = null;
+        } else if (changed) {
             t.band = band;
-            if (!player.isSpectator()) {
-                Folio.get(world).visit(player.getUuid(),band);
-                if (tuning.strictLastDive && band.ordinal()>=Stratum.CITY.ordinal() && !player.isCreative())
-                    player.sendMessage(Text.translatable("deepwell.strict.warning").formatted(Formatting.RED), false);
-                player.sendMessage(Text.literal(band.numeral + "  ·  ").append(Text.translatable(band.key()))
-                        .styled(style -> style.withColor(band.color)), true);
-                world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.AMBIENT, .34f, 1.4f - .11f * band.ordinal());
-            }
+            Folio.get(world).visit(player.getUuid(),band);
+            if (tuning.strictLastDive && band.ordinal()>=Stratum.CITY.ordinal() && !player.isCreative())
+                player.sendMessage(Text.translatable("deepwell.strict.warning").formatted(Formatting.RED), false);
+            player.sendMessage(Text.literal(band.numeral + "  ·  ").append(Text.translatable(band.key()))
+                    .styled(style -> style.withColor(band.color)), true);
+            world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.AMBIENT, .34f, 1.4f - .11f * band.ordinal());
         }
         boolean measuring = player.isHolding(Content.METER) && !player.isSpectator();
-        boolean send = measuring && (changed || !t.measuring || player.age - t.lastRead >= 4);
+        boolean due = measuring && (changed || !t.measuring || player.age - t.lastRead >= 4);
+        if (due) t.lastRead = player.age;
+        boolean send = due && ServerPlayNetworking.canSend(player,Deepwell.TELEMETRY);
         t.measuring = measuring;
         boolean immune = player.isCreative() || player.isSpectator();
         if(!immune&&player.age%4==0) dev.deepwell.depth.Gear.tick(player);
         if (immune) t.ascent.reset(player.getY());
-        boolean rising = !immune && t.ascent.movingUp(player.getY());
+        boolean rising = !immune && t.ascent.needsField(player.getY());
         FieldModel.Reading reading = null;
         if (send || rising) reading = new Survey(world,pos,0).read(pos);
         double strain = reading == null ? 0 : reading.strength();
@@ -99,8 +105,7 @@ public final class Expeditions {
         if (!immune && t.ascent.step(player.getY(), strain)) {
             pulse(player, band);
         }
-        if (send && ServerPlayNetworking.canSend(player,Deepwell.TELEMETRY)) {
-            t.lastRead = player.age;
+        if (send) {
             var buf = PacketByteBufs.create();
             buf.writeFloat((float)reading.natural());
             buf.writeFloat((float)reading.exported());

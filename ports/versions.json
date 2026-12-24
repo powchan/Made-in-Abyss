@@ -1,0 +1,19 @@
+{
+  "1.19":{"forge":"41.1.0","api":"0.58.0+1.19","loader":"0.18.6","yarn":"1.19+build.4","java":17,"pack":9,"api_id":"3KmOcp6b"},
+  "1.19.1":{"forge":"42.0.9","api":"0.58.5+1.19.1","loader":"0.18.6","yarn":"1.19.1+build.6","java":17,"pack":9,"api_id":"3fY6NddT"},
+  "1.19.2":{"forge":"43.5.0","api":"0.77.0+1.19.2","loader":"0.18.6","yarn":"1.19.2+build.28","java":17,"pack":9,"api_id":"6g95K303"},
+  "1.19.3":{"forge":"44.1.0","api":"0.76.1+1.19.3","loader":"0.18.6","yarn":"1.19.3+build.5","java":17,"pack":12,"api_id":"jyKnHEDY"},
+  "1.19.4":{"forge":"45.4.0","api":"0.87.2+1.19.4","loader":"0.18.6","yarn":"1.19.4+build.2","java":17,"pack":13,"api_id":"nyAmoHlr"},
+  "1.20":{"forge":"46.0.14","api":"0.83.0+1.20","loader":"0.18.6","yarn":"1.20+build.1","java":17,"pack":15,"api_id":"n2c5lxAo"},
+  "1.20.1":{"forge":"47.4.32","api":"0.92.13+1.20.1","loader":"0.18.6","yarn":"1.20.1+build.10","java":17,"pack":15,"api_id":"yrEIcolH"},
+  "1.20.2":{"forge":"48.1.0","api":"0.91.6+1.20.2","loader":"0.18.6","yarn":"1.20.2+build.4","java":17,"pack":18,"api_id":"8GVp7wDk"},
+  "1.20.3":{"forge":"49.0.2","api":"0.91.1+1.20.3","loader":"0.18.6","yarn":"1.20.3+build.1","java":17,"pack":22,"api_id":"Yolngp3s"},
+  "1.20.4":{"forge":"49.2.13","api":"0.96.11+1.20.4","loader":"0.15.6","yarn":"1.20.4+build.3","java":17,"pack":22,"api_id":"htRy7kbI"},
+  "1.20.5":{"forge":null,"api":"0.97.8+1.20.5","loader":"0.18.6","yarn":"1.20.5+build.1","java":21,"pack":32,"api_id":"GCdY4I8I"},
+  "1.20.6":{"forge":"50.2.17","api":"0.100.8+1.20.6","loader":"0.18.6","yarn":"1.20.6+build.3","java":21,"pack":32,"api_id":"ocg4hG3t"},
+  "1.21":{"forge":"51.0.5","api":"0.102.0+1.21","loader":"0.18.6","yarn":"1.21+build.9","java":21,"pack":34,"api_id":"oGwyXeEI"},
+  "1.21.1":{"forge":"52.1.22","api":"0.116.19+1.21.1","loader":"0.18.6","yarn":"1.21.1+build.3","java":21,"pack":34,"api_id":"xAFIszFy"},
+  "1.21.2":{"forge":null,"api":"0.106.1+1.21.2","loader":"0.18.6","yarn":"1.21.2+build.1","java":21,"pack":42,"api_id":"UEjZZNue"},
+  "1.21.3":{"forge":"53.1.16","api":"0.114.1+1.21.3","loader":"0.18.6","yarn":"1.21.3+build.2","java":21,"pack":42,"api_id":"wLq4rGsB"},
+  "1.21.4":{"forge":"54.1.22","api":"0.119.4+1.21.4","loader":"0.18.6","yarn":"1.21.4+build.8","java":21,"pack":46,"api_id":"p96k10UR"}
+}

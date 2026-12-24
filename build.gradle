@@ -4,7 +4,7 @@ plugins {
 
 group = 'dev.deepwell'
 version = project.mod_version
-base.archivesName = "deepwell-${project.minecraft_version}"
+base.archivesName = "Made-in-Abyss-${project.minecraft_version}-Fabric"
 
 repositories {
     mavenCentral()

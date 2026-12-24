@@ -51,11 +51,15 @@ def entry(key,group,use,source,detail,links='',facts_list=(),words='',title=''):
     body=facts(*facts_list) if facts_list else ''
     body+=h('怎样获得')+p(source)
     own=[k for k,r in recipes.items() if r['out']==key]
-    if own:body+=cookcards(own)
+    if key=='brush':
+        body+='<div class="recipes">'+feather_brush()+''.join(cook(k) for k in own)+'</div>'
+    elif own:body+=cookcards(own)
     if detail:body+=h('怎么用')+(detail if detail.startswith('<') else p(detail))
     used=[k for k,r in recipes.items() if key in r['cost']]
     if used:body+=h('用它可以合成')+'<div class="mini-list">'+''.join(mini(recipes[k]['out'],small='用量 × '+str(recipes[k]['cost'][key])) for k in used)+'</div>'
-    body+=f'<div class="reg">注册名 <code>{reg}</code></div>'
+    if key=='brush':
+        body+='<div class="reg">1.19 系列　<code>deepwell:brush</code><br>1.20 起　<code>minecraft:brush</code></div>'
+    else:body+=f'<div class="reg">注册名 <code>{reg}</code></div>'
     chapter(key,use,body,key,links,reg+' '+words,parent='inventory',label=group)
 def ingredient(key,qty=0,slot=False):
     if key is None:return '<span class="slot empty" aria-hidden="true"></span>'
@@ -64,8 +68,13 @@ def ingredient(key,qty=0,slot=False):
     cls='slot' if slot else 'mat'
     if is_mod:return f'<a class="{cls} local" href="#{key}">{unit}</a>'
     return f'<span class="{cls}">{unit}</span>'
-def cook(k):
-    r=recipes[k]
+def feather_brush():
+    # The same pattern makes the backported item or the game's own brush.
+    return cook('field_brush',dict(out='brush',free=False,count=1,
+        slots=[None,'feather',None,None,'copper_ingot',None,None,'stick',None],
+        cost={'feather':1,'copper_ingot':1,'stick':1}))
+def cook(k,r=None):
+    if r is None:r=recipes[k]
     key=r['out']
     name=titles[key]
     mode=r.get('mode','crafting_shapeless' if r['free'] else 'crafting_shaped')

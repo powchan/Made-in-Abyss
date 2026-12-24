@@ -1,31 +1,31 @@
 from lib import *
 
+from downloads import chooser
+from strata import cutaway
+
 def home():
     homecover=f"""
     <section class="cover">
-      <img id="cover-photo" data-shot="layer-2" alt="第二层倒悬树林的游戏画面">
-      <div class="intro"><div class="eyebrow"><i></i> MINECRAFT JAVA 1.20.4　/　FABRIC</div>
+      <img id="cover-photo" fetchpriority="high" alt="雾气里，瀑布沿着深渊的峭壁落向井底">
+      <div class="intro"><div class="eyebrow"><i></i> MADE IN ABYSS</div>
         <h1>来自深渊</h1>
-        <p>钻开脚下的基岩，沿着同一口巨井探索七层深渊。下行时寻找遗物，回程时把诅咒引向另一条路。</p>
+        <p>从一块基岩出发，沿岩壁下探七层。\n          <br>带上遗物，给归途留一条安全的路。</p>
         <div class="actions"><a class="solid" href="#start">第一次下潜 {el('arrow',18)}</a><a href="#atlas">看七层地图</a></div>
       </div>
-      <div class="photo-switch"><a href="#forest" id="slide-link">Ⅱ　诱惑之森</a>
-        <button data-slide="-1" aria-label="上一层风景">{el('left',17)}</button><button data-slide="1" aria-label="下一层风景">{el('right',17)}</button></div>
+      <div class="photo-switch"><a href="#atlas" id="slide-link">井口插画</a>
+        <button data-slide="-1" aria-label="上一幅风景">{el('left',17)}</button><button data-slide="1" aria-label="下一幅风景">{el('right',17)}</button></div>
     </section>"""
     start='<section class="quick">'+''.join(f'<a href="#{key}">'+img(ico,46)+f'<span><b>{big}</b><small>{sub}</small></span></a>' for key,ico,big,sub in [
-         ('ruins','ruin_chart','大遗迹','七座遗迹与工坊'),('bestiary','field_journal','生物图鉴','67 种生物'),('equipment','fault_helmet','探窟装备','七套装备与武器'),('recipes','appraisal_bench','合成与加工','869 条配方')])+'</section>'
-    route='<section><div class="titleline">'+h('深界七层')+'<a href="#atlas">按高度查询 '+el('arrow',15)+'</a></div><div class="terrain-list">'
-    for i,(key,loc) in enumerate(zip(layer_ids,['祈祷墓地','倒悬林哨所','悬崖支架','巨杯花圃','盐晶码头','黄金市集遗址','唤钟台遗址'])):
-        route+=f'<a href="#{key}"><img data-shot="layer-{i+1}" alt="" loading="lazy"><span class="num">{roman[i]}</span><span><b>{titles[key]}</b><small>{loc}</small></span><span class="coords">{ys(i)}</span><span class="pairs">'+img(relic_ids[i*2],28)+img(relic_ids[i*2+1],28)+'</span>'+el('right',17)+'</a>'
-    route+='</div></section>'
+         ('ruins','ruin_chart','大遗迹','七座遗迹与工坊'),('bestiary','field_journal','生物图鉴','67 种生物'),('equipment','fault_helmet','探窟装备','七套装备与武器'),('recipes','appraisal_bench','合成与加工','869 条通用配方')])+'</section>'
+    route='<section><div class="titleline">'+h('深界七层')+'<a href="#atlas">按高度查询 '+el('arrow',15)+'</a></div>'+cutaway(True)+'</section>'
     aside='<section><div class="titleline">'+h('先读这三篇')+'</div><div class="entry-rail">'+group('start','第一次带什么下去？','用一颗钻石开井，带回第一件遗物。')+group('field','往上爬为什么会掉血？','学会看负荷条，给梯子留一块歇脚地。')+group('mail','背包满了，离地面还很远？','在深渊放飞传报船，回到地面再收货。')+'</div>'
     aside+='<a class="spotlight" href="#bestiary"><img data-shot="04-fauna" alt="叶耳兽、棘背兽和灯冠螯"><div><small>生物图鉴</small><b>谁能喂，谁会放毒棘？</b>'+el('arrow',18)+'</div></a></section>'
-    body=homecover+start+'<div class="homegrid">'+route+aside+'</div>'
+    body=homecover+chooser()+start+'<div class="homegrid">'+route+aside+'</div>'
     body+=h('你可以怎样玩')+p('想当探窟家，就循着笛声刷出两种纹路，把成套遗物摆上展台。喜欢建造，可以沿井壁修一座跨层基地，再用红石控制回程梯。多人下潜时，一人探路、一人在地面收货也行。','七层全部相连。层界没有传送门，建筑可以跨过去。没有必做任务、补给镇或笛阶门槛。首领挑战和严格绝界行都由你选择。')+cards([('whistles','white_whistle','从赤笛到刻有自己名字的白笛'),('exchange','value_scale','把重复的藏品换成命响之石'),('camp','expedition_pot','采果、挂绳，在营火上做饭'),('faq','field_meter','查找锚门、遗址和收件问题')])
-    chapter('home','《我的世界》Java 版非官方同人模组，版本 2.0.0。',body,'badge',keywords='首页 游戏玩法 模组介绍 wiki 非官方')
+    chapter('home','《我的世界》Java 版非官方同人模组，版本 2.1.0。',body,'badge',keywords='首页 游戏玩法 模组介绍 wiki 非官方')
 def start():
     rows=[('bedrock_drill','基岩钻','在主世界基岩上开门。'),('field_meter','力场测绘仪','副手读表，记住返程方向。'),
-          ('red_whistle','赤笛','寻找同层的未发掘遗物土。'),('brush','原版刷子','羽毛、铜锭、木棍从上往下排成一列。'),
+          ('red_whistle','赤笛','寻找同层的未发掘遗物土。'),('brush','刷子','从上到下放羽毛、铜锭、木棍。1.19 系列得到探窟刷。'),
           ('appraisal_bench','遗物鉴定台','可以留在家中，回来以后再鉴定。'),('cave_rope','探窟绳或梯子','确保有路爬回井口。'),
           ('echo_ore','石镐或更好的镐','至少采两枚鸣纹碎片，留给第一组导流锚。'),
           ('relay','工作台、两枚铜锭和一份红石粉','配合两枚鸣纹碎片，就地做出三枚普通锚。'),

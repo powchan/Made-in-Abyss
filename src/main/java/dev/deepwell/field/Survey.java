@@ -3,9 +3,6 @@ package dev.deepwell.field;
 import dev.deepwell.Content;
 import dev.deepwell.Deepwell;
 import dev.deepwell.block.RelayBlock;
-import dev.deepwell.block.RelayEntity;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -22,39 +19,39 @@ public final class Survey {
     public static final int STEP = 2;
     public static final int RANGE = WIDTH / 2 * STEP;
     private final FieldModel field;
-    private final List<FieldModel.Relay> relays = new ArrayList<>();
+    private final FieldModel.Relay[][] groups;
     private final FlowGrid grid;
+    private int count;
 
-    /** Chunk-local entities make placement, chunk reload and removal authoritative. */
+    /** Keep only immutable snapshots of loaded chunks, even when a relay changes mid-scan. */
     public Survey(ServerWorld world, BlockPos center, int radius) {
         field = new FieldModel(world.getSeed(), Expeditions.config().stratumStrength);
-        int spread = radius + FieldModel.SEARCH;
-        for (int x = (center.getX()-spread) >> 4; x <= (center.getX()+spread) >> 4; x++) {
-            for (int z = (center.getZ()-spread) >> 4; z <= (center.getZ()+spread) >> 4; z++) {
-                var chunk = world.getChunkManager().getWorldChunk(x,z);
-                if (chunk == null) continue;
-                for (var entity : chunk.getBlockEntities().values()) {
-                    if (entity instanceof RelayEntity marker && Math.abs(entity.getPos().getY()-center.getY())
-                            <= FieldModel.TALL_HALF_HEIGHT + radius) {
-                        int dx = Math.abs(entity.getPos().getX()-center.getX());
-                        int dz = Math.abs(entity.getPos().getZ()-center.getZ());
-                        // Outlets translate along one axis only. Keep every relay
-                        // that could compete for a contributing source, regardless of bearing.
-                        if (Math.max(dx,dz)>spread || Math.min(dx,dz)>radius+FieldModel.RADIUS) continue;
-                        var relay = marker.describe();
-                        if (relay != null) relays.add(relay);
-                    }
-                }
-            }
+        int spread=radius+FieldModel.SEARCH;
+        int x0=(center.getX()-spread)>>4, x1=(center.getX()+spread)>>4;
+        int z0=(center.getZ()-spread)>>4, z1=(center.getZ()+spread)>>4;
+        groups=new FieldModel.Relay[(x1-x0+1)*(z1-z0+1)][];
+        int total=0;
+        for (int x=x0;x<=x1;x++) for (int z=z0;z<=z1;z++) {
+            var chunk=world.getChunkManager().getWorldChunk(x,z);
+            if (chunk==null) continue;
+            var active=RelayIndex.get(chunk);
+            if (active.length==0) continue;
+            groups[count++]=active;
+            total+=active.length;
         }
-        grid = radius==RANGE && relays.size()>=24
-                ? new FlowGrid(field,center.getX(),center.getY(),center.getZ(),RANGE,STEP,relays) : null;
+        if (radius==RANGE && total>=24) {
+            grid=new FlowGrid(field,center.getX(),center.getY(),center.getZ(),RANGE,STEP);
+            for (int i=0;i<count;i++) for (var r:groups[i]) grid.add(r);
+        } else grid=null;
     }
 
     public FieldModel.Reading read(BlockPos at) {
-        if (grid!=null && grid.contains(at.getX(),at.getY(),at.getZ()))
-            return grid.read(at.getX(),at.getZ());
-        return field.sample(at.getX(),at.getY(),at.getZ(),relays);
+        int x=at.getX(),y=at.getY(),z=at.getZ();
+        if (grid!=null && grid.contains(x,y,z)) return grid.read(x,z);
+        if (count==0) return new FieldModel.Reading(field.natural(x,y,z),0,0);
+        var point=new FlowPoint(x,y,z);
+        for (int i=0;i<count;i++) for (var r:groups[i]) point.accept(r);
+        return point.read(field);
     }
     public static String number(double n) { return String.format(Locale.ROOT,"%.2f",n); }
 
