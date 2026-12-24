@@ -21,7 +21,7 @@ def front_page(data):
     prefix = prefix.replace('class="cover"', 'class="cover painted"')
     prefix = prefix.replace('id="cover-photo"', 'src="' + data['art']['rim'] + '"')
     return prefix + f"""<div class="actions">
-        <a class="solid" href="{base}/releases/latest">下载最新版</a>
+        <a class="release" href="{base}/releases/latest">下载最新版</a>
         <a href="{base}/blob/v{version}/COMPATIBILITY.md">按版本选包</a>
         <a href="{base}/releases/download/v{version}/Made-in-Abyss-{version}-Guide.pdf">入门手册 PDF</a>
     </div></div></section>
