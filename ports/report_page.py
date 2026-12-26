@@ -2,7 +2,7 @@
 from bundle import MOD_VERSION
 
 TITLES={
-    'migration':'从 2.0.0 读档','upgrade':'在原版世界加装模组','pair':'两人共用井口','expedition':'探窟与寄送',
+    'migration':'从 2.0.0 读档','upgrade':'在原版世界加装模组','pair':'双人共用旧版锚门','expedition':'探窟与寄送',
     'atlas':'七层图鉴','sites':'遗迹和工坊','loadout':'装备与下落','route':'七处机关与奖励'
 }
 
@@ -12,8 +12,8 @@ def album(depths):
         links=''.join(f'<a href="screenshots/{path}.png" data-frame="{label} · {caption}">{caption}</a>'
                       for path,caption in pairs)
         return f'<div class="roll"><b>{label}</b><div>{links}</div></div>'
-    parts=[strip('开井与回程',[
-        ('base/00-bedrock','天然基岩'),('base/01-arrival','井口落点'),('pair/02-together','两人会合'),
+    parts=[strip('下潜与回程',[
+        ('base/00-compass','主世界使用星之罗盘'),('base/01-arrival','第一层落点'),('pair/02-together','两人在旧版锚门会合'),
         ('base/09-relay-placed','放置导流锚'),('base/10-redirect','排放方向'),('base/11-survey','测绘'),
         ('base/06-clear','保护区'),('base/07-spill','排放区')])]
     parts.append(strip('发掘与寄送',[
@@ -28,7 +28,8 @@ def album(depths):
             (f'atlas/post-{i}','工坊'),(f'atlas/fauna-{i}-1','生物 Ⅰ'),(f'atlas/fauna-{i}-2','生物 Ⅱ'),
             (f'atlas/fauna-{i}-3','首领'),(f'route/reward-{i}','领取奖励')]))
     parts.append(strip('保存与重开',[
-        ('migration/before','2.0.0 升级前'),('migration/after','2.1.0 升级后'),('migration/return','旧井返程'),
+        ('migration/before','2.0.0 升级前'),('migration/after',f'{MOD_VERSION} 升级后'),('migration/return','从旧门返程'),
+        ('migration/sealed','用星之罗盘封闭旧门'),
         ('route/backup-prompt','重开提示'),('route/reward-inventory','奖励汇总')]))
     return ''.join(parts)
 
@@ -53,8 +54,8 @@ def page(matrix,checks,micro,paired):
         for key,text in [('firstScanNs','布置或重载后的首次建表'),('query50ns','查询耗时中位数'),('query95ns','查询耗时 P95'),
         ('idle50ns','空闲刻中位数'),('active50ns','查询刻中位数'),('active95ns','查询刻 P95')])
     depth_names=['深渊边缘','诱惑之森','大断层','巨人之杯','亡骸之海','还来之都','最终之涡']
-    shots=['base/00-bedrock','pair/02-together','base/06-clear','base/07-spill','base/11-survey','atlas/seven-sets']
-    captions=['天然基岩开井','两人共门，第二人使用模拟连接','导流锚保护区','出口负荷','力场测绘','七层装备']
+    shots=['base/00-compass','pair/02-together','base/06-clear','base/07-spill','base/11-survey','atlas/seven-sets']
+    captions=['手持星之罗盘准备下潜','共用旧版锚门，第二人使用模拟连接','导流锚保护区','出口负荷','力场测绘','七层装备']
     photos=''.join(f'<a href="screenshots/{key}.png"><img loading="lazy" src="screenshots/{key}.png" alt="{label}">{label}</a>' for key,label in zip(shots,captions))
     levels=''.join(f'<a href="screenshots/base/layer-{i+1}.png">{t}</a>' for i,t in enumerate(depth_names))
     scenarios=''.join(f'<li><a href="evidence/{k}/result.json">{TITLES[k]}</a><small>{int(v["screenshots"])} 张截图记录</small></li>' for k,v in checks.items())
@@ -99,11 +100,11 @@ dialog img{{margin:auto;width:100%;max-height:calc(96vh - 145px);min-height:90px
 <body><header><div class="intro"><b>探窟记录　／　实测报告</b><h1>Made in Abyss<i aria-hidden="true"> · </i><span>来自深渊 {MOD_VERSION}</span></h1>
 <p><span>{len(set(r['game'] for r in matrix))} 个 Minecraft Java 版本</span><i aria-hidden="true">　·　</i><span>{len(matrix)} 个成品 JAR</span><i aria-hidden="true">　·　</i><span>{2*len(matrix)} 次独立服启动</span></p></div></header>
 <main><nav><a href="#packages">逐包记录</a><a href="#tests">专项回归</a><a href="#load">独立服负载</a><a href="#micro">单次查询</a><a href="matrix.json">完整 SHA-256</a></nav>
-<h2>从开井到返程</h2>
-<p>客户端在新建的隔离世界里操作天然基岩。测试驱动提供工具、准备回程梯与接水池，游戏实际计算负荷、伤害和掉落。检查包含受保护的上升、出口处的诅咒、停步恢复、连续跨越六道层界、保存后读档和返程。</p>
+<h2>从星之罗盘下潜到原地返程</h2>
+<p>玩家在主世界地表使用星之罗盘，抵达深渊第一层。测试程序提供工具，搭好回程梯和接水池。游戏实际计算负荷、伤害和掉落。测试检查了受保护的上升、排放区的诅咒、停步恢复和连续跨越六道层界。最后重启内置服务器，确认玩家能从第一层回到自己的出发位置。</p>
 <div class="grid">{photos}</div><nav>{levels}</nav>
-<details class="folio" id="album"><summary>按地层和项目翻看原图　·　80 张</summary>
-<p>收录 Wiki 所用的 68 张实机图和 12 张领奖、读档与升级记录。生物合影和装备展示由测试程序布置。机关例题可对照<a href="evidence/route/puzzles.txt">七次解谜记录</a>。打开图片后可用方向键翻页，按 Esc 关闭。</p>
+<details class="folio" id="album"><summary>按地层和项目翻看原图　·　81 张</summary>
+<p>收录 Wiki 所用的 68 张实机图和 13 张领奖、读档与升级记录。生物合影和装备展示由测试程序布置。机关例题可对照<a href="evidence/route/puzzles.txt">七次解谜记录</a>。打开图片后可用方向键翻页，按 Esc 关闭。</p>
 {album(depth_names)}</details>
 <dialog id="reader" aria-labelledby="caption">
 <div class="bar"><b id="caption" aria-live="polite"></b><button type="button" id="close" aria-label="关闭原图">关闭</button></div>
@@ -112,18 +113,18 @@ dialog img{{margin:auto;width:100%;max-height:calc(96vh - 145px);min-height:90px
 </dialog>
 <h2 id="packages">逐包记录</h2>
 <p>每行对应一份实测文件。点击结果可打开事件记录。每个客户端保留一张返程图，另有专项截图。完整测试共记录 {shots_n} 张常规客户端截图。表格末列显示 SHA-256 前 12 位。</p>
-<p>独立服仅监听本机。两次进程之间保留同一份隔离存档，复查上下两处导流锚、红石、转向、拆除和替换，并用两个玩家 ID 验证入口、图鉴、试炼与邮件互相独立。离线身份触发的游戏账号服务提示单独计数，不包含在线认证测试。</p>
-<p><a href="evidence/content.json">配方和资源核对</a>覆盖 32 个成品包。按不同游戏版本的格式读取材料、摆法、产物、数量和解锁条件，与 1.20.4 Fabric 的 869 条通用配方逐条比对。同时核对每包 553 张战利品表、48 个原版命名空间下的标签文件、装备修理标签、模型贴图引用和中英文翻译。1.19 系列另有探窟刷的羽毛配方，独立服在实际工作台容器里检查了三列摆法、横排反例和断崖丝配方。</p>
-<p>每组测试结束后再读取关服存档。记录中的 <code>closed_world</code> 列出实际保存的维度与七层群系。客户端还核对两端锚门的方块、配对坐标、开井人与玩家返程位置。独立服复查两枚导流锚的朝向和供电状态、两份探窟记录及遗迹机关进度。原始存档和玩家标识不在报告内。</p>
+<p>独立服仅监听本机。两次启动使用同一份隔离存档，复查上下两处导流锚、红石、转向、拆除和替换。罗盘测试为两个玩家 ID 写入同一落点和不同的出发位置，重启后逐一清除返程记录，检查另一人的坐标和公共落点是否仍在。另用两个 ID 检查旧门、图鉴、试炼和邮件。离线身份触发的账号服务提示单独计数，未测试在线认证。</p>
+<p><a href="evidence/content.json">配方和资源核对</a>覆盖 32 个成品包。按不同游戏版本的格式读取材料、摆法、产物、数量和解锁条件，与 1.20.4 Fabric 的 870 条通用配方逐条比对。同时核对每包 566 张战利品表、48 个原版命名空间下的标签文件、装备修理标签、模型贴图引用和中英文翻译。1.19 系列另有探窟刷的羽毛配方，独立服在实际工作台容器里检查了三列摆法、横排反例和断崖丝配方。</p>
+<p>每组测试结束后再读取关服存档。记录中的 <code>closed_world</code> 列出实际保存的维度与七层群系。客户端还核对深渊的罗盘落点和玩家返程位置。独立服复查两枚导流锚的朝向和供电状态、探窟记录及遗迹机关进度。原始存档和玩家标识不在报告内。</p>
 <p>1.19.2 Forge 测试先等模组数据包载入，再确认创建世界。1.21.3 Forge 53.1.16 提示 <code>forge:bucket_milk</code> 缺少三张贴图。仅保留一个不含资源的标题画面退出工具时也出现了相同提示。<a href="evidence/matrix/1.21.3-forge-client.json">该组合的记录</a>单列这条提示和对照包校验值。</p>
 <div id="buttons"><button aria-pressed="true" data-for="all">全部</button> <button aria-pressed="false" data-for="forge">Forge</button> <button aria-pressed="false" data-for="fabric">Fabric</button></div>
 <div class="box"><table><thead><tr><th>游戏</th><th>加载器与依赖</th><th>客户端</th><th>独立服</th><th>截图与文件</th></tr></thead><tbody>{''.join(row(r) for r in matrix)}</tbody></table></div>
 <h2 id="tests">专项回归 · 1.20.4 Fabric</h2>
-<p>以下测试只针对 1.20.4 Fabric。双人测试使用一个真实游戏客户端和一个模拟连接的服务端玩家，覆盖共门下潜、分开保存、重开、离线保护和封门冲突。升级测试从零创建 2.0.0 世界，保持同一游戏版本与加载器。未测试玩家已有存档、跨版本迁移或大型整合包。</p>
+<p>以下测试只针对 1.20.4 Fabric。双人测试在隔离世界放置一座旧版锚门。一个真实客户端和一个模拟连接的服务端玩家共用它下潜，分别保存并重进游戏，检查离线保护和同时进门、封门的处理顺序。升级测试另用 2.0.0 从零创建世界，检查旧门返程、旧工具转为星之罗盘和封闭旧门。未测试玩家已有存档、跨游戏版本迁移或大型整合包。</p>
 <ul>{scenarios}</ul>
-<p><a href="test-names.json">30 项单元测试与 38 项 GameTest</a>　<a href="evidence/route/puzzles.txt">遗迹机关交互</a>　<a href="evidence/loadout/falls.csv">下落对照</a>　<a href="evidence/photos.json">Wiki 实机图校验值</a></p>
+<p><a href="test-names.json">33 项单元测试与 38 项 GameTest</a>　<a href="evidence/route/puzzles.txt">遗迹机关交互</a>　<a href="evidence/loadout/falls.csv">下落对照</a>　<a href="evidence/photos.json">Wiki 实机图校验值</a></p>
 <h2 id="load">4,096 枚锚 · 独立服负载</h2><p>四个相邻区块，先放置再关服重载。每轮在 169 个位置与直接计算核对。预热后交替测量 160 个空闲刻和 160 个查询刻。每个查询刻采样 8 个移动点位，每 10 个查询刻附加一次测绘。这里没有接入 8 名玩家。</p>
-<p>使用 1.20.4 Fabric 的两个正式版本按旧、新、新、旧排序，每组两轮。表中是各版本四轮统计值的中位数，单位为毫秒。刻内时间取自服务端事件之间的区间，受负载和 JVM 预热影响。</p>
+<p>使用 1.20.4 Fabric 的两个版本按旧、新、新、旧排序，每组两轮。表中是各版本四轮统计值的中位数，单位为毫秒。刻内时间取自服务端事件之间的区间，受负载和 JVM 预热影响。</p>
 <div class="box"><table><thead><tr><th>测量项</th><th>2.0.0</th><th>{MOD_VERSION}</th></tr></thead><tbody>{stats}</tbody></table></div>
 <nav><a href="performance/dedicated.json">成品包对照数据</a><a href="performance/forge-load.json">Forge 负载</a><a href="performance/fabric-load.json">Fabric 负载</a><a href="performance/forge-clean.json">Forge 无驱动</a><a href="performance/fabric-clean.json">Fabric 无驱动</a></nav>
 <h2 id="micro">单次查询 · 基础代码对照</h2>

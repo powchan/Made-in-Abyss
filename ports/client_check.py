@@ -30,6 +30,7 @@ def probe(v,loader):
     if version(v)<(1,19,4):
         text=text.replace('client.options.onboardAccessibility = false;', '')
     if version(v)<(1,19,3):
+        text=text.replace('net.minecraft.registry.Registries.ITEM','net.minecraft.util.registry.Registry.ITEM')
         text=re.sub(r'import [^;]*\.DataConfiguration;', '', text)
         # 1.19–1.19.2 load dynamic registry entries in the Create World screen.
         # A builtin-only DynamicRegistryManager misses ALL datapack dimensions.

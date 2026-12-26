@@ -9,10 +9,11 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = ROOT / "review" / "遗迹新篇"
+DEST = ROOT / "review" / "星之罗盘"
+EARLIER_PHOTOS = ROOT / "review" / "遗迹新篇" / "实拍"
 ART = ROOT / "src/main/resources/assets/deepwell"
 LANG = json.loads((ART / "lang/zh_cn.json").read_text(encoding="utf8"))
-VERSION = "2.2.0-beta.1"
+VERSION = "2.2.0-beta.2"
 IDS = ("rim", "forest", "fault", "goblets", "sea", "city", "vortex")
 NUM = ("Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ")
 HEIGHT = (224, 131, 51, -53, -153, -241, -333)
@@ -107,13 +108,15 @@ def photos(*keys, primary=False):
     for key in keys:
         path = DEST / "实拍" / (key + ".png")
         if not path.is_file():
+            path = EARLIER_PHOTOS / (key + ".png")
+        if not path.is_file():
             continue
         if key in CREATURE_PHOTOS:
             title = escape(LANG["entity.deepwell." + CREATURE_PHOTOS[key]])
             note = "游戏内摆拍（测试生成，展示外观）"
         else:
             title = name(key) if primary else titles[key]
-            note = "游戏实拍"
+            note = "此前测试实拍" if path.parent == EARLIER_PHOTOS else "游戏实拍"
         # Reserve the right space before lazy images load, even on deep links.
         with path.open("rb") as stream:
             stream.seek(16)
@@ -285,6 +288,10 @@ html.viewing{overflow:hidden}
 .recipe{display:grid;grid-template-columns:232px 1fr;align-items:center;gap:22px;margin:20px 0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px;border:1px solid #b6ad97;background:#fffdf5}.grid span{padding:4px 1px;background:#eee9dd;color:#28495e;display:flex;justify-content:center;align-items:center;text-align:center;font-size:13px;min-height:52px;line-height:1.5}.grid span:not(:empty){background:#deeaee}.grid .icon{width:27px;height:27px;display:block;margin:0 auto}.artrow{flex-wrap:wrap;gap:17px;justify-content:center;background:#eee9dd;padding:18px 0;margin-bottom:18px}
 footer{border-top:1px solid #ae8a58;align-items:flex-start;gap:30px;padding:20px 0 30px;font-size:14px;color:#4c6373}footer p{max-width:790px}
 .range{display:inline-block;white-space:nowrap}
+#compass .recipe h3{margin-top:0}.recipe h3 .icon{vertical-align:middle;width:31px;height:31px;margin-right:8px}
+#compass .grid span:nth-child(5){border:1px solid #c3985f;background:#f7ebd1;font-weight:600}
+#compass .minor{margin-top:9px}#compass .home{border-left-color:#526f7f;background:#e8eff1}
+#compass .home h4{color:#234b60}
 .kit{display:block;max-width:100%;min-inline-size:0}
 .kit .minor{margin-top:12px}.kit [hidden]{display:none}
 #packet{border-top:1px dashed #b3b9b5;padding-top:13px;margin-top:10px;font-size:15px}
@@ -429,13 +436,42 @@ JS = """
 """
 
 
+def compass():
+    source = ROOT / "src/main/resources/data/deepwell/recipes/star_compass.json"
+    recipe = json.loads(source.read_text(encoding="utf8"))
+    ingredients = {"minecraft:compass": "指南针", "minecraft:copper_ingot": "铜锭",
+                   "minecraft:diamond": "钻石", "minecraft:redstone": "红石粉"}
+    keys = {key: ingredients[entry["item"]] for key, entry in recipe["key"].items()}
+    keys[" "] = ""
+    table = "".join(f"<span>{keys[ch]}</span>" for row in recipe["pattern"] for ch in row)
+    return f"""
+    <section id="compass">
+    <div class="kicker">第一次下潜　/　主世界 → 深界一层</div>
+    <div class="headline"><h2>第一颗钻石，<span class="range">留给星之罗盘</span></h2>{sprite('star_compass')}</div>
+    <p>选好回家时想落脚的地方。站在家门口也行，挑块平整的地面，头顶留空。下潜后主世界不会多出一道门，队友也要自己用罗盘。</p>
+    <div class="recipe"><div class="grid" role="img" aria-label="工作台合成星之罗盘。钻石在上，红石粉在下，指南针居中，两侧放铜锭。">{table}</div>
+    <div><h3>工作台上摆个十字</h3>
+    <p>正中放一个原版指南针，左右各放一块铜锭。上面放一颗钻石，下面放一份红石粉，四角留空。拿走一枚星之罗盘。</p>
+    <p class="minor">手头还有一个指南针的话，把同样的配方再摆一次，顶上的钻石换成玻璃，就能做一台力场测绘仪。</p></div></div>
+    <h3>先试一次往返，再往深处走</h3>
+    {move('主世界 · 星之罗盘', '主手拿罗盘，对着空气右键，直达第一层。如果提示没有安全的出发点，换到一块开阔的平地再试。')}
+    {move('深渊 · 记下锚门', '先别走开。记下聊天栏里的返程锚门坐标，尤其是高度 Y。空手右键来时的锚门，看看能不能回到刚才站的地方。同行的人各自回到自己的出发点。')}
+    <aside class="home"><h4>找不到门，先看看手里拿的是什么</h4>
+    <p>在深渊右键星之罗盘，读到的是井心和水平距离。想找回家的门，拿出力场测绘仪，看屏幕上的“门”坐标。按住潜行再右键测绘仪，能翻开游戏内的探窟手册。</p>
+    <p>碰到别人的返程点，就照坐标找自己来时的门。要是主世界的落脚处被堵，<strong>主手和副手都要空着</strong>，记得收起副手的盾牌或火把。按住潜行键，右键来时的锚门，试着回到主世界出生点附近。</p></aside>
+    <p>第二趟带上镐、梯子和水桶。沿途把落脚台修好，回程爬一段就停下来，等负荷降到零再爬。床和重生锚留在家里，放到深渊里使用会爆炸。</p>
+    <p class="minor">从旧版接着玩？先备份再用副本。以前开好的基岩入口还能走。</p>
+    <a href="#start">下一步，找第一层的祈祷骸骨墓坡 ↓</a>
+    </section>"""
+
+
 def intro():
     chart = ["", "纸", "", "祈祷陶片", "指南针", "祈祷陶片", "", "鸣纹碎片", ""]
     table = "".join(f"<span>{x}</span>" for x in chart)
     choices = "".join(f'<option value="{name(k)}">{rubbing(k)}</option>' for k in IDS)
     return f"""
     <section id="start">
-    <div class="kicker">准备下井　/　从测线盘开始</div>
+    <div class="kicker">到了深渊　/　从测线盘开始</div>
     <div class="headline"><h2>拿张纸，先找一座地标</h2>{sprite('ruin_chart')}</div>
     <p>想尽快去四层找小屋？把测线盘和纸带到巨人之杯，副手拿纸、主手拿盘，松开潜行，对着空气右键。记下聊天栏里那组三维坐标，尤其是 Y。跟着火花走到桥头，再顺着灯往里找。</p>
     <div class="recipe"><div class="grid" aria-label="工作台合成测线盘">{table}</div>
@@ -538,11 +574,11 @@ def selector(matrix):
     <p class="minor">下载链接指向旁边的本地文件。浏览器拦下了？打开“安装包”文件夹，按上面显示的完整文件名找。只复制选中的 JAR，别把 32 个包一起丢进 mods。</p>
     <h3>第一次玩，先开个小世界</h3>
     <p>退出游戏。把 JAR 放进刚选的实例的 mods 文件夹，移走同模组的旧包。Fabric 还要另装与游戏版本匹配的 Fabric API。联机时，客户端和独立服务端都要装同一组合。</p>
-    <p>新建创造世界，等数据包加载完再点创建。打开创造物品栏，搜“探窟测线盘”和“巨杯拓片”。两样都能找到，再去开生存档。</p>
+    <p>先新建一个创造世界，在物品栏搜“星之罗盘”和“力场测绘仪”。试着到第一层走一趟，再从原来的锚门回家。两头都走通了，再开生存档。</p>
     <h3>回来接着玩旧档</h3>
     <p>先退出游戏或停服，完整备份存档和配置。保持 Minecraft 小版本、加载器不变，先拿副本试。看到缺数据包或注册项的提示，先退出核对，别覆盖原档。</p>
     <p>新建筑只会在新生成的深渊区块出现。沿原来的路到想去的层，走远些再拿纸和测线盘找入口。想退回旧版，就用升级前的备份。别让旧包直接打开玩过新版的存档。</p>
-    <a href="#start">装好了，去找第一处地标 ↑</a>
+    <a href="#compass">装好了，先做星之罗盘 ↑</a>
     </section>
     <script>
     (() => {
@@ -590,7 +626,8 @@ def selector(matrix):
 
 def build(matrix=None):
     content = pages()
-    cards, links = [], ['<a href="#start"><i>◇</i><span>测线盘与拓印</span></a>']
+    cards, links = [], ['<a href="#compass"><i>✦</i><span>星之罗盘与返程</span></a>',
+                        '<a href="#start"><i>◇</i><span>测线盘与拓印</span></a>']
     for i, k in enumerate(IDS):
         title, gear, text = content[k]
         icon = sprite(k + "_imprint")
@@ -623,23 +660,23 @@ def build(matrix=None):
 <style>{STYLE.replace('@@RIM@@', art)}</style></head>
 <body id="top">
 <header><a class="logo" href="#top">{sprite('red_whistle')}来自深渊 <span>MADE IN ABYSS</span></a>
-<div class="mastnav">{package_link}<a href="#start">怎么找</a><a href="#index">目录</a><a href="#atlas">合成立体地图</a></div></header>
+<div class="mastnav">{package_link}<a href="#compass">第一次下潜</a><a href="#index">目录</a><a href="#atlas">合成立体地图</a></div></header>
 <div class="hero"><div><div class="kicker">MINECRAFT JAVA　 /　{VERSION}　 /　Fabric · Forge 测试版</div>
 <h1>七层地标手记</h1>
-<p>去四层，记得带只空碗。到了五层，留几份盐给下一程。等你在村口闻到汤味，就知道盐该交给谁了。</p>
-<div class="links"><a href="#goblets">去树屋找药</a><a href="#city">去生骸村换珠子</a></div></div></div>
+<p>在主世界站稳，右键星之罗盘就能到第一层。先记下来时的锚门，再去四层找树屋，去六层逛生骸村。</p>
+<div class="links"><a href="#compass">罗盘配方与返程</a><a href="#goblets">去树屋找药</a><a href="#city">去生骸村换珠子</a></div></div></div>
 <div class="shell"><nav id="index" aria-label="地标目录"><div class="progress">拓片册 <b id="count">0 / 7</b></div>
 <progress id="bar" value="0" max="7" aria-label="已收集的拓片"></progress>
 <div class="toc">{''.join(links)}</div>
 <p id="saveMode">勾选只记在这台设备的浏览器里，不读取游戏存档。移动文件后可能要重新勾。</p></nav>
-<main>{intro()}{''.join(cards)}
+<main>{compass()}{intro()}{''.join(cards)}
 <section id="atlas"><div class="headline"><div><div class="kicker">翻到末页　/　井边的收藏</div><h2>七张拓片，合一座立体地图</h2></div>
 {sprite('vortex_atlas',True)}</div>
 <div class="artrow">{''.join(sprite(k+'_imprint') for k in IDS)}</div>
 <p id="done">核对手里的七种拓片。</p>
 <p>工作台里放七种拓片各一张，再加一个指南针，八样东西随便摆。合成会用掉这七张，想留一套作纪念，就在每个台子多拓一次。</p>
 <p>进深渊，把地图放在井边，两手空着点它。聊天栏会列出七处地标入口。副手拿纸只查当前层，换成拓片就只查那一层。地图不会把人传过去。往回走时，认自家那扇门还得看力场测绘仪。</p>
-{note('一个人也可以只走半程', '七层彼此相通，没有必须盖完的章。收齐拓片，或者只去四层采一把药草，都可以沿原路回家。深渊里别睡床，走远前先记下返程门的高度。')}
+{note('一个人也可以只走半程', '七层彼此相通，没有必须盖完的章。收齐拓片，或者只去四层采一把药草，都可以沿原路回家。回到第一层，照力场测绘仪的门坐标，右键来时的锚门。')}
 <a href="#index">回目录 ↑</a></section>{selector(matrix)}</main></div>
 <footer><div><p>《来自深渊》非官方同人模组。建筑布局、站台功能、交易价格和计时按模组设计。小屋以原作的藏身处为灵感，村里的织匠与汤贩是模组居民。第七层的星瞳遗址和共鸣效果是同人创作。</p>
 <p>封面为井口示意插画。手记、图示和拓片册都能离线使用。下列动画官网页面需联网打开。</p><p>{refs}</p></div><a href="#top">回到页首 ↑</a></footer>

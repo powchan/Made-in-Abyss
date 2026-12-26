@@ -66,7 +66,7 @@
                 next(20);
             }
             case 8 -> {
-                Files.writeString(results.resolve("PASS.txt"),"Natural bedrock drill, seven generated sites, entrances, navigation, natural field pockets, seven paper rubbings, post-tick check.");
+                Files.writeString(results.resolve("PASS.txt"),"Star Compass entry, seven generated sites, entrances, navigation, natural field pockets, seven paper rubbings, post-tick check.");
                 stop=true;
                 mc.scheduleStop();
             }

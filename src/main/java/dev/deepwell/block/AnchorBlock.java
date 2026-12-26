@@ -31,13 +31,85 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
     @Override protected MapCodec<AnchorBlock> getCodec() { return CODEC; }
     @Override public BlockEntity createBlockEntity(BlockPos pos, BlockState state) { return new AnchorEntity(pos, state); }
 
+    /** No block is placed or changed in the Overworld. A well has one shared
+     * landing, while each traveller has a different journey back. */
+    public static boolean descend(ServerPlayerEntity player) {
+        ServerWorld source = player.getServerWorld();
+        if (!source.getRegistryKey().equals(World.OVERWORLD) || !player.isAlive() || player.isSpectator()) return false;
+        ServerWorld target = source.getServer().getWorld(Deepwell.ABYSS);
+        if (target == null) { warn(player, "unavailable"); return false; }
+        BlockPos origin = player.getBlockPos().toImmutable();
+        if (!source.getWorldBorder().contains(origin) || player.hasVehicle()
+                || (!safe(source, origin) && landing(source, origin.down()) == null)) {
+            warn(player, "compass_fail"); return false;
+        }
+        Landform land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
+        long cell = new BlockPos(land.cellX(origin.getX()),0,land.cellZ(origin.getZ())).asLong();
+        ReturnLedger ledger = ReturnLedger.get(target);
+        BlockPos dest = ledger.landing(cell);
+        if (dest != null && (!target.isInBuildLimit(dest) || !target.getWorldBorder().contains(dest)
+                || !(target.getBlockEntity(dest) instanceof AnchorEntity existing) || !existing.compass())) dest = null;
+        if (dest == null) {
+            dest = findRim(target, origin);
+            if (dest == null || !target.isAir(dest)
+                    || !target.setBlockState(dest, Content.GATE.getDefaultState(), Block.NOTIFY_ALL)) {
+                warn(player,"blocked"); return false;
+            }
+            if (!(target.getBlockEntity(dest) instanceof AnchorEntity placed)) {
+                target.removeBlock(dest,false);
+                warn(player,"unavailable"); return false;
+            }
+            placed.makeCompassLanding();
+        }
+        BlockPos feet = landing(target, dest);
+        if (feet == null) { warn(player,"blocked"); return false; }
+        ledger.rememberCompass(player.getUuid(), dest, origin, cell);
+        transfer(player, source, target, feet, dest, true);
+        return true;
+    }
+
+    // Sneaking with a held item bypasses Block.onUse on vanilla clients.
+    // Let old gate owners close a legacy pair, never create another one.
+    public static ActionResult compassOnBlock(net.minecraft.item.ItemUsageContext context) {
+        World world = context.getWorld();
+        var user = context.getPlayer();
+        var pos = context.getBlockPos();
+        if (user == null || !user.isSneaking() || !world.getRegistryKey().equals(World.OVERWORLD)
+                || !world.getBlockState(pos).isOf(Content.GATE)) return ActionResult.PASS;
+        if (world.isClient) return ActionResult.SUCCESS;
+        if (!(world instanceof ServerWorld source) || !(user instanceof ServerPlayerEntity player)
+                || !player.isAlive() || player.isSpectator() || !player.canModifyBlocks()
+                || !player.canModifyAt(source,pos) || !source.getWorldBorder().contains(pos)) return ActionResult.FAIL;
+        return seal(source,pos,player);
+    }
+
+    private static boolean isCompass(net.minecraft.item.ItemStack stack) {
+        return stack.isOf(Content.LEGACY_COMPASS) ||
+                stack.isOf(dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.STAR_COMPASS));
+    }
+
+    static boolean holdingCompass(ServerPlayerEntity player) {
+        return isCompass(player.getMainHandStack()) || isCompass(player.getOffHandStack());
+    }
+
+    static BlockPos destination(ServerPlayerEntity player, ServerWorld source, AnchorEntity gate) {
+        if (!gate.compass()) return gate.partner();
+        if (!Deepwell.inside(source)) return null;
+        ReturnLedger ledger = ReturnLedger.get(source);
+        return gate.getPos().equals(ledger.arrival(player.getUuid())) ? ledger.origin(player.getUuid()) : null;
+    }
+
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity user, Hand hand, BlockHitResult hit) {
-        if (user.isSneaking() && user.getStackInHand(hand).isOf(Content.DRILL)) return ActionResult.PASS;
         if (world.isClient) return ActionResult.SUCCESS;
         if (!(world instanceof ServerWorld source) || !(user instanceof ServerPlayerEntity player)
                 || player.isSpectator() || !player.isAlive()) return ActionResult.FAIL;
         if (!(source.getBlockEntity(pos) instanceof AnchorEntity gate)) return warn(player, "unavailable");
         boolean goingDown = source.getRegistryKey().equals(World.OVERWORLD);
+        if (goingDown && player.isSneaking() && isCompass(user.getStackInHand(hand))) {
+            if (!player.canModifyBlocks() || !player.canModifyAt(source, pos) || !source.getWorldBorder().contains(pos))
+                return ActionResult.FAIL;
+            return seal(source, pos, player);
+        }
         if (!goingDown && !Deepwell.inside(source)) return warn(player, "unavailable");
         ServerWorld target = source.getServer().getWorld(goingDown ? Deepwell.ABYSS : World.OVERWORLD);
         if (target == null) return warn(player, "unavailable");
@@ -51,8 +123,11 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
         boolean goingDown = source.getRegistryKey().equals(World.OVERWORLD);
         // Never send the player into a shaft whose top already has no usable exit.
         if (goingDown && landing(source, pos) == null) return warn(player, "blocked");
-        BlockPos dest = gate.partner();
-        boolean paired = matches(target, dest, pos);
+        BlockPos dest = destination(player, source, gate);
+        if (gate.compass() && dest == null && (!emergency || ReturnLedger.get(source).arrival(player.getUuid()) != null))
+            return warn(player, "no_origin");
+        boolean paired = !gate.compass() && matches(target, dest, pos);
+        if (gate.compass() && goingDown) return warn(player, "unavailable");
         if (!paired && goingDown) {
             dest = findRim(target, pos);
             if (dest == null || !target.setBlockState(dest, Content.GATE.getDefaultState(), Block.NOTIFY_ALL)) return warn(player, "blocked");
@@ -65,6 +140,8 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
             paired = true;
         }
         BlockPos feet = paired ? landing(target, dest) : null;
+        if (gate.compass() && dest != null && target.isInBuildLimit(dest) && target.getWorldBorder().contains(dest))
+            feet = landing(target, dest.down());
         if (feet == null) {
             // A missing or obstructed exit (e.g. after operator edits) must not
             // strand an explorer. Require a deliberate second, sneaking use.
@@ -74,6 +151,11 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
             if (feet == null) return warn(player, "blocked");
         }
         if (goingDown) ReturnLedger.get(target).remember(player.getUuid(), dest);
+        return transfer(player, source, target, feet, dest, goingDown);
+    }
+
+    private static ActionResult transfer(ServerPlayerEntity player, ServerWorld source, ServerWorld target,
+                                         BlockPos feet, BlockPos dest, boolean goingDown) {
         Expeditions.reset(player);
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;

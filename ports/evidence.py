@@ -18,7 +18,7 @@ DEPTHS='rim forest fault goblets sea city vortex'.split()
 SCENARIOS='migration upgrade pair expedition atlas sites loadout route'.split()
 PICTURES={
     'atlas':r'(?:hall|node|post)-[1-7]|fauna-[1-7]-[1-3]|journal-(?:0|62)|seven-sets',
-    'base':r'layer-[1-7]|00-bedrock|01-arrival|09-relay-placed|10-redirect|11-survey|06-clear|07-spill',
+    'base':r'layer-[1-7]|00-compass|01-arrival|09-relay-placed|10-redirect|11-survey|06-clear|07-spill',
     'expedition':r'01-echo|02-brush|03-appraisal|04-fauna|05-collection|06-bell|07-emperor|08-mail',
     'pair':r'02-together'
 }
@@ -60,17 +60,18 @@ def client_folder(row,record):
     seq=record['events']
     visited=[s.split('survival drop ')[1].split(' ')[0] for s in seq if 'survival drop ' in s]
     require(visited==DEPTHS,(row['filename'],visited))
-    for fragment in ['protected ascent','diverted ascent','descent and rest health','all six boundaries crossed without world change',
+    for fragment in ['compass departure at ','protected ascent','diverted ascent','descent and rest health','all six boundaries crossed without world change',
                      'gate and relay persisted across integrated server restart','PASS. Returned to']:
         require(any(fragment in s for s in seq),(row['filename'],fragment))
     photos=sorted(p.glob('*.png'))
     require(len(photos)==record['screenshots'] and len(photos)>=26,p.name)
+    require((p/'00-compass.png') in photos,'Missing Star Compass screenshot')
     for f in photos:screenshot(f)
     return p
 
 def xml_summary():
     groups={}
-    for kind,paths,total in [('junit',sorted((ROOT/'build/test-results/test').glob('TEST-*.xml')),30),
+    for kind,paths,total in [('junit',sorted((ROOT/'build/test-results/test').glob('TEST-*.xml')),33),
                              ('gametest',[ROOT/'build/gametest.xml'],38)]:
         groups[kind]=[]
         for src in paths:
@@ -90,6 +91,7 @@ def collect_matrix(rows,files):
         stem=row['game']+'-'+row['loader']
         for round in (1,2):
             require(any(f'MATRIX PASS round={round} high=270 low=-96 two-ledgers=ok' in event for event in s['events']),stem)
+            require(f'MATRIX compass round={round} shared-landing=ok independent-origins=ok' in s['events'],stem)
         for rec in (c,s):
             details=public_log(rec)
             details['closed_world']=inspect_save(rec)

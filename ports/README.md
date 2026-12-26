@@ -4,11 +4,11 @@
 
 ## 预览版地标复测
 
-2.2.0-beta.1 的模型、语言和数据已入源目录。重新绘制地标物品或重建生物数据时，依次运行 `python -X utf8 tools/site_fauna.py` 和 `python -X utf8 tools/landmark_resources.py`。不要单独用旧版生成器覆盖已合并的资源。
+2.2.0-beta.2 的模型、语言和数据已入源目录。重新绘制地标物品或重建生物数据时，依次运行 `python -X utf8 tools/site_fauna.py` 和 `python -X utf8 tools/landmark_resources.py`。不要单独用旧版生成器覆盖已合并的资源。
 
-先完整构建 1.20.4 Fabric，按下文准备客户端资源。运行 `python -X utf8 ports/landmark_check.py` 会新建一次性生存世界，从主世界钻井，再通过测试程序移到各层，逐处验证入口、指路、力场与拓片。在游戏中生成地标，拍摄时切创造模式和夜视。三种野生动物由测试程序放到各自栖息地，村民由游戏调度。测试程序和存档均不进模组包。独立服的 `1.20.4 fabric` 测试另含两名模拟玩家、交易、治疗、刻名和重启后赔付。其他加载器和版本走通用存读档检查。
+先完整构建 1.20.4 Fabric，按下文准备客户端资源。运行 `python -X utf8 ports/landmark_check.py` 会新建一次性生存世界，在主世界使用星之罗盘进入第一层，再通过测试程序移到各层，逐处验证入口、指路、力场与拓片。在游戏中生成地标，拍摄时切创造模式和夜视。三种野生动物由测试程序放到各自栖息地，村民由游戏调度。测试程序和存档均不进模组包。独立服的 `1.20.4 fabric` 测试另含两名模拟玩家、交易、治疗、刻名和重启后赔付。所有组合的独立服驱动另查同一锚门下两名玩家各自的出发位置，重启后逐人核对。
 
-用 `python -X utf8 tools/landmark_guide.py` 生成地标手记。可选照片放在 `review/遗迹新篇/实拍/`，名称依次为 rim、forest、fault、goblets、sea、city、vortex，使用 PNG。全部版本的安装包放在 `review/遗迹新篇/安装包/` 后用 `--packages` 构建含下载选择器的版本。正式版公开 Wiki 的数据仍对应 2.1.0。
+用 `python -X utf8 tools/landmark_guide.py` 生成地标手记。可选照片放在 `review/星之罗盘/实拍/`，名称依次为 rim、forest、fault、goblets、sea、city、vortex，使用 PNG。全部版本的安装包放在 `review/星之罗盘/安装包/` 后用 `--packages` 构建含下载选择器的版本。正式版公开 Wiki 的数据仍对应 2.1.0。
 
 完整预览目录可以用 `python -X utf8 ports/landmark_preview.py package` 生成。该命令核对全部模组包和数据的一致性，只向本地预览目录写入。用最新开发源码执行 `gradlew.bat --offline test runGameTest` 并按下文完成独立服和客户端复测后，选取地标客户端原图放入手记目录。用 `python -X utf8 ports/landmark_preview.py report` 核对实拍来源、生成记录与含选包工具的手记。
 
@@ -21,7 +21,7 @@ python -X utf8 ports/build.py forge 1.20.1
 python -X utf8 ports/build.py fabric 1.20.1
 ```
 
-成品在 `build/ports/`，例如 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.1.jar`。同一条命令可追加多个游戏版本。MC 1.20.5 和 1.21.2 只提供 Fabric。版本参数按 [versions.json](versions.json) 精确匹配。
+成品在 `build/ports/`，例如 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.2.jar`。同一条命令可追加多个游戏版本。MC 1.20.5 和 1.21.2 只提供 Fabric。版本参数按 [versions.json](versions.json) 精确匹配。
 
 - 首次运行读取 Mojang 版本元数据、游戏库、Forge 安装器或 Fabric 运行库、Yarn 和映射工具，校验下载内容后写入 `.cache/matrix`。旧版完整 Fabric API 从 Modrinth 获取。网络中断后可重试，已校验的文件会复用。用 `DEEPWELL_FETCH_THREADS` 控制并发下载数。
 - `python ports/fetch.py 1.20.4` 准备两种加载器的构建依赖。随后可用 `python ports/build.py forge 1.20.4 --offline` 或 `python ports/build.py fabric 1.20.4 --offline` 复用本地依赖。运行客户端前还需要下方的资源准备步骤。
@@ -58,7 +58,7 @@ python ports/verify.py clean 1.20.1 --loader forge --eula-agreed
 
 | 模式 | 验证内容 |
 | --- | --- |
-| `client` | 正式包、游戏客户端与内置服务器，检查基岩开井、手册、上升、导流、七层连续下落、保存后重新进入与返程 |
+| `client` | 正式包、游戏客户端与内置服务器，检查星之罗盘下潜、手册、上升、导流、七层连续下落、保存后重新进入与返程 |
 | `server` | 独立服连续启动两次，检查注册项、实体、配方、导流锚、两个独立玩家 ID 的入口与图鉴、试炼进度和传报船物品 |
 | `both` | 针对每个指定的加载器依次运行独立服和客户端测试 |
 | `clean` | 独立服只加载正式包和必要依赖，通过游戏命令放置两枚不同高度的锚，关服重启后复查 |

@@ -13,6 +13,13 @@ def pairs(prefix,rows):
         key,zh,en=line.split('|')
         put(prefix+key,zh,en)
 put('group.deepwell.tools','来自深渊','Made in Abyss')
+put('deepwell.gate.compass_fail','这里找不到安全的出发点。换到主世界一块平坦、空旷的地面再用星之罗盘。','No safe starting point here. Try the Star Compass on open, level ground in the Overworld.')
+put('deepwell.gate.no_origin','这是别人的罗盘返程点。请回到自己下潜时的锚门。','This return point belongs to another explorer. Use the gate where you arrived.')
+put('deepwell.gate.emergency','原出发点受阻或已失联。腾空主手和副手，潜行右键这道锚门，尝试返回主世界出生点附近。','Starting point blocked or lost. Empty both hands, then sneak-use this gate to try returning near world spawn.')
+# Existing inventories still store the old item ID.
+for compass in ('star_compass','bedrock_drill'):
+    put('item.deepwell.'+compass,'星之罗盘','Star Compass')
+    put('item.deepwell.'+compass+'.tip','在主世界站稳后右键下潜。在深渊右键查看井心和水平距离。','Use on safe ground in the Overworld to descend. In the Abyss, check the shaft center and distance.')
 pairs('item.deepwell.',"""
 pottery_shard|祈祷陶片|Prayer Shard
 soft_fluff|叶耳绒|Leafear Fluff
@@ -42,8 +49,6 @@ black_whistle|黑笛|Black Whistle
 black_whistle.tip|继承低阶笛的能力。打断可见的近处甲兽蓄力。|Also interrupts a nearby beast you can see.
 white_whistle|白笛|White Whistle
 white_whistle.tip|仅回应刻名者。副手持有时，主动遗物冷却缩短 35%。|Bound to its maker. Off hand cuts relic cooldowns by 35%.
-star_compass|星引罗盘|Star Compass
-star_compass.tip|指出最近的深渊竖井轴心与水平距离。|Points to the local shaft axis and shows its distance.
 ember_lens|余烬透镜|Ember Lens
 ember_lens.tip|瞄准 22 格内的岩壁，点亮一枚持续 90 秒的光孢。|Aim at a wall within 22 blocks to light a spore for 90s.
 wind_mantle|风乘披肩|Wind Mantle

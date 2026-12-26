@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " CI",
-    " RC",
-    "D  "
+    " D ",
+    "CPC",
+    " R "
   ],
   "key": {
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "P": {
+      "item": "minecraft:compass"
     },
     "R": {
       "item": "minecraft:redstone"
@@ -21,7 +21,7 @@
     }
   },
   "result": {
-    "item": "deepwell:bedrock_drill",
+    "item": "deepwell:star_compass",
     "count": 1
   }
 }

@@ -43,6 +43,7 @@ public final class ServerProbe {
             verifyDefinitions(w);
             verifyRelays(w,run);
             verifyState(w,run);
+            verifyCompass(w,run);
             Deepwell.LOG.info("MATRIX PASS round={} high={} low={} two-ledgers=ok",run,P.getY(),LOW.getY());
         } catch(Throwable t) {
             Deepwell.LOG.error("MATRIX FAIL",t);
@@ -109,6 +110,36 @@ public final class ServerProbe {
         check(new Survey(w,P,0).read(P).exported()==0,"Ghost relay");
         w.setBlockState(P,Content.DEEP_RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
         check(new Survey(w,Q,0).read(Q).imported()>0,"Replacement");
+    }
+
+    private static void verifyCompass(ServerWorld w,int run) {
+        var ledger=ReturnLedger.get(w);
+        UUID first=new UUID(750714,3), second=new UUID(750714,4);
+        BlockPos gate=new BlockPos(-89,271,43);
+        BlockPos startA=new BlockPos(-81,67,38), startB=new BlockPos(-95,81,52);
+        // Include the high word of a signed cell key in the persistence check.
+        long cell=0xffffffff0000002dL;
+        if (run==1) {
+            check(ledger.landing(cell)==null && !ledger.inUse(gate)
+                    && ledger.origin(first)==null && ledger.origin(second)==null,"Nonempty compass profile");
+            ledger.rememberCompass(first,gate,startA,cell);
+            ledger.rememberCompass(second,gate,startB,cell);
+        }
+        check(gate.equals(ledger.landing(cell)) && ledger.landing(45L)==null,"Compass cell key changed");
+        check(gate.equals(ledger.arrival(first)) && gate.equals(ledger.arrival(second))
+                && ledger.inUse(gate),"Shared compass landing lost");
+        check(startA.equals(ledger.origin(first)) && startB.equals(ledger.origin(second)),
+                "Compass departure positions mixed or lost");
+        if (run==2) {
+            ledger.forget(first);
+            check(ledger.origin(first)==null && ledger.arrival(first)==null && ledger.inUse(gate)
+                    && startB.equals(ledger.origin(second)) && gate.equals(ledger.arrival(second)),
+                    "First compass return affected the other explorer");
+            ledger.forget(second);
+            check(ledger.origin(second)==null && ledger.arrival(second)==null && !ledger.inUse(gate)
+                    && gate.equals(ledger.landing(cell)),"Final return lost the reusable landing or kept a reservation");
+        }
+        Deepwell.LOG.info("MATRIX compass round={} shared-landing=ok independent-origins=ok",run);
     }
 
     private static void verifyState(ServerWorld w,int run) {

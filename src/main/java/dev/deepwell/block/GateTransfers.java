@@ -1,6 +1,5 @@
 package dev.deepwell.block;
 
-import dev.deepwell.Content;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -23,7 +22,7 @@ public final class GateTransfers {
     private static final ChunkTicketType<Integer> TICKET =
             ChunkTicketType.create("deepwell:gate", Integer::compare, 5);
     // Resolve simultaneous uses of a cold gate in click order, including a
-    // driller trying to close it just after a companion starts their descent.
+    // legacy owner trying to close it just after a companion starts their descent.
     private static final Map<ServerPlayerEntity, Request> REQUESTS = new LinkedHashMap<>();
     enum Action { TRAVEL, SEAL }
 
@@ -39,7 +38,7 @@ public final class GateTransfers {
     static boolean defer(ServerPlayerEntity player, ServerWorld source, AnchorEntity gate,
                          ServerWorld target, Action action) {
         Request previous = REQUESTS.get(player);
-        BlockPos dest = gate.partner();
+        BlockPos dest = AnchorBlock.destination(player, source, gate);
         if (previous != null && previous.action == action && previous.gate == gate
                 && previous.dest.equals(dest)) return true;
         REQUESTS.remove(player);
@@ -96,8 +95,8 @@ public final class GateTransfers {
                     && player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos))
                             <= ServerPlayNetworkHandler.MAX_BREAK_SQUARED_DISTANCE
                     && !gate.isRemoved() && loaded(source, pos) && source.getBlockEntity(pos) == gate
-                    && dest.equals(gate.partner()) && target.getWorldBorder().contains(dest)
-                    && (action != Action.SEAL || (player.isHolding(Content.DRILL)
+                    && dest.equals(AnchorBlock.destination(player, source, gate)) && target.getWorldBorder().contains(dest)
+                    && (action != Action.SEAL || (AnchorBlock.holdingCompass(player)
                         && player.canModifyBlocks() && player.canModifyAt(source, pos)
                         && source.getWorldBorder().contains(pos)));
         }

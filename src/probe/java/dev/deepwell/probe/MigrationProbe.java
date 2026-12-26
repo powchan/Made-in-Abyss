@@ -25,9 +25,9 @@ import net.minecraft.world.World;
 /** The first process runs against a previous release. Only a new, uniquely named probe instance is allowed. */
 public final class MigrationProbe extends ClientProbe {
     private static final Path META=Path.of("legacy-meta.txt");
-    private static final boolean LEGACY=Boolean.getBoolean("deepwell.seedLegacy");
     private static final String PREVIOUS=System.getProperty("deepwell.previous","1.1.0");
-    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.1");
+    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.2");
+    private BlockPos compassGate;
     private static final BlockPos RELAY=new BlockPos(24,240,6);
     private static final BlockPos MARKER=new BlockPos(27,191,5);
 
@@ -35,10 +35,10 @@ public final class MigrationProbe extends ClientProbe {
         if (phase==0 && !(mc.currentScreen instanceof TitleScreen && mc.getOverlay()==null))return;
         if (phase==0) {
             var version=FabricLoader.getInstance().getModContainer("deepwell").orElseThrow().getMetadata().getVersion().getFriendlyString();
-            require(version.equals(LEGACY ? PREVIOUS:CURRENT),"Unexpected version "+version);
+            require(version.equals(SEED_LEGACY ? PREVIOUS:CURRENT),"Unexpected version "+version);
             Deepwell.LOG.info("[PLAYTEST] Migration version {}",version);
         }
-        if (LEGACY) {
+        if (SEED_LEGACY) {
             if (phase==0)require(!Files.exists(Path.of("saves",ID))&&!Files.exists(META),"Must start in a new instance");
             if (phase<5) {super.step(mc);return;}
             if (phase==5) {
@@ -51,6 +51,8 @@ public final class MigrationProbe extends ClientProbe {
                     p.getInventory().setStack(7,new ItemStack(Content.PRISM,2));
                     p.getInventory().markDirty();
                     require(gate.equals(ReturnLedger.get(w).arrival(p.getUuid())),"Missing legacy link");
+                    var worn=p.getInventory().getStack(5);
+                    require(worn.isOf(entryItem()) && worn.getDamage()==1,"Missing worn legacy tool");
                 });
                 next(30);return;
             }
@@ -77,14 +79,15 @@ public final class MigrationProbe extends ClientProbe {
         if (phase==1 && Deepwell.inside(mc.world)) {
             server(mc,p->{
                 var w=p.getServerWorld();
-                require(w.getBlockEntity(gate) instanceof AnchorEntity a && bed.equals(a.partner()),"Legacy pair");
-                require(gate.equals(ReturnLedger.get(w).arrival(p.getUuid())),"Legacy waypoint");
+                require(w.getBlockEntity(gate) instanceof AnchorEntity a && !a.compass() && bed.equals(a.partner()),"Legacy pair");
+                require(gate.equals(ReturnLedger.get(w).arrival(p.getUuid())) && ReturnLedger.get(w).origin(p.getUuid())==null,"Legacy waypoint");
                 var relay=w.getBlockState(RELAY);
                 require(relay.isOf(Content.DEEP_RELAY) && relay.get(RelayBlock.FACING)==Direction.EAST,"Legacy block state");
                 require(new Survey(w,RELAY,0).read(RELAY).clear(),"Legacy diversion stopped");
                 for(int i=-3;i<=3;i++)require(w.getBlockState(MARKER.up(i)).isOf(Blocks.CYAN_STAINED_GLASS),"Layer boundary changed");
                 require(Stratum.at(MARKER.getY())!=Stratum.at(MARKER.getY()+1),"Boundary fixture");
                 require(p.getInventory().count(Content.ECHO)==13 && p.getInventory().count(Content.PRISM)==2,"Legacy inventory");
+                require(p.getInventory().getStack(5).isOf(Content.LEGACY_COMPASS),"Lost retired item ID");
                 ExpeditionProbe.verifyFreshChunk(w);
                 p.teleport(w,gate.getX()+.5,gate.getY()+1,gate.getZ()+.5,0,86);
                 p.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
@@ -98,8 +101,49 @@ public final class MigrationProbe extends ClientProbe {
         } else if (phase==3 && mc.world.getRegistryKey()==World.OVERWORLD) {
             require(bed.up().equals(mc.player.getBlockPos()),"Return from migrated Abyss");
             photo(mc,"return");
-            Files.writeString(results.resolve("PASS.txt"),PREVIOUS+" to "+CURRENT+", gate links and return, waypoint, deep relay direction and field,"+
-                    " cross-boundary glass, old inventory, new relics in fresh chunks.\n");
+            server(mc,p->{
+                p.setStackInHand(Hand.MAIN_HAND,p.getInventory().removeStack(5));
+                p.playerScreenHandler.sendContentUpdates();
+            });
+            next(15);
+        } else if (phase==4 && mc.player.getMainHandStack().isOf(Content.LEGACY_COMPASS)) {
+            // An old, worn tool should now perform the compass action even above an existing pair.
+            mc.interactionManager.interactItem(mc.player,Hand.MAIN_HAND);
+            next(55);
+        } else if (phase==5 && Deepwell.inside(mc.world)) {
+            server(mc,p->{
+                var w=p.getServerWorld();
+                var records=ReturnLedger.get(w);
+                compassGate=records.arrival(p.getUuid());
+                require(p.getMainHandStack().isOf(entryItem()) && p.getMainHandStack().getCount()==1
+                        && p.getMainHandStack().getDamage()==0,"Legacy tool did not convert to an intact Star Compass");
+                require(compassGate!=null && !compassGate.equals(gate) && bed.up().equals(records.origin(p.getUuid()))
+                        && w.getBlockEntity(compassGate) instanceof AnchorEntity a && a.compass(),"Missing separate compass landing");
+                require(w.getBlockEntity(gate) instanceof AnchorEntity a && bed.equals(a.partner()),"Replaced old pair");
+            });
+            next(25);
+        } else if (phase==6 && mc.world.getBlockState(compassGate).isOf(Content.GATE)) {
+            use(mc,compassGate);
+            next(55);
+        } else if (phase==7 && mc.world.getRegistryKey()==World.OVERWORLD && mc.world.getBlockState(bed).isOf(Content.GATE)) {
+            require(bed.up().equals(mc.player.getBlockPos()) && mc.player.getMainHandStack().isOf(entryItem()),"Converted compass return");
+            mc.options.sneakKey.setPressed(true);
+            next(12);
+        } else if (phase==8 && mc.player.isSneaking()) {
+            use(mc,bed);
+            next(25);
+        } else if (phase==9 && mc.world.getBlockState(bed).isOf(Blocks.BEDROCK)) {
+            mc.options.sneakKey.setPressed(false);
+            server(mc,p->{
+                var w=p.getServerWorld().getServer().getWorld(Deepwell.ABYSS);
+                require(w.isAir(gate) && w.getBlockEntity(compassGate) instanceof AnchorEntity a && a.compass(),"Wrong gate sealed");
+                require(ReturnLedger.get(w).arrival(p.getUuid())==null && ReturnLedger.get(w).origin(p.getUuid())==null,"Stale route after migration");
+            });
+            next(8);
+        } else if (phase==10) {
+            photo(mc,"sealed");
+            Files.writeString(results.resolve("PASS.txt"),PREVIOUS+" to "+CURRENT+", legacy link and return, retired tool converted, separate compass landing,"+
+                    " owner sealed old pair, deep relay, cross-boundary glass, inventory, fresh chunk discoveries.\n");
             Deepwell.LOG.info("[PLAYTEST] MIGRATION PASS");
             stop=true;mc.scheduleStop();
         }

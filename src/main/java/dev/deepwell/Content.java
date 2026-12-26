@@ -5,7 +5,7 @@ import dev.deepwell.block.AnchorEntity;
 import dev.deepwell.block.RelayBlock;
 import dev.deepwell.block.RelayEntity;
 import dev.deepwell.explore.Catalog;
-import dev.deepwell.item.DrillItem;
+import dev.deepwell.item.LegacyCompassItem;
 import dev.deepwell.item.MeterItem;
 import dev.deepwell.item.ChimeItem;
 import dev.deepwell.item.ExplorerItem;
@@ -42,7 +42,8 @@ public final class Content {
     public static final BlockEntityType<RelayEntity> RELAY_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
             id("relay"), FabricBlockEntityTypeBuilder.create(RelayEntity::new, RELAY, DEEP_RELAY).build());
 
-    public static final Item DRILL = item("bedrock_drill", new DrillItem(new Item.Settings().maxDamage(8).rarity(Rarity.RARE)));
+    // Keep old stacks loadable. This alias has no crafting recipe or creative entry.
+    public static final Item LEGACY_COMPASS = item("bedrock_drill", new LegacyCompassItem(new Item.Settings().maxCount(1)));
     public static final Item METER = item("field_meter", new MeterItem(new Item.Settings().maxCount(1).rarity(Rarity.UNCOMMON)));
     public static final Item ECHO = item("echo_flake", new ExplorerItem(new Item.Settings()));
     public static final Item PRISM = item("prism", new ExplorerItem(new Item.Settings().rarity(Rarity.UNCOMMON)));
@@ -56,7 +57,7 @@ public final class Content {
                 .icon(() -> new ItemStack(METER))
                 .displayName(Text.translatable("group.deepwell.tools"))
                 .entries((context, out) -> {
-                    out.add(DRILL); out.add(METER); out.add(RELAY); out.add(DEEP_RELAY); out.add(CHIME);
+                    out.add(METER); out.add(RELAY); out.add(DEEP_RELAY); out.add(CHIME);
                     out.add(ECHO); out.add(PRISM); out.add(STAR);
                     out.add(ECHO_ORE); out.add(PRISM_ORE); out.add(STAR_ORE);
                     Catalog.entries().forEach(out::add);

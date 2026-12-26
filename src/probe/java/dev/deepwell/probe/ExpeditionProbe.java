@@ -257,7 +257,8 @@ public final class ExpeditionProbe extends ClientProbe {
                     require(book.pending(p.getUuid())==1 && book.waitTime(p.getUuid(),w.getServer().getOverworld().getTime())==0,"Mail lost on disk");
                     require((book.known(p.getUuid())&Relic.STAR_COMPASS.bit)!=0 && (book.visited(p.getUuid())&65)==65,"Collection lost on disk");
                     require(w.getBlockEntity(stand) instanceof StandEntity display && display.display().isOf(FIND),"Stand changed after restart");
-                    require(w.getBlockEntity(gate) instanceof AnchorEntity link && link.partner().equals(bed)
+                    require(w.getBlockEntity(gate) instanceof AnchorEntity link && link.compass() && link.partner()==null
+                            && bed.up().equals(ReturnLedger.get(w).origin(p.getUuid()))
                             && gate.equals(ReturnLedger.get(w).arrival(p.getUuid())),"Gate lost after restart");
                     w.getChunk(bell);
                 });
@@ -269,7 +270,7 @@ public final class ExpeditionProbe extends ClientProbe {
             }
             case 21 -> {
                 if(level.getRegistryKey()!=World.OVERWORLD)return;
-                require(user.getBlockPos().equals(bed.up()),"Wrong return gate");
+                require(user.getBlockPos().equals(bed.up()),"Wrong return position");
                 post=bed.east(2).up();
                 server(mc,p->{
                     p.getServerWorld().setBlockState(post,Catalog.BOX.getDefaultState());
@@ -290,7 +291,7 @@ public final class ExpeditionProbe extends ClientProbe {
                 next(7);
             }
             case 24 -> {
-                Files.writeString(results.resolve("PASS.txt"),"Packaged survival drill, first-layer natural site, whistle, three brush clicks, " +
+                Files.writeString(results.resolve("PASS.txt"),"Packaged survival Star Compass, first-layer natural site, whistle, three brush clicks, " +
                     "appraisal, synced stand, mailed two shards, all nineteen handbook pages, fauna and relic displays, " +
                     "natural VII bell and emperor, disk reload, collection, stand, gate, Overworld delivery.\n");
                 Deepwell.LOG.info("[PLAYTEST] EXPEDITION PASS");

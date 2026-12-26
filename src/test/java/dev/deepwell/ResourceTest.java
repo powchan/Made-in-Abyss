@@ -77,8 +77,29 @@ class ResourceTest {
             }
             if (!id.equals("gate")) checkModel("item/"+id);
         }
-        for(String item : List.of("bedrock_drill","field_meter","echo_flake","prism","wellstar","star_chime"))
+        for(String item : List.of("star_compass","bedrock_drill","field_meter","echo_flake","prism","wellstar","star_chime"))
             checkModel("item/"+item);
+    }
+
+    private void checkCompassRecipe() throws IOException {
+        String id="deepwell:star_compass";
+        var recipe=json(DATA+"recipes/star_compass");
+        assertEquals("minecraft:crafting_shaped",recipe.get("type").getAsString());
+        assertEquals(JsonParser.parseString("[\" D \",\"CPC\",\" R \"]"),recipe.get("pattern"));
+        var key=recipe.getAsJsonObject("key");
+        assertEquals("minecraft:diamond",key.getAsJsonObject("D").get("item").getAsString());
+        assertEquals("minecraft:copper_ingot",key.getAsJsonObject("C").get("item").getAsString());
+        assertEquals("minecraft:compass",key.getAsJsonObject("P").get("item").getAsString());
+        assertEquals("minecraft:redstone",key.getAsJsonObject("R").get("item").getAsString());
+        assertEquals(id,recipe.getAsJsonObject("result").get("item").getAsString());
+        assertEquals(1,recipe.getAsJsonObject("result").get("count").getAsInt());
+        var unlock=json(DATA+"advancements/recipes/star_compass");
+        assertEquals(id,unlock.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+        var conditions=unlock.getAsJsonObject("criteria").getAsJsonObject("have").getAsJsonObject("conditions");
+        assertEquals("minecraft:diamond",conditions.getAsJsonArray("items").get(0).getAsJsonObject()
+                .getAsJsonArray("items").get(0).getAsString());
+        assertNull(getClass().getResource(DATA+"recipes/bedrock_drill.json"));
+        assertNull(getClass().getResource(DATA+"advancements/recipes/bedrock_drill.json"));
     }
 
     private void checkModel(String path) throws IOException {
@@ -101,6 +122,7 @@ class ResourceTest {
     }
 
     @Test void releaseCodeUsesIsolatedDataPaths() throws Exception {
+        checkCompassRecipe();
         var meta=json("/fabric.mod");
         assertEquals("deepwell",meta.get("id").getAsString());
         assertEquals(Set.of("main","client"),meta.getAsJsonObject("entrypoints").keySet());

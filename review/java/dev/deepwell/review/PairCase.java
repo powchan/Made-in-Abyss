@@ -5,12 +5,13 @@ import dev.deepwell.Deepwell;
 import dev.deepwell.block.AnchorBlock;
 import dev.deepwell.block.AnchorEntity;
 import dev.deepwell.block.ReturnLedger;
+import dev.deepwell.explore.Catalog;
+import dev.deepwell.explore.Relic;
 import dev.deepwell.world.Stratum;
 import java.nio.file.Files;
 import java.util.UUID;
 import net.minecraft.block.Blocks;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
 import net.minecraft.item.Items;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -69,13 +70,15 @@ final class PairCase {
     void chunkEvent(WorldChunk c,boolean load){if(bench!=null)bench.onChunk(c,load);}
 
     private boolean seal(ServerPlayerEntity player){
-        verify(player.getMainHandStack().isOf(Content.DRILL),"Seal test needs a drill");
+        verify(player.getMainHandStack().isOf(Catalog.relic(Relic.STAR_COMPASS)),"Seal test needs a star compass");
         var hit=new BlockHitResult(Vec3d.ofCenter(bed).add(0,.5,0),Direction.UP,bed,false);
+        boolean sneaking=player.isSneaking();
         player.setSneaking(true);
         try {
-            return Content.DRILL.useOnBlock(new ItemUsageContext(player,Hand.MAIN_HAND,hit)).isAccepted();
+            return player.interactionManager.interactBlock(player,player.getServerWorld(),
+                    player.getMainHandStack(),Hand.MAIN_HAND,hit).isAccepted();
         } finally {
-            player.setSneaking(false);
+            player.setSneaking(sneaking);
         }
     }
     private void record(String stage,long start){
@@ -114,7 +117,7 @@ final class PairCase {
                 ow.setBlockState(bed.south(2),Blocks.SEA_LANTERN.getDefaultState());
                 place(host,ow,bed.up().south(2),35);
                 place(guest.player,ow,bed.up().north(2),35);
-                host.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.DRILL));
+                host.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
                 for(var p:new ServerPlayerEntity[]{host,guest.player}){
                     p.setStackInHand(Hand.OFF_HAND,new ItemStack(Content.METER));
                     p.getInventory().setStack(8,p==host?new ItemStack(Items.COPPER_INGOT,7):new ItemStack(Items.AMETHYST_SHARD,11));
@@ -122,12 +125,19 @@ final class PairCase {
                 }
                 go(1,50);
             }
-            case 1 -> {driver.use(bed);go(2,14);}
+            case 1 -> {
+                // This profile exercises retained legacy gates. Only an old
+                // overworld entrance is staged; its partner must be generated.
+                verify(ow.setBlockState(bed,Content.GATE.getDefaultState()),"Could not stage legacy entrance");
+                verify(ow.getBlockEntity(bed) instanceof AnchorEntity,"Missing legacy gate entity");
+                ((AnchorEntity)ow.getBlockEntity(bed)).pair(null,owner);
+                go(2,14);
+            }
             case 2 -> {
                 if(!ow.getBlockState(bed).isOf(Content.GATE))return;
-                verify(host.getMainHandStack().getDamage()==1,"Drill durability");
-                verify(owner.equals(((AnchorEntity)ow.getBlockEntity(bed)).driller()),"Gate owner");
-                log("host drilled natural bedrock {}. Both players present.",bed);
+                var entrance=(AnchorEntity)ow.getBlockEntity(bed);
+                verify(!entrance.compass() && entrance.partner()==null && owner.equals(entrance.driller()),"Legacy gate owner");
+                log("staged legacy gate on bedrock {}. Both players present.",bed);
                 driver.photo("01-entrance");
                 host.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);host.playerScreenHandler.sendContentUpdates();
                 go(3,12);
@@ -279,7 +289,7 @@ final class PairCase {
                 verify(host.getBlockPos().equals(bed.up()),"Second return location");
                 verify(!ledger.inUse(gate),"Return registration leaked");
                 place(host,ow,bed.up().south(2),35);
-                host.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.DRILL));
+                host.setStackInHand(Hand.MAIN_HAND,new ItemStack(Catalog.relic(Relic.STAR_COMPASS)));
                 host.playerScreenHandler.sendContentUpdates();
                 go(SEAL?31:35,12);
             }
@@ -357,10 +367,10 @@ final class PairCase {
                 go(34,35);
             }
             case 34 -> {
-                verify(ow.getBlockState(bed).isOf(Content.GATE) && !ledger.inUse(gate),"Seal executed without a held drill");
+                verify(ow.getBlockState(bed).isOf(Content.GATE) && !ledger.inUse(gate),"Seal executed without a held compass");
                 if(w.getChunkManager().getWorldChunk(gate.getX()>>4,gate.getZ()>>4)!=null)return;
-                log("putting away the drill cancelled pending closure without a leaked ticket");
-                host.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.DRILL));
+                log("putting away the compass cancelled pending closure without a leaked ticket");
+                host.setStackInHand(Hand.MAIN_HAND,new ItemStack(Catalog.relic(Relic.STAR_COMPASS)));
                 host.playerScreenHandler.sendContentUpdates();
                 go(35,10);
             }
@@ -368,11 +378,11 @@ final class PairCase {
                 if(w.getChunkManager().getWorldChunk(gate.getX()>>4,gate.getZ()>>4)!=null)return;
                 clicked=System.nanoTime();lastStart=0;
                 verify(seal(host),"Owner cannot close free gate");
-                long drillTime=System.nanoTime()-clicked;
+                long closeTime=System.nanoTime()-clicked;
                 verify(ow.getBlockState(bed).isOf(Content.GATE) && !ledger.inUse(gate),"Closure unexpectedly synchronous");
                 if(SEAL)guest.use(bed);
                 record("owner_first",tickStart);
-                log("cold close handler ns={} guest acts later in same tick={}",drillTime,SEAL);
+                log("cold close handler ns={} guest acts later in same tick={}",closeTime,SEAL);
                 go(36,0);
             }
             case 36 -> {

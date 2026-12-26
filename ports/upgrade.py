@@ -54,7 +54,7 @@ def exercise(which,old=None):
         with zipfile.ZipFile(old) as z:
             m=json.loads(z.read('fabric.mod.json'))
         previous=m['version']
-        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0'):raise ValueError(str(old))
+        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1'):raise ValueError(str(old))
         flags+=['previous='+previous,'current='+MOD_VERSION]
         copy=mods/'legacy-test.jar'
         shutil.copyfile(old,copy)
@@ -71,9 +71,17 @@ def exercise(which,old=None):
     boot(flags,'output.txt')
     report=inspect_run(wd,'client')
     if paired:
-        for message in ('both players crossed all six','new server loaded both independent','offline guest protected',
+        for message in ('staged legacy gate on bedrock','both players crossed all six','new server loaded both independent',
+                        'offline guest protected','guest first, seal second in same tick','putting away the compass cancelled',
                         'owner first, guest second in same tick','bedrock restored','PASS ending isolated world'):
             if not any(message in event for event in report['events']):raise AssertionError(message)
+    elif which in ('upgrade','migration'):
+        proof,=(wd/'proof').glob('*/PASS.txt')
+        # The migration profile still starts on an actual historical release.
+        # A fresh vanilla world, in contrast, must enter with the compass.
+        required=('00-bedrock','before','after','return','sealed') if which=='migration' else ('00-compass',)
+        for shot in required:
+            if not proof.with_name(shot+'.png').is_file():raise AssertionError('Missing '+shot)
     sha=digest(jar,'sha256')
     assert sha==digest(mods/jar.name,'sha256')
     report.update(game=V,loader='fabric',loader_version=cfg['loader'],api=cfg['api'],java=cfg['java'],

@@ -111,26 +111,8 @@ function meter() {
   return c
 }
 saveItem(meter(),'field_meter')
-{
-  const c=new Canvas()
-  c.line(4,27,19,12,ink,7); c.line(4,27,19,12,brass[1],5)
-  c.line(3,26,18,11,brass[3],2)
-  for(let j=4;j<15;j+=3) c.line(j-2,29-j,j+2,33-j,steel[0],1)
-  c.line(2,25,6,29,ink,4); c.line(2,25,6,29,brass[3],2); c.line(2,24,5,27,brass[5])
-  c.poly([[7,13],[14,6],[24,16],[17,23],[12,22],[7,17]],ink)
-  c.poly([[8,13],[14,8],[23,16],[17,22],[11,20]],steel[2])
-  c.line(8,13,17,22,brass[2],3);c.line(8,12,16,20,brass[4])
-  c.line(12,9,20,17,steel[4],2)
-  c.disk(14,16,4,ink); c.disk(14,16,3,brass[3]);c.disk(14,16,2,aqua[2]);c.dot(13,15,aqua[5])
-  c.poly([[12,8],[16,4],[30,0],[31,1],[27,15],[23,19]],ink)
-  c.poly([[14,8],[17,5],[29,2],[26,14],[23,17]],aqua[2])
-  c.poly([[14,8],[17,5],[29,2],[19,12]],aqua[4])
-  c.line(16,6,28,3,aqua[5]);c.line(15,7,23,15,aqua[5])
-  c.line(20,4,27,11,aqua[0],2); c.line(20,5,26,11,aqua[3])
-  c.line(24,3,28,7,aqua[0]); c.line(23,4,27,8,aqua[5])
-  c.line(12,7,24,19,ink,3); c.line(12,7,24,19,brass[3],2);c.line(12,6,22,16,brass[5])
-  saveItem(c,'bedrock_drill',true)
-}
+// Older saves still refer to this ID. Use the same sprite as the Star Compass.
+json('models/item/bedrock_drill',{parent:'minecraft:item/generated',textures:{layer0:'deepwell:item/star_compass'}})
 {
   const c=new Canvas()
   c.poly([[3,18],[8,12],[12,20],[22,10],[29,8],[26,22],[15,29],[6,27]],aqua[0])

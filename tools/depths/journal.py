@@ -95,7 +95,7 @@ def intro():
     # The original meter is available at the entrance. Make new systems
     # discoverable even for people playing without the external wiki.
     for k,zh,en in [
-        ('start','手持基岩钻右键主世界基岩开门，再右键锚门下潜。\n记下另一端的门。手持测绘仪可见返程方向。\n带上镐、梯子、水桶、铜锭和红石。七层都能搭路。\n在主世界设重生点。深渊中床和重生锚会爆炸！\n按 1 至 5 跳转章节。按 5 查大遗迹与生物志。','Drill bedrock, then use the gate. Note the far gate.\nHold a meter for a bearing. Bring ladders, a bucket,\na pick, copper and redstone. Bridge across layers.\nSet spawn at home. Beds and anchors explode here!\nPress 1 to 5 for chapters. Press 5 for ruins and wildlife.'),
+        ('start','在主世界找块平地，手持星之罗盘右键直达第一层。\n脚下不会留门。记下深渊这一侧的锚门坐标。\n深渊里用罗盘查井心，用测绘仪找返程锚门。\n右键来时的门，各自回到自己的出发点。\n原处堵住了？主副手都空着，潜行右键原门，\n尝试回世界出生点。深渊里床和重生锚会爆炸！\n按 1 至 5 切换章节。','Use the Star Compass on safe Overworld ground.\nYou reach Layer I. No gate is left at home.\nHere the compass points to the shaft center.\nA meter shows your gate. Use it to return.\nEach explorer goes back to their own start.\nBlocked? Empty both hands and sneak-use the gate\nfor world spawn. Beds and anchors explode here!'),
         ('15','开拓新路线  /  测线盘与生物志','New trails  /  Chart and journal'),
         ('16','开拓新路线  /  采集与锻造','New trails  /  Harvest and smithing'),
         ('17','开拓新路线  /  宝匣与唤兽台','New trails  /  Vault and altar'),

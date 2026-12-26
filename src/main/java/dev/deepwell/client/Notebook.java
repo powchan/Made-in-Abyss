@@ -96,8 +96,8 @@ public final class Notebook extends Screen {
         hover = ItemStack.EMPTY;
         switch (page) {
             case 0 -> {
-                recipe(d,mx,my,13,38,Content.DRILL,1,
-                        null,Items.COPPER_INGOT,Items.IRON_INGOT, null,Items.REDSTONE,Items.COPPER_INGOT, Items.DIAMOND,null,null);
+                recipe(d,mx,my,13,38,Catalog.relic(Relic.STAR_COMPASS),1,
+                        null,Items.DIAMOND,null, Items.COPPER_INGOT,Items.COMPASS,Items.COPPER_INGOT, null,Items.REDSTONE,null);
                 recipe(d,mx,my,163,38,Content.METER,1,
                         null,Items.GLASS,null, Items.COPPER_INGOT,Items.COMPASS,Items.COPPER_INGOT, null,Items.REDSTONE,null);
                 paragraph(d,111,Text.translatable("deepwell.book.start"),INK);

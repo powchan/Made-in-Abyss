@@ -172,7 +172,7 @@ public final class AtlasProbe extends ClientProbe {
             if(journal==0||journal%9==8||journal>=66)photo(mc,"journal-"+journal);
             if(++journal<FieldJournal.COUNT){book.select(journal/9,journal%9);frame=0;wait=3;return;}
             book.close();
-            Files.writeString(results.resolve("PASS.txt"),"Natural drill and paired entrance, "+modelCount+" baked block states/items, "+scanned+" staged animals, seven natural halls, rune platforms and workshops, seven worn armor sets, "+FieldJournal.COUNT+" journal entries through the real item.");
+            Files.writeString(results.resolve("PASS.txt"),"Star Compass and first-layer landing, "+modelCount+" baked block states/items, "+scanned+" staged animals, seven natural halls, rune platforms and workshops, seven worn armor sets, "+FieldJournal.COUNT+" journal entries through the real item.");
             stop=true;mc.scheduleStop();return;
         }
         if(mc.player==null||mc.world==null||mc.currentScreen!=null||mc.getOverlay()!=null||!Deepwell.inside(mc.world))return;

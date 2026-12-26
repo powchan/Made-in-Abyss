@@ -104,8 +104,9 @@ def block(world,path,pos):
         bits=max(4,(len(palette)-1).bit_length())
         entry,slot=divmod((x&15)+16*(z&15)+256*(y&15),64//bits)
         idx=(blocks['data'][entry]>>(slot*bits))&((1<<bits)-1)
-    tile,=(t for t in record['block_entities'] if (t['x'],t['y'],t['z'])==tuple(pos))
-    return palette[idx],tile
+    tiles=[t for t in record['block_entities'] if (t['x'],t['y'],t['z'])==tuple(pos)]
+    assert len(tiles)<=1
+    return palette[idx],tiles[0] if tiles else None
 
 def packed(pos):
     x,y,z=pos
@@ -133,7 +134,8 @@ def inspect_save(record):
     biomes=dim['generator']['biome_source']
     assert biomes['type']=='deepwell:depth'
     assert biomes['strata']==['deepwell:'+k for k in LAYERS]
-    arrivals=nbt(root,abyss/'data/deepwell_arrivals.dat')['data']['Arrivals']
+    routes=nbt(root,abyss/'data/deepwell_arrivals.dat')['data']
+    arrivals=routes['Arrivals']
     pages=nbt(root,root/'data/deepwell_folio.dat')['data']['Pages']
     assert not arrivals and all(not page['Mail'] for page in pages)
     result={'minecraft':game,'dimensions':len(dims),'strata':biomes['strata'],
@@ -144,16 +146,22 @@ def inspect_save(record):
         assert p['Dimension']=='minecraft:overworld' and p['Health']>0
         page,=pages
         assert page['Explorer']==p['UUID'] and page['Visited']==127
-        entry=logged(record,'naturally generated bedrock at ')
+        entry=logged(record,'[PLAYTEST] compass departure at ')
         exit_pos=logged(record,'[PLAYTEST] arrival ')
         final=logged(record,'PASS. Returned to ')
-        assert final==[math.floor(n) for n in p['Pos']]==[entry[0],entry[1]+1,entry[2]]
-        for path,here,there in [(root,entry,exit_pos),(abyss,exit_pos,entry)]:
-            state,entity=block(root,path,here)
-            assert state['Name']==entity['id']=='deepwell:gate'
-            assert entity['Partner']==packed(there) and entity['Driller']==p['UUID']
-        result.update(overworld_gate=entry,abyss_gate=exit_pos,return_block=final,
-                      return_dimension=p['Dimension'],reciprocal_links=True,owner_matches=True)
+        x,y,z=entry
+        assert (x,z)==(60,0) and y>=65
+        assert final==[math.floor(n) for n in p['Pos']]==entry
+        for height,name in [(-64,'bedrock'),(y-1,'stone'),(y,'air'),(y+1,'air')]:
+            state,entity=block(root,root,[x,height,z])
+            assert state['Name']=='minecraft:'+name and entity is None
+        state,entity=block(root,abyss,exit_pos)
+        assert state['Name']==entity['id']=='deepwell:gate'
+        assert entity['Compass']==1 and 'Partner' not in entity and 'Driller' not in entity
+        landing,=routes['CompassLandings']
+        assert landing['Gate']==packed(exit_pos)
+        result.update(compass_departure=entry,abyss_gate=exit_pos,return_block=final,
+                      return_dimension=p['Dimension'],unchanged_bedrock=True,compass_landing=True)
     else:
         a,b=sorted(pages,key=lambda p:-p['Visited'])
         assert a['Visited']==127 and b['Visited']==1 and a['Explorer']!=b['Explorer']

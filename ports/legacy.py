@@ -110,7 +110,7 @@ def adapt(name,s,version,loader):
     if name=='Content':
         s=s.replace('    private Content() {}','''    private Content() {}
     public static final Item BRUSH=item("brush",new Item(new Item.Settings().maxDamage(64)));''')
-        s=s.replace('out.add(DRILL);','out.add(DRILL); out.add(BRUSH);')
+        s=s.replace('out.add(METER);','out.add(BRUSH); out.add(METER);')
     if name=='DigBlock':
         s=s.replace('Items.BRUSH','Content.BRUSH')
     return s
@@ -190,7 +190,7 @@ def old_tab(name,s,loader):
                'Text.literal(layer.numeral+"  ").append(Text.translatable(layer.key()))')
         body=('for (var value:items.values()) dest.add(value.getDefaultStack());' if name=='Band' else
             '''for (net.minecraft.item.ItemConvertible value:new net.minecraft.item.ItemConvertible[]{
-                    DRILL,BRUSH,METER,RELAY,DEEP_RELAY,CHIME,ECHO,PRISM,STAR,ECHO_ORE,PRISM_ORE,STAR_ORE})
+                    BRUSH,METER,RELAY,DEEP_RELAY,CHIME,ECHO,PRISM,STAR,ECHO_ORE,PRISM_ORE,STAR_ORE})
                 dest.add(value.asItem().getDefaultStack());
             for (var value:Catalog.entries()) dest.add(value.asItem().getDefaultStack());''')
         if loader=='fabric':

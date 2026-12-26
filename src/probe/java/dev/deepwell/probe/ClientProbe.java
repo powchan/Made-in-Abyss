@@ -27,6 +27,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.resource.DataConfiguration;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -39,6 +40,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameMode;
 import net.minecraft.world.GameRules;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 import net.minecraft.world.gen.GeneratorOptions;
 import net.minecraft.world.gen.WorldPresets;
@@ -60,7 +62,13 @@ public class ClientProbe implements ClientModInitializer {
     protected final Path results = Path.of("proof", ID);
     protected int phase, wait, frame, camera;
     private int cx, cz;
-    protected BlockPos bed, gate;
+    // Only the archived mod used by MigrationProbe can create a physical Overworld gate.
+    protected static final boolean SEED_LEGACY = Boolean.getBoolean("deepwell.seedLegacy");
+    protected BlockPos bed, gate; // Overworld floor and Abyss landing, respectively.
+    protected static Item entryItem() {
+        // 1.0.0 predates the relic catalogue. Resolve the actual item in the running jar.
+        return net.minecraft.registry.Registries.ITEM.get(Deepwell.id(SEED_LEGACY ? "bedrock_drill" : "star_compass"));
+    }
     private static final int LANDING = -346;
     private BlockPos pool;
     private World continuousWorld;
@@ -176,34 +184,54 @@ public class ClientProbe implements ClientModInitializer {
                     if(UPGRADE) WorldProbe.verify(ow);
                     require(ow.getServer().getWorld(Deepwell.ABYSS)!=null,"Abyss absent in default preset");
                     require(!player.isCreative() && !player.isSpectator(),"Not survival");
-                    int y=-59;
-                    while (y>-64 && !ow.getBlockState(new BlockPos(60,y,0)).isOf(Blocks.BEDROCK)) y--;
-                    bed=new BlockPos(60,y,0);
-                    require(ow.getBlockState(bed).isOf(Blocks.BEDROCK),"No natural bedrock");
+                    var bottom=new BlockPos(60,ow.getBottomY(),0);
+                    require(ow.getBlockState(bottom).isOf(Blocks.BEDROCK),"No natural bedrock");
+                    if (SEED_LEGACY) {
+                        bed=bottom.up(5);
+                        while (bed.getY()>bottom.getY() && !ow.getBlockState(bed).isOf(Blocks.BEDROCK)) bed=bed.down();
+                    } else {
+                        int surface=ow.getChunk(60 >> 4,0).sampleHeightmap(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,60 & 15,0);
+                        bed=new BlockPos(60,Math.max(64,surface),0);
+                    }
+                    // Give the test player stable footing even on seeds with water or leaves at x=60.
                     for (int x=-3;x<=4;x++) for(int z=-3;z<=3;z++) {
-                        if (x!=0 || z!=0) ow.setBlockState(bed.add(x,0,z),Blocks.DEEPSLATE_TILES.getDefaultState());
+                        if (!SEED_LEGACY || x!=0 || z!=0) ow.setBlockState(bed.add(x,0,z),Blocks.STONE.getDefaultState());
                         for(int h=1;h<=4;h++) ow.setBlockState(bed.add(x,h,z),Blocks.AIR.getDefaultState());
                     }
-                    ow.setBlockState(bed.add(-2,2,1),Blocks.LANTERN.getDefaultState());
                     ow.setBlockState(bed.add(2,0,-2),Blocks.SEA_LANTERN.getDefaultState());
-                    player.teleport(ow,62.5,y+1,.5,90,36);
-                    player.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.DRILL));
+                    player.teleport(ow,SEED_LEGACY ? 62.5 : 60.5,bed.getY()+1,.5,90,SEED_LEGACY ? 36 : -10);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.fallDistance=0;
+                    player.setStackInHand(Hand.MAIN_HAND,new ItemStack(entryItem()));
                     player.setStackInHand(Hand.OFF_HAND,new ItemStack(Content.METER));
                     player.playerScreenHandler.sendContentUpdates();
-                    Deepwell.LOG.info("[PLAYTEST] naturally generated bedrock at {}",bed);
+                    if (SEED_LEGACY) Deepwell.LOG.info("[PLAYTEST] naturally generated bedrock at {}",bed);
+                    else Deepwell.LOG.info("[PLAYTEST] compass departure at {}",bed.up());
                 });
                 next(40);
             }
             case 2 -> {
-                if(!ready || !p.getMainHandStack().isOf(Content.DRILL) || !world.getBlockState(bed).isOf(Blocks.BEDROCK))return;
-                use(mc,bed);
+                if(!ready || !p.getMainHandStack().isOf(entryItem()))return;
+                if(SEED_LEGACY) {
+                    if(!world.getBlockState(bed).isOf(Blocks.BEDROCK))return;
+                    use(mc,bed);
+                } else {
+                    if(!world.getBlockState(bed).isOf(Blocks.STONE) || !bed.up().equals(p.getBlockPos()))return;
+                    photo(mc,"00-compass");
+                }
                 next(20);
             }
             case 3 -> {
-                if(!ready || !world.getBlockState(bed).isOf(Content.GATE))return;
-                require(p.getMainHandStack().getDamage()==1,"Unexpected drill consumption");
-                photo(mc,"00-bedrock");
-                use(mc,bed);
+                if(!ready)return;
+                if(SEED_LEGACY) {
+                    if(!world.getBlockState(bed).isOf(Content.GATE))return;
+                    require(p.getMainHandStack().getDamage()==1,"Unexpected legacy drill consumption");
+                    photo(mc,"00-bedrock");
+                    use(mc,bed);
+                } else {
+                    require(p.getMainHandStack().isOf(entryItem()) && bed.up().equals(p.getBlockPos()),"Lost departure position or compass");
+                    mc.interactionManager.interactItem(p,Hand.MAIN_HAND);
+                }
                 next(45);
             }
             case 4 -> {
@@ -211,7 +239,18 @@ public class ClientProbe implements ClientModInitializer {
                 server(mc,player -> {
                     ServerWorld w=player.getServerWorld();
                     gate=ReturnLedger.get(w).arrival(player.getUuid());
-                    require(gate!=null && w.getBlockEntity(gate) instanceof AnchorEntity,"Unpaired arrival");
+                    require(gate!=null && w.getBlockEntity(gate) instanceof AnchorEntity,"Missing landing");
+                    if(SEED_LEGACY) {
+                        player.getInventory().setStack(5,player.getMainHandStack().copy());
+                    } else {
+                        require(w.getBlockEntity(gate) instanceof AnchorEntity a && a.compass() && a.partner()==null,"Not a compass landing");
+                        require(bed.up().equals(ReturnLedger.get(w).origin(player.getUuid())),"Lost departure position");
+                        var item=player.getMainHandStack();
+                        require(item.isOf(entryItem()) && item.getCount()==1 && item.getDamage()==0,"Compass consumed or damaged");
+                        var ow=w.getServer().getOverworld();
+                        require(ow.getBlockState(bed).isOf(Blocks.STONE) && ow.isAir(bed.up()) && ow.isAir(bed.up(2))
+                                && ow.getBlockState(bed.withY(ow.getBottomY())).isOf(Blocks.BEDROCK),"Changed the Overworld on departure");
+                    }
                     require(Stratum.at(player.getBlockY())==Stratum.RIM,"Arrived below the rim");
                     long seed=w.getChunkManager().getNoiseConfig().getOrCreateRandomDeriver(Deepwell.TERRAIN).split(0,0,0).nextLong();
                     var shape=new Landform(seed);
@@ -274,6 +313,14 @@ public class ClientProbe implements ClientModInitializer {
             }
             case 11 -> {
                 if(!ready || Math.abs(p.getY()-SAFE.getY())>.4)return;
+                // The relay is outside the staging area. Survey only after the
+                // player's view has arrived and the destination chunk is live.
+                server(mc,player -> {
+                    var w=player.getServerWorld();
+                    Survey survey=new Survey(w,SAFE,12);
+                    Deepwell.LOG.info("[PLAYTEST] source {} destination {}",survey.read(SAFE),survey.read(SPILL));
+                    require(survey.read(SAFE).clear() && survey.read(SPILL).imported()>0,"Ladder setup failed");
+                });
                 require(p.getHealth()==20,"Idle damage");
                 photo(mc,"05-test-shaft");
                 mc.options.forwardKey.setPressed(true);
@@ -361,7 +408,8 @@ public class ClientProbe implements ClientModInitializer {
                 server(mc,player -> {
                     var w=player.getServerWorld();
                     require(gate.equals(ReturnLedger.get(w).arrival(player.getUuid())),"Waypoint lost on reload");
-                    require(w.getBlockEntity(gate) instanceof AnchorEntity g && bed.equals(g.partner()),"Pair lost on reload");
+                    require(bed.up().equals(ReturnLedger.get(w).origin(player.getUuid())),"Departure lost on reload");
+                    require(w.getBlockEntity(gate) instanceof AnchorEntity g && g.compass() && g.partner()==null,"Compass landing lost on reload");
                     var state=w.getBlockState(RELAY);
                     require(state.isOf(Content.DEEP_RELAY) && state.get(RelayBlock.FACING)==Direction.EAST,"Relay lost");
                     require(new Survey(w,SAFE,0).read(SAFE).clear(),"Safe channel lost on reload");
@@ -376,14 +424,25 @@ public class ClientProbe implements ClientModInitializer {
             }
             case 21 -> {
                 // Old clients can clear DownloadingTerrainScreen before the next frame is rendered.
-                if(!ready || world.getRegistryKey()!=World.OVERWORLD || !world.getBlockState(bed).isOf(Content.GATE)) {
+                if(!ready || world.getRegistryKey()!=World.OVERWORLD || !world.getBlockState(bed).isOf(Blocks.STONE)) {
                     returnTicks=0;
                     return;
                 }
                 require(bed.up().equals(p.getBlockPos()),"Wrong return coordinates");
                 if(++returnTicks<36)return;
+                require(world.getBlockState(bed.withY(world.getBottomY())).isOf(Blocks.BEDROCK),"Damaged natural bedrock");
+                server(mc,player->{
+                    var ledger=ReturnLedger.get(player.getServerWorld().getServer().getWorld(Deepwell.ABYSS));
+                    require(ledger.arrival(player.getUuid())==null && ledger.origin(player.getUuid())==null,"Stale return record");
+                    require(bed.up().equals(player.getBlockPos()),"Server returned to wrong position");
+                });
+                next(1);
+                phase=41;
+            }
+            case 41 -> {
+                if(!ready)return;
                 photo(mc,"08-return");
-                Files.writeString(results.resolve("PASS.txt"),"Normal preset, natural bedrock, survival drill, entry, notes, " +
+                Files.writeString(results.resolve("PASS.txt"),"Normal preset, survival Star Compass, surface entry, unchanged bedrock, notes, " +
                         "15-block protected climb, outlet health " + injury + ", rest, continuous survival drop through " +
                         "six boundaries, seven strata, save/reload and return.\n");
                 Deepwell.LOG.info("[PLAYTEST] PASS. Returned to {}",p.getBlockPos());
@@ -557,9 +616,7 @@ public class ClientProbe implements ClientModInitializer {
             }
         }
         w.setBlockState(RELAY,Content.DEEP_RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
-        Survey survey=new Survey(w,SAFE,12);
-        require(survey.read(SAFE).clear() && survey.read(SPILL).imported()>0,"Ladder setup failed");
-        Deepwell.LOG.info("[PLAYTEST] source {} destination {}",survey.read(SAFE),survey.read(SPILL));
+
         toLadder(player,SAFE);
     }
 

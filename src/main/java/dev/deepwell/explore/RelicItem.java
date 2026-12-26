@@ -68,9 +68,18 @@ public final class RelicItem extends ExplorerItem {
         super.appendTooltip(stack,world,lines,context);
         if (relic.seconds > 0) lines.add(Text.translatable("deepwell.power.cooldown",relic.seconds).formatted(Formatting.DARK_AQUA));
     }
+    @Override public ActionResult useOnBlock(net.minecraft.item.ItemUsageContext context) {
+        return relic == Relic.STAR_COMPASS
+            ? dev.deepwell.block.AnchorBlock.compassOnBlock(context) : ActionResult.PASS;
+    }
+
     @Override public TypedActionResult<ItemStack> use(World level, PlayerEntity user, Hand hand) {
         var stack = user.getStackInHand(hand);
         if (!(user instanceof ServerPlayerEntity player)) return TypedActionResult.success(stack,true);
+        if (relic == Relic.STAR_COMPASS && level.getRegistryKey().equals(World.OVERWORLD)) {
+            if (!dev.deepwell.block.AnchorBlock.descend(player)) return TypedActionResult.fail(stack);
+            return TypedActionResult.consume(stack);
+        }
         if (!Deepwell.inside(level)) {
             player.sendMessage(Text.translatable("deepwell.outside"),true);
             return TypedActionResult.fail(stack);

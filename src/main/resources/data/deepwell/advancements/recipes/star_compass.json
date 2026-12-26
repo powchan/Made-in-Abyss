@@ -16,7 +16,7 @@
     "known": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "deepwell:bedrock_drill"
+        "recipe": "deepwell:star_compass"
       }
     }
   },
@@ -28,7 +28,7 @@
   ],
   "rewards": {
     "recipes": [
-      "deepwell:bedrock_drill"
+      "deepwell:star_compass"
     ]
   }
 }

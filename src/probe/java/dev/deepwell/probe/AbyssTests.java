@@ -6,28 +6,26 @@ import dev.deepwell.block.AnchorBlock;
 import dev.deepwell.block.AnchorEntity;
 import dev.deepwell.block.RelayBlock;
 import dev.deepwell.block.ReturnLedger;
+import dev.deepwell.explore.Catalog;
+import dev.deepwell.explore.Relic;
 import dev.deepwell.field.Survey;
 import dev.deepwell.world.Stratum;
 import java.util.List;
-import java.util.UUID;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.*;
 import net.minecraft.recipe.RecipeType;
 import net.minecraft.screen.CraftingScreenHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.test.GameTest;
 import net.minecraft.test.TestContext;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.*;
-import net.minecraft.world.World;
 
 public final class AbyssTests implements FabricGameTest {
     private static ServerWorld abyss(TestContext ctx) {
@@ -84,19 +82,19 @@ public final class AbyssTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void allCraftingRecipes(TestContext ctx) {
         var world = ctx.getWorld();
-        for (String path : List.of("bedrock_drill","field_meter","relay","deep_relay","star_chime")) {
+        for (String path : List.of("star_compass","field_meter","relay","deep_relay","star_chime")) {
             ctx.assertTrue(world.getRecipeManager().get(Deepwell.id(path)).isPresent(), "Missing recipe: "+path);
         }
         var player = ctx.createMockSurvivalPlayer();
         var grid = new CraftingInventory(new CraftingScreenHandler(0, player.getInventory()),3,3);
-        grid.setStack(1,new ItemStack(Items.COPPER_INGOT));
-        grid.setStack(2,new ItemStack(Items.IRON_INGOT));
-        grid.setStack(4,new ItemStack(Items.REDSTONE));
+        ctx.assertTrue(world.getRecipeManager().get(Deepwell.id("bedrock_drill")).isEmpty(),"Retired recipe still available");
+        grid.setStack(3,new ItemStack(Items.COPPER_INGOT));
+        grid.setStack(4,new ItemStack(Items.COMPASS));
         grid.setStack(5,new ItemStack(Items.COPPER_INGOT));
-        ctx.assertTrue(world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING, grid, world).isEmpty(), "Diamond bypass");
-        grid.setStack(6,new ItemStack(Items.DIAMOND));
-        var entry = world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING,grid,world).orElseThrow();
-        ctx.assertTrue(entry.value().craft(grid,world.getRegistryManager()).isOf(Content.DRILL),"Wrong diamond output");
+        grid.setStack(7,new ItemStack(Items.REDSTONE));
+        ctx.assertTrue(world.getRecipeManager().getFirstMatch(RecipeType.CRAFTING,grid,world).isEmpty(),"Diamond bypass");
+        craft(ctx,grid,Catalog.relic(Relic.STAR_COMPASS),1,null,Items.DIAMOND,null, Items.COPPER_INGOT,Items.COMPASS,Items.COPPER_INGOT,
+                null,Items.REDSTONE,null);
         craft(ctx,grid,Content.METER,1, null,Items.GLASS,null, Items.COPPER_INGOT,Items.COMPASS,Items.COPPER_INGOT,
                 null,Items.REDSTONE,null);
         craft(ctx,grid,Content.RELAY.asItem(),3,null,Content.ECHO,null, Items.COPPER_INGOT,Items.REDSTONE,Items.COPPER_INGOT,
@@ -164,66 +162,66 @@ public final class AbyssTests implements FabricGameTest {
         return new BlockHitResult(Vec3d.ofCenter(pos), Direction.UP, pos, false);
     }
 
-    private static void use(TestContext ctx, ServerPlayerEntity player, BlockPos pos) {
-        ServerWorld world = player.getServerWorld();
-        ctx.assertTrue(world.getBlockState(pos).onUse(world,player,Hand.MAIN_HAND,hit(pos)).isAccepted(),"Gate use failed");
-    }
-
     @GameTest(templateName = EMPTY_STRUCTURE, tickLimit = 600)
-    public void bedrockRoundTrip(TestContext ctx) {
-        ServerWorld world = ctx.getWorld();
-        ServerPlayerEntity player = ctx.createMockCreativeServerPlayerInWorld();
-        BlockPos pos = ctx.getAbsolutePos(new BlockPos(3,1,3));
-        world.setBlockState(pos,Blocks.BEDROCK.getDefaultState());
-        world.setBlockState(pos.up(),Blocks.AIR.getDefaultState());
-        world.setBlockState(pos.up(2),Blocks.AIR.getDefaultState());
-        player.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.DRILL));
-        var context = new ItemUsageContext(player, Hand.MAIN_HAND, hit(pos));
-        ctx.assertTrue(Content.DRILL.useOnBlock(context).isAccepted(), "Drill rejected overworld bedrock");
-        ctx.assertTrue(world.getBlockState(pos).isOf(Content.GATE), "No entrance");
-        ctx.assertTrue(world.getEntitiesByClass(ItemEntity.class,new Box(pos).expand(3),e->e.getStack().isOf(Items.BEDROCK)).isEmpty(),
-                "Drill dropped bedrock");
-        player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
-        use(ctx,player,pos);
-        ServerWorld below = abyss(ctx);
-        ctx.assertTrue(player.getWorld() == below,"Did not enter abyss");
-        BlockPos dest = ((AnchorEntity)world.getBlockEntity(pos)).partner();
-        ctx.assertTrue(Stratum.at(dest.getY()) == Stratum.RIM,"Did not arrive in first layer");
-        ctx.assertTrue(dest.equals(ReturnLedger.get(below).arrival(player.getUuid())),"Missing return coordinates");
-        var persisted = BlockEntity.createFromNbt(dest,below.getBlockState(dest),below.getBlockEntity(dest).createNbtWithId());
-        ctx.assertTrue(persisted instanceof AnchorEntity saved && pos.equals(saved.partner()),"NBT lost link");
-        ctx.assertTrue(below.isAir(player.getBlockPos()) && below.isAir(player.getBlockPos().up()),"Suffocating landing");
-        ctx.assertTrue(!Content.DRILL.useOnBlock(new ItemUsageContext(player, Hand.MAIN_HAND,
-                hit(new BlockPos(dest.getX(),-384,dest.getZ())))).isAccepted(),"Drilled abyss floor");
-        player.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.CHIME));
-        ctx.assertTrue(Content.CHIME.use(below,player,Hand.MAIN_HAND).getResult().isAccepted(),"Chime failed");
-        ctx.assertTrue(player.hasStatusEffect(StatusEffects.SLOW_FALLING) && player.hasStatusEffect(StatusEffects.NIGHT_VISION)
-                && player.getItemCooldownManager().isCoolingDown(Content.CHIME),"Chime effects or cooldown missing");
-        player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
-        use(ctx,player,dest);
-        ctx.assertTrue(player.getWorld().getRegistryKey() == World.OVERWORLD && pos.up().equals(player.getBlockPos()),"Wrong return location");
-        ctx.assertTrue(!ReturnLedger.get(below).inUse(dest),"Reservation leaked after return");
-        BlockPos second=pos.withY(world.getBottomY());
-        ctx.assertTrue(second.getY()+2<pos.getY(),"Test gates too close");
-        world.setBlockState(second,Blocks.BEDROCK.getDefaultState());
-        world.setBlockState(second.up(),Blocks.AIR.getDefaultState());
-        world.setBlockState(second.up(2),Blocks.AIR.getDefaultState());
-        player.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.DRILL));
-        ctx.assertTrue(Content.DRILL.useOnBlock(new ItemUsageContext(player,Hand.MAIN_HAND,hit(second))).isAccepted(),"Bottom bedrock failed");
-        player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
-        use(ctx,player,second);
-        var dest2=((AnchorEntity)world.getBlockEntity(second)).partner();
-        ctx.assertTrue(!dest.equals(dest2),"Same-column entrances collided");
-        use(ctx,player,dest2);
-        ctx.assertTrue(second.up().equals(player.getBlockPos()),"Returned to wrong Y");
-        var away=UUID.randomUUID();
-        ReturnLedger.get(below).remember(away,dest);
-        ctx.assertTrue(!AnchorBlock.seal(world,pos,player).isAccepted(),"Stranded an offline explorer");
-        ctx.assertTrue(AnchorBlock.seal(world,second,player).isAccepted(),"A different door was improperly reserved");
-        ctx.assertTrue(below.isAir(dest2) && below.getBlockState(dest).isOf(Content.GATE),"Wrong gate removed");
-        ReturnLedger.get(below).forget(away);
-        ctx.assertTrue(AnchorBlock.seal(world,pos,player).isAccepted(), "Owner could not seal");
-        ctx.assertTrue(world.getBlockState(pos).isOf(Blocks.BEDROCK) && below.isAir(dest), "Seal left orphan blocks");
+    public void compassRoundTrip(TestContext ctx) {
+        var world=ctx.getWorld();
+        var below=abyss(ctx);
+        var ledger=ReturnLedger.get(below);
+        var origin=new BlockPos(-172,84,-151);
+        var bottom=origin.withY(world.getBottomY());
+        world.setBlockState(bottom,Blocks.BEDROCK.getDefaultState());
+        world.setBlockState(origin.down(),Blocks.STONE.getDefaultState());
+        world.setBlockState(origin,Blocks.AIR.getDefaultState());
+        world.setBlockState(origin.up(),Blocks.AIR.getDefaultState());
+        var compass=Catalog.relic(Relic.STAR_COMPASS);
+        try (var visitor=new Explorer(ctx,"CompassDiver")) {
+            var player=visitor.player;
+            var id=player.getUuid();
+            visitor.hands(compass,null);
+            visitor.visit(world,origin.withY(world.getTopY()-10));
+            ctx.assertTrue(!visitor.use() && player.getServerWorld()==world && ledger.arrival(id)==null
+                    && ledger.origin(id)==null,"Started without any safe return point");
+            visitor.visit(world,origin);
+            ctx.assertTrue(visitor.use() && player.getServerWorld()==below,"Star Compass did not enter the Abyss");
+            player.onTeleportationDone();
+            var dest=ledger.arrival(id);
+            ctx.assertTrue(dest!=null && Stratum.at(dest.getY())==Stratum.RIM && origin.equals(ledger.origin(id)),"Wrong route");
+            ctx.assertTrue(visitor.count(compass)==1 && player.getMainHandStack().getDamage()==0,"Compass consumed or damaged");
+            ctx.assertTrue(world.getBlockState(origin.down()).isOf(Blocks.STONE) && world.isAir(origin) && world.isAir(origin.up())
+                    && world.getBlockState(bottom).isOf(Blocks.BEDROCK),"Changed Overworld terrain");
+            var persisted=BlockEntity.createFromNbt(dest,below.getBlockState(dest),below.getBlockEntity(dest).createNbtWithId());
+            ctx.assertTrue(persisted instanceof AnchorEntity saved && saved.compass() && saved.partner()==null
+                    && saved.driller()==null,"Saved a paired entrance instead of a compass landing");
+            ctx.assertTrue(below.isAir(player.getBlockPos()) && below.isAir(player.getBlockPos().up()),"Suffocating landing");
+            visitor.hands(Content.CHIME,null);
+            ctx.assertTrue(visitor.use() && player.hasStatusEffect(StatusEffects.SLOW_FALLING)
+                    && player.hasStatusEffect(StatusEffects.NIGHT_VISION)
+                    && player.getItemCooldownManager().isCoolingDown(Content.CHIME),"Chime effects or cooldown missing");
+            visitor.hands(compass,null);
+            visitor.click(dest);
+            player.onTeleportationDone();
+            ctx.assertTrue(player.getServerWorld()==world && origin.equals(player.getBlockPos()),"Wrong return location");
+            ctx.assertTrue(ledger.origin(id)==null && ledger.arrival(id)==null,"Reservation leaked after return");
+
+            // One isolated platform in the same well. Remove it while the explorer is below.
+            var second=origin.withY(world.getTopY()-20);
+            world.setBlockState(second.down(),Blocks.STONE.getDefaultState());
+            visitor.visit(world,second);
+            ctx.assertTrue(visitor.use() && player.getServerWorld()==below && dest.equals(ledger.arrival(id))
+                    && second.equals(ledger.origin(id)),"Did not reuse landing or refresh origin on a second trip");
+            player.onTeleportationDone();
+            world.removeBlock(second.down(),false);
+            ctx.assertTrue(AnchorBlock.landing(world,second.down())==null,"Invalid blocked-return fixture");
+            ctx.assertTrue(!below.getBlockState(dest).onUse(below,player,Hand.MAIN_HAND,hit(dest)).isAccepted()
+                    && player.getServerWorld()==below && second.equals(ledger.origin(id))
+                    && dest.equals(ledger.arrival(id)),"Unsafe return or lost reservation");
+            world.setBlockState(second.east().down(),Blocks.STONE.getDefaultState());
+            visitor.click(dest);
+            player.onTeleportationDone();
+            ctx.assertTrue(player.getServerWorld()==world && second.east().equals(player.getBlockPos()),"Ignored safe fallback");
+            ctx.assertTrue(!ledger.inUse(dest) && ledger.origin(id)==null && world.isAir(second.down())
+                    && world.getBlockState(bottom).isOf(Blocks.BEDROCK),"Unexpected block or reservation after fallback");
+        }
         ctx.complete();
     }
 }

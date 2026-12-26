@@ -71,6 +71,17 @@ def probe(v,loader,dense=False,target=MOD_VERSION):
     from client_check import driver
     code=Path(__file__).with_name('checks').joinpath('ServerProbe.java').read_text('utf8')
     names=sorted(p.stem for p in (ROOT/'src/main/resources/data/deepwell/recipes').glob('*.json'))
+    if target!=MOD_VERSION:
+        # The archived comparison server has the original paired gates.
+        code=code.replace('            verifyCompass(w,run);','')
+        if target=='2.0.0' and dense and v=='1.20.4' and loader=='fabric':
+            # Match the archived benchmark's catalog, without changing any
+            # checks on the current release (or adding content to the old jar).
+            names.remove('vortex_atlas')
+            names[names.index('star_compass')]='bedrock_drill'
+            code=code.replace('blocks==496 && items==825 && eggs==64 && mobs==72',
+                              'blocks==488 && items==805 && eggs==59 && mobs==67')
+            code=code.replace('RECIPES.length==870','RECIPES.length==869')
     if version(v)<(1,20,0):names.append('field_brush')
     code=code.replace('RECIPE_PATHS',' '.join(names))
     entry='public final class ServerProbe {'

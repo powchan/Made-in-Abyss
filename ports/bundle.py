@@ -29,7 +29,7 @@ displayName="{NAME}"
 authors="Deepwell"
 displayURL="https://powchan.github.io/made-in-abyss/wiki/"
 logoFile="assets/deepwell/icon.png"
-description='''钻开基岩进入七层相连的深渊。采集栽培、追踪兽群、探索遗迹，用导流锚修建回程路。非官方同人模组。'''
+description='''用星之罗盘进入七层相连的深渊。采集栽培、追踪兽群、探索遗迹，用导流锚修建回程路。非官方同人模组。'''
 [[dependencies.deepwell]]
 modId="forge"
 mandatory=true

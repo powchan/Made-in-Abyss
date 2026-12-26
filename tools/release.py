@@ -380,12 +380,12 @@ def evidence(runs, player):
     def photos(key, pairs):
         return "".join(photo(key, name, label) for name, label in pairs)
     expedition = photos("expedition", [
-        ("00-bedrock","生存模式 · 钻开基岩"), ("01-echo","在第一层吹笛寻迹"), ("02-brush","遗物土上的发掘进度"),
-        ("03-appraisal","鉴定星引罗盘，登记图鉴"), ("04-fauna","展示场 · 叶耳兽、棘背兽与灯冠螯"),
+        ("00-bedrock","旧版生存实测 · 钻开天然基岩"), ("01-echo","在第一层吹笛寻迹"), ("02-brush","遗物土上的发掘进度"),
+        ("03-appraisal","鉴定星之罗盘（实拍时名为星引罗盘），登记图鉴"), ("04-fauna","展示场 · 叶耳兽、棘背兽与灯冠螯"),
         ("05-collection","展示场 · 十五件图鉴遗物"), ("06-bell","第七层天然唤钟台"),
         ("07-emperor","召唤鸣渊甲皇后查看血条"), ("08-mail","重载并返回主世界取回包裹")])
     book = photos("expedition", [(f"book-{i+1:02}", f"{i+1:02} · "+lang["deepwell.book."+str(i)]) for i in range(19)])
-    base = photos("base", [("00-bedrock","主世界 · 钻开后的实心锚门"),("01-arrival","抵达第一层"),("02-handbook","第一次下潜"),
+    base = photos("base", [("00-bedrock","旧版主世界 · 钻开后的实心锚门"),("01-arrival","抵达第一层"),("02-handbook","第一次下潜"),
             ("02b-measure","查看力场说明"),("03-relay-notes","导流方向"),("03b-deep","深层装备"),("04-layers","七层高度"),
             ("09-relay-placed","放置导流锚"),("10-redirect","检查排放方向"),("11-survey","测绘力场"),
             ("05-test-shaft","两条试验梯井"),("06-clear","保护区上升后仍为满血"),("07-spill","排放区触发诅咒"),
