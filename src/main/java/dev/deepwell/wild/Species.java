@@ -2,8 +2,10 @@ package dev.deepwell.wild;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
 import dev.deepwell.Deepwell;
 import dev.deepwell.depth.Band;
+import dev.deepwell.explore.Catalog;
 import dev.deepwell.world.Stratum;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
@@ -21,22 +23,37 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.*;
 
 import java.util.*;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 /** 7 food webs. Each identity is registered once on both sides, before any world is opened. */
 public final class Species {
     private static final Map<EntityType<?>,Species> INDEX=new IdentityHashMap<>();
     private static final Species[][] FAUNA=new Species[7][9];
     private static final Gson GSON=new Gson();
+    public static final int SITE_COUNT=5;
+    private static final Species[] SITES=new Species[SITE_COUNT];
+    private static final JsonArray EXTRAS=extraDefinitions();
+    private static JsonArray extraDefinitions() {
+        try(var input=Species.class.getResourceAsStream("/deepwell-site-fauna.json");
+            var reader=new InputStreamReader(Objects.requireNonNull(input),StandardCharsets.UTF_8)) {
+            var list=JsonParser.parseReader(reader).getAsJsonArray();
+            if(list.size()!=SITE_COUNT)throw new IllegalStateException("Wrong number of site species");
+            return list;
+        }catch(IOException e){throw new IllegalStateException("Cannot read site species",e);}
+    }
     public record Definition(String id, int slot, String rig, String skill, String motion, int health,
                              int armor,int damage,float width,float height,float scale,String tint,String reward,String food) {}
     public final Band band;
     public final Definition data;
-    public final boolean hunter,flier,swimmer,boss;
+    public final boolean hunter,flier,swimmer,boss,trader;
     public final String skill;
     public final EntityType<? extends PathAwareEntity> type;
 
     public static Species of(EntityType<?> type) {return Objects.requireNonNull(INDEX.get(type),"Unregistered wild animal");}
     public static Species get(Band b,int slot) {return FAUNA[b.index()][slot];}
+    public static Species site(int index) {return Objects.requireNonNull(SITES[index],"Unregistered site species");}
     public static void register(Band band,JsonArray list) {
         if(list.size()!=9)throw new IllegalStateException("Invalid species count");
         for(var element:list) {
@@ -45,12 +62,32 @@ public final class Species {
             FAUNA[band.index()][d.slot()]=animal;
             INDEX.put(animal.type,animal);
         }
+        for(var element:EXTRAS) {
+            if(!element.getAsJsonObject().get("layer").getAsString().equals(band.layer.id))continue;
+            Definition d=GSON.fromJson(element,Definition.class);
+            int i=d.slot()-9;
+            if(i<0||i>=SITE_COUNT||SITES[i]!=null||!d.id().equals(band.layer.id+"_"+d.skill()))
+                throw new IllegalStateException("Invalid site animal "+d.id());
+            var animal=new Species(band,d);
+            SITES[i]=animal;
+            INDEX.put(animal.type,animal);
+        }
     }
-    public Item reward() {return band.item(data.reward);}
-    public Item food() {return hunter?Items.AIR:band.item(data.food);}
+    public Item reward() {
+        return switch(skill){
+            case "carrion" -> Items.FEATHER;
+            case "orbpiercer" -> Catalog.SPINE;
+            case "lurefin" -> Catalog.SALT;
+            case "weaver" -> Catalog.SILK;
+            case "cook" -> Catalog.HERB_SOUP;
+            default -> band.item(data.reward);
+        };
+    }
+    public Item food() {return trader?Catalog.PEARL:hunter?Items.AIR:band.item(data.food);}
     private Species(Band b,Definition d) {
         band=b;data=d;skill=d.skill();
-        hunter=d.slot>=4; boss=d.slot==8;
+        trader=d.slot>=9 && d.damage()==0;
+        hunter=d.slot>=4&&!trader; boss=d.slot==8;
         flier=d.motion.equals("flier");swimmer=d.motion.equals("swimmer");
         var group=hunter?SpawnGroup.MONSTER:swimmer?SpawnGroup.WATER_CREATURE:SpawnGroup.CREATURE;
         var id=Deepwell.id(d.id);

@@ -92,7 +92,7 @@ public final class ServerProbe {
         brush=Path(__file__).with_name('checks').joinpath('BrushScenario.inc').read_text('utf8')
         if version(v)<(1,19,3):brush=brush.replace('quickMove(','transferSlot(')
         if version(v)>=(1,19,4):brush=brush.replace('recipe.craft(grid)','recipe.craft(grid,w.getRegistryManager())')
-        code=code.replace('items==805','items==806').replace('RECIPES.length==869','RECIPES.length==870')
+        code=code.replace('items==825','items==826').replace('RECIPES.length==870','RECIPES.length==871')
         code=code.replace('verifyDefinitions(w);','verifyDefinitions(w); verifyBrush(w);')
         code=code[:code.rfind('}')]+brush+'}\n'
     if version(v)<(1,19,3):code=code.replace('net.minecraft.registry.Registries','net.minecraft.util.registry.Registry').replace('Registries.','Registry.')
@@ -100,6 +100,10 @@ public final class ServerProbe {
         code=code.replace('ENTITY_TYPE.get(id).create(w)','ENTITY_TYPE.get(id).create(w,net.minecraft.entity.SpawnReason.LOAD)')
         code=code.replace('getRecipeManager().get(Deepwell.id(path))',
              'getRecipeManager().get(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.RECIPE, Deepwell.id(path)))')
+    if not dense and v=='1.20.4' and loader=='fabric' and target==MOD_VERSION:
+        suite=Path(__file__).with_name('checks').joinpath('SettlementScenario.inc').read_text('utf8')
+        code=code.replace('verifyState(w,run);','verifyState(w,run); verifySettlement(w,run);')
+        code=code[:code.rfind('}')]+suite+'}\n'
     if dense:
         code=code[:code.rfind('}')]+Path(__file__).with_name('checks').joinpath('DenseScenario.inc').read_text('utf8')+'}\n'
         code=re.sub(r'            Deepwell.LOG.info\("MATRIX PASS round=.*?;', '            setupLoad(w,run);',code,count=1)

@@ -33,7 +33,7 @@ public final class JournalScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"),b->close()).dimensions(x+259,y+202,47,17).build());
         select(layer,slot);
     }
-    private int count(){return layer==7?4:9;}
+    private int count(){return Math.min(9,FieldJournal.COUNT-layer*9);}
     private int index(){return layer*9+slot;}
     private void changeLayer(int d){select(Math.floorMod(layer+d,8),0);}
     private void row(int d){select(layer,Math.floorMod(slot+d,count()));}
@@ -105,7 +105,8 @@ public final class JournalScreen extends Screen {
         }
         int id=index();var a=FieldJournal.page(id);
         scaleLine(d,a.type().getName(),127,27,114,TEAL);
-        Text mark=text(studied.get(id)?a.friendly()?"fed":"won":seen.get(id)?"stamp":"blank");
+        boolean trader=a.role().equals("trader");
+        Text mark=text(studied.get(id)?trader?"traded":a.friendly()?"fed":"won":seen.get(id)?"stamp":"blank");
         scaleLine(d,mark,248,27,55,studied.get(id)?GOLD:MUTED);
         d.fill(x+127,y+41,x+224,y+122,0xffb99e70);
         d.fill(x+128,y+42,x+223,y+121,0xffc7d6c2);
@@ -123,11 +124,11 @@ public final class JournalScreen extends Screen {
         line(d,text("attack",a.damage()),j,104,74,DARK);
         Item shown=a.friendly()?a.food():a.elder()?a.seal():null;
         if(shown!=null){
-            scaleLine(d,text(a.friendly()?"food":"altar"),127,129,27,MUTED);
+            scaleLine(d,text(trader?"price":a.friendly()?"food":"altar"),127,129,27,MUTED);
             icon(d,shown,154,125,mx,my);scaleLine(d,shown.getName(),171,129,47,TEAL);
         }
         int l=shown==null?127:220;
-        scaleLine(d,text("drop"),l,129,25,MUTED);
+        scaleLine(d,text(trader?"goods":"drop"),l,129,25,MUTED);
         icon(d,a.product(),l+24,125,mx,my);
         scaleLine(d,a.product().getName(),l+41,129,303-l-41,TEAL);
         d.fill(x+127,y+143,x+304,y+144,0xffc0a571);

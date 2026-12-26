@@ -25,7 +25,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.*;
 import net.minecraft.world.*;
 
-/** Stable indices 0..62 for the seven bands, 63..66 for the older cavern creatures.
+/** Stable indices 0..62 for the seven bands, 63..66 for the older cavern creatures,
+ * 67..71 for the expedition species. New observations never shift existing bits.
  * The book has no ownership tag. Every copy reads the holder's own server ledger.
  */
 public final class FieldJournal extends ExplorerItem {
@@ -35,7 +36,7 @@ public final class FieldJournal extends ExplorerItem {
         public boolean friendly(){return food!=null;}
         public boolean elder(){return seal!=null;}
     }
-    public static final int COUNT=67;
+    public static final int COUNT=67+Species.SITE_COUNT;
     private static final Profile[] PAGES=new Profile[COUNT];
     private static final Map<EntityType<?>,Profile> TYPES=new IdentityHashMap<>();
     public static FieldJournal BOOK;
@@ -54,6 +55,12 @@ public final class FieldJournal extends ExplorerItem {
         register(new Profile(64,Fauna.SPINEBACK,"hostile","ground",30,3,5,null,Catalog.SPINE,null));
         register(new Profile(65,Fauna.LANTERN_CLAW,"hostile","ground",44,8,7,null,Catalog.SHELL,null));
         register(new Profile(66,Fauna.EMPEROR,"boss","ground",180,10,9,null,Catalog.HEART,Content.STAR));
+        for(int i=0;i<Species.SITE_COUNT;i++){
+            var s=Species.site(i);
+            var d=s.data;
+            register(new Profile(67+i,s.type,s.trader?"trader":"hostile",d.motion(),d.health(),d.armor(),d.damage(),
+                    s.trader?s.food():null,s.reward(),null));
+        }
         ServerLivingEntityEvents.AFTER_DEATH.register((victim,source)->{
             if(source.getAttacker() instanceof ServerPlayerEntity p&&victim instanceof net.minecraft.entity.mob.HostileEntity)
                 study(p,victim);

@@ -66,8 +66,8 @@ public final class ServerProbe {
             e.discard();
         }
         Deepwell.LOG.info("MATRIX blocks={} items={} eggs={} mobs={} other={}",blocks,items,eggs,mobs,other);
-        check(blocks==488 && items==805 && eggs==59 && mobs==67 && other==2,"Registration totals");
-        check(RECIPES.length==869,"Recipe inputs");
+        check(blocks==496 && items==825 && eggs==64 && mobs==72 && other==2,"Registration totals");
+        check(RECIPES.length==870,"Recipe inputs");
         for(String path:RECIPES)
             check(w.getRecipeManager().get(Deepwell.id(path)).isPresent(),"Missing recipe "+path);
         for (var s:Stratum.values()) {

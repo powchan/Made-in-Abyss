@@ -34,8 +34,7 @@ public class WildTests implements FabricGameTest {
         Set<String> all=new HashSet<>();
         try(Explorer e=new Explorer(c,"FieldBiologist")) {
             e.visit(w,ROOT.east(3));
-            for(Stratum layer:Stratum.values())for(int i=0;i<9;i++) {
-                Species s=Species.get(Band.of(layer),i);
+            for(Species s:allSpecies()) {
                 c.assertTrue(all.add(s.skill),"Duplicate species skill "+s.skill);
                 var animal=s.type.create(w);
                 c.assertTrue(animal.getMaxHealth()==s.data.health()&&animal.getArmor()==s.data.armor(),"Attributes "+s.skill);
@@ -48,21 +47,28 @@ public class WildTests implements FabricGameTest {
                     e.player.getInventory().clear();
                     e.hands(s.food(),null);
                     e.player.getMainHandStack().increment(1);
-                    c.assertTrue(r.interact(e.player,Hand.MAIN_HAND).isAccepted()&&e.count(s.reward())==1&&e.count(s.food())==1,"Feeding "+s.skill);
+                    int amount=s.skill.equals("weaver")?2:1;
+                    c.assertTrue(r.interact(e.player,Hand.MAIN_HAND).isAccepted()&&e.count(s.reward())==amount&&e.count(s.food())==1,"Feeding or trading "+s.skill);
                     var tag=r.writeNbt(new NbtCompound());
                     var restored=(Resident)s.type.create(w);
                     restored.readNbt(tag);
                     restored.interact(e.player,Hand.MAIN_HAND);
-                    c.assertTrue(restored.isPersistent()&&e.count(s.reward())==1&&e.count(s.food())==1,"Harvest lock "+s.skill);
+                    c.assertTrue((s.trader||restored.isPersistent())&&e.count(s.reward())==amount&&e.count(s.food())==1,"Harvest or restock lock "+s.skill);
                 }
                 animal.discard();
             }
         }
-        c.assertTrue(all.size()==63,"Missing species");
+        c.assertTrue(all.size()==Stratum.values().length*9+Species.SITE_COUNT,"Missing species");
         c.complete();
     }
+    private static List<Species> allSpecies() {
+        var result=new ArrayList<Species>();
+        for(Stratum layer:Stratum.values())for(int i=0;i<9;i++)result.add(Species.get(Band.of(layer),i));
+        for(int i=0;i<Species.SITE_COUNT;i++)result.add(Species.site(i));
+        return result;
+    }
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=500)
-    public void thirtyFiveTelegraphs(TestContext c) {
+    public void everyHunterTelegraph(TestContext c) {
         var pos=ROOT.add(0,-12,0);
         var w=stage(c,pos);
         Explorer.whenReady(c,w,()->telegraphs(c,pos,w),pos);
@@ -71,8 +77,8 @@ public class WildTests implements FabricGameTest {
         try(Explorer e=new Explorer(c,"NightWatch")) {
             e.visit(w,pos.east(3));
             Set<Hunter.Move> attacks=new HashSet<>();
-            for(Stratum layer:Stratum.values())for(int i=4;i<9;i++){
-                var s=Species.get(Band.of(layer),i);
+            for(Species s:allSpecies()){
+                if(!s.hunter)continue;
                 for(int q=0;q<12;q++)attacks.add(Hunter.pattern(s,q,q>=6));
                 var a=(Hunter)s.type.create(w);
                 a.refreshPositionAndAngles(pos.getX()+.5,pos.getY(),pos.getZ()+.5,-90,0);

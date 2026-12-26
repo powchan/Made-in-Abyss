@@ -1,6 +1,7 @@
 package dev.deepwell.probe;
 
 import dev.deepwell.Deepwell;
+import dev.deepwell.wild.FieldJournal;
 import java.util.TreeSet;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.entity.LivingEntity;
@@ -37,7 +38,12 @@ public final class RegistryTests implements FabricGameTest {
         }
         Deepwell.LOG.info("[REGISTRY] blocks={} items={} block_items={} eggs={} other_items={} living={}",
                 blocks,items,blockItems,eggs,items-blockItems-eggs,living.size());
-        t.assertTrue(blocks==488 && items==805 && eggs==59 && living.size()==67,"Registry counts "+blocks+" / "+items+" / "+eggs+" / "+living.size());
+        t.assertTrue(blocks==496 && items==825 && eggs==64 && living.size()==72,
+                "Registry counts "+blocks+" / "+items+" / "+eggs+" / "+living.size());
+        var book=new TreeSet<Identifier>();
+        for(int i=0;i<FieldJournal.COUNT;i++)
+            book.add(Registries.ENTITY_TYPE.getId(FieldJournal.page(i).type()));
+        t.assertTrue(book.equals(living),"Field guide and registered living entities differ");
         t.complete();
     }
 }

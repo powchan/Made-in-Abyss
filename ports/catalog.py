@@ -36,9 +36,9 @@ def proofs(row,kinds=BOTH):
         if kind in ('server','load'):
             if sum('MATRIX PASS round=' in s for s in events)!=2:continue
             old=version(row['game'])<(1,20,0)
-            if sum(f'MATRIX recipes={870 if old else 869} biomes=7' in s for s in events)!=2:continue
+            if sum(f'MATRIX recipes={871 if old else 870} biomes=7' in s for s in events)!=2:continue
             if old and sum('MATRIX brush=feather+copper+stick' in s for s in events)!=2:continue
-            if sum('eggs=59 mobs=67 other=2' in s for s in events)!=2:continue
+            if sum('eggs=64 mobs=72 other=2' in s for s in events)!=2:continue
         if kind=='client':
             if not test.get('screenshots') or not any('PASS. Returned' in s for s in events):continue
         result[kind]=test
@@ -79,7 +79,7 @@ def inspect(row):
                 assert mixin in keys
         def files(directory):
             return {k for k in keys if k.startswith(directory+'/') and k.endswith('.json')}
-        assert len(files('data/deepwell/recipe'+('s' if mc<(1,21,0) else '')))==(870 if mc<(1,20,0) else 869)
+        assert len(files('data/deepwell/recipe'+('s' if mc<(1,21,0) else '')))==(871 if mc<(1,20,0) else 870)
         if mc<(1,20,0):
             for lang in ('zh_cn','en_us'):
                 messages=json.loads(z.read('assets/deepwell/lang/'+lang+'.json'))
@@ -93,14 +93,14 @@ def inspect(row):
             for recipe in ('field_brush','brush_kit'):
                 assert json.loads(z.read('data/deepwell/recipes/'+recipe+'.json'))['result']=={'item':'deepwell:brush','count':1}
         assert len(files('data/deepwell/worldgen/biome'))==7
-        assert len(files('assets/deepwell/blockstates'))==488
-        item_count=806 if mc<(1,20,0) else 805
+        assert len(files('assets/deepwell/blockstates'))==496
+        item_count=826 if mc<(1,20,0) else 825
         models=files('assets/deepwell/models/item')
         assert len(models)==item_count
         if mc>=(1,21,4):
             definitions=files('assets/deepwell/items')
             assert {m.replace('/models/item/','/items/') for m in models}==definitions
-            assert sum(len(json.loads(z.read(k))['model'].get('tints',[]))==2 for k in definitions)==59
+            assert sum(len(json.loads(z.read(k))['model'].get('tints',[]))==2 for k in definitions)==64
         if mc>=(1,21,2):
             for k in files('data/deepwell/worldgen/biome'):
                 assert json.loads(z.read(k))['carvers']==[]

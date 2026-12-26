@@ -2,6 +2,16 @@
 
 这里是 [Made in Abyss](../README.md) 的发行构建入口。只想游玩时，直接用 [Wiki 选包](https://powchan.github.io/made-in-abyss/wiki/#settings)。每个游戏实例只安装一个匹配的模组 JAR。请按 [兼容表](../COMPATIBILITY.md) 选择 Java 和依赖。
 
+## 预览版地标复测
+
+2.2.0-beta.1 的模型、语言和数据已入源目录。重新绘制地标物品或重建生物数据时，依次运行 `python -X utf8 tools/site_fauna.py` 和 `python -X utf8 tools/landmark_resources.py`。不要单独用旧版生成器覆盖已合并的资源。
+
+先完整构建 1.20.4 Fabric，按下文准备客户端资源。运行 `python -X utf8 ports/landmark_check.py` 会新建一次性生存世界，从主世界钻井，再通过测试程序移到各层，逐处验证入口、指路、力场与拓片。在游戏中生成地标，拍摄时切创造模式和夜视。三种野生动物由测试程序放到各自栖息地，村民由游戏调度。测试程序和存档均不进模组包。独立服的 `1.20.4 fabric` 测试另含两名模拟玩家、交易、治疗、刻名和重启后赔付。其他加载器和版本走通用存读档检查。
+
+用 `python -X utf8 tools/landmark_guide.py` 生成地标手记。可选照片放在 `review/遗迹新篇/实拍/`，名称依次为 rim、forest、fault、goblets、sea、city、vortex，使用 PNG。全部版本的安装包放在 `review/遗迹新篇/安装包/` 后用 `--packages` 构建含下载选择器的版本。正式版公开 Wiki 的数据仍对应 2.1.0。
+
+完整预览目录可以用 `python -X utf8 ports/landmark_preview.py package` 生成。该命令核对全部模组包和数据的一致性，只向本地预览目录写入。用最新开发源码执行 `gradlew.bat --offline test runGameTest` 并按下文完成独立服和客户端复测后，选取地标客户端原图放入手记目录。用 `python -X utf8 ports/landmark_preview.py report` 核对实拍来源、生成记录与含选包工具的手记。
+
 ## 构建一个版本
 
 在项目根目录运行。发行验证使用 Windows x64、Python 3.11、完整的 JDK 17 和 JDK 21。脚本使用 Python 标准库，需启用断言。建议使用没有空格的短工作目录，确保 Windows 可以创建深层文件。先把 `JAVA17_HOME`、`JAVA21_HOME` 指向相应 JDK。如果仅构建一个版本，也可以用 `JAVA_HOME` 指定该版本的 JDK。
@@ -11,7 +21,7 @@ python -X utf8 ports/build.py forge 1.20.1
 python -X utf8 ports/build.py fabric 1.20.1
 ```
 
-成品在 `build/ports/`，例如 `Made-in-Abyss-1.20.1-Forge-2.1.0.jar`。同一条命令可追加多个游戏版本。MC 1.20.5 和 1.21.2 只提供 Fabric。版本参数按 [versions.json](versions.json) 精确匹配。
+成品在 `build/ports/`，例如 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.1.jar`。同一条命令可追加多个游戏版本。MC 1.20.5 和 1.21.2 只提供 Fabric。版本参数按 [versions.json](versions.json) 精确匹配。
 
 - 首次运行读取 Mojang 版本元数据、游戏库、Forge 安装器或 Fabric 运行库、Yarn 和映射工具，校验下载内容后写入 `.cache/matrix`。旧版完整 Fabric API 从 Modrinth 获取。网络中断后可重试，已校验的文件会复用。用 `DEEPWELL_FETCH_THREADS` 控制并发下载数。
 - `python ports/fetch.py 1.20.4` 准备两种加载器的构建依赖。随后可用 `python ports/build.py forge 1.20.4 --offline` 或 `python ports/build.py fabric 1.20.4 --offline` 复用本地依赖。运行客户端前还需要下方的资源准备步骤。

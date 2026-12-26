@@ -7,7 +7,8 @@ public record Prospect(int x, int y, int z, Stratum layer, int turn) {
     public static Prospect plan(long seed, Landform land, int cx, int cz, Stratum layer) {
         var site=previous(seed,land,cx,cz,layer);
         if(site==null)return null;
-        return Hall.at(seed,land,site.x,site.z,layer).intersectsSite(site.x,site.y,site.z)?null:site;
+        if (Hall.at(seed,land,site.x,site.z,layer).intersectsSite(site.x,site.y,site.z))return null;
+        return Landmark.at(seed,land,site.x,site.z,layer).overlaps(site.x,site.y,site.z)?null:site;
     }
     /** The whistle checks pre-expansion chunks against the original coordinates too. */
     public static Prospect previous(long seed, Landform land, int cx, int cz, Stratum layer) {

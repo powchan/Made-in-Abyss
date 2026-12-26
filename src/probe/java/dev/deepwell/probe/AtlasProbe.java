@@ -31,15 +31,25 @@ public final class AtlasProbe extends ClientProbe {
     private final List<ArmorStandEntity> display=new ArrayList<>();
     private static final boolean ONLY_HALLS=Boolean.getBoolean("deepwell.sites");
     private static final int FLOOR=274;
+    private static final int BAND_SETS=Stratum.values().length*3;
+    private static final int SITE_SETS=2;
+    private static int exhibitSize(int set) {
+        if(set>=BAND_SETS)return set==BAND_SETS?3:Species.SITE_COUNT-3;
+        return set%3==2?1:4;
+    }
+    private static Species exhibitKind(int set,int n) {
+        if(set>=BAND_SETS)return Species.site((set-BAND_SETS)*3+n);
+        return Species.get(Band.at(set/3),set%3*4+n);
+    }
     private final List<MobEntity> staged=new ArrayList<>();
     private int index,scanned,modelCount;
     private void exhibit(ServerPlayerEntity p,int set) {
         var w=p.getServerWorld();
         for(var e:staged)e.discard();
         staged.clear();
-        var band=Band.at(set/3);
-        boolean elder=set%3==2;
-        if(set%3==0) {
+        var band=exhibitKind(set,0).band;
+        boolean elder=exhibitSize(set)==1;
+        if(set%3==0||set>=BAND_SETS) {
             for(int x=-12;x<=12;x++)for(int z=-7;z<=10;z++) {
                 var pos=new BlockPos(x,FLOOR-1,z);
                 boolean trim=z==-5||Math.abs(x)==8||z==2;
@@ -54,13 +64,14 @@ public final class AtlasProbe extends ClientProbe {
                 if(z==-4&&Math.abs(x)>=6)w.setBlockState(pos.up(),band.state(switch(Math.floorMod(x,3)){case 0->"berry";case 1->"cap";default->"herb";}).with(Garden.RIPE,true),Block.NOTIFY_LISTENERS);
             }
         }
-        for(int n=0;n<(elder?1:4);n++){
-            var kind=Species.get(band,set%3*4+n);
+        for(int n=0;n<exhibitSize(set);n++){
+            var kind=exhibitKind(set,n);
             MobEntity e=kind.type.create(w);
             require(e!=null,"Missing entity "+kind.data.id());
             e.setAiDisabled(true);e.setNoGravity(true);e.setInvulnerable(true);
-            float yaw=elder?31:n<2?-30:30;
-            double x=.5+(elder?0:(n-1.5)*2.98);
+            double offset=n-(exhibitSize(set)-1)*.5;
+            float yaw=elder?31:offset<0?-30:offset>0?30:0;
+            double x=.5+offset*2.98;
             e.refreshPositionAndAngles(x,FLOOR+(kind.flier||kind.swimmer?.62:0),.5,yaw,0);
             e.setHeadYaw(yaw);e.setBodyYaw(yaw);e.setPersistent();
             require(w.spawnEntity(e),"Failed spawn "+kind.data.id());staged.add(e);
@@ -158,10 +169,10 @@ public final class AtlasProbe extends ClientProbe {
         if(phase<5){super.step(mc);return;}
         if(phase==10){
             if(!(mc.currentScreen instanceof JournalScreen book))return;
-            if(journal==0||journal%9==8||journal==66)photo(mc,"journal-"+journal);
-            if(++journal<67){book.select(journal/9,journal%9);frame=0;wait=3;return;}
+            if(journal==0||journal%9==8||journal>=66)photo(mc,"journal-"+journal);
+            if(++journal<FieldJournal.COUNT){book.select(journal/9,journal%9);frame=0;wait=3;return;}
             book.close();
-            Files.writeString(results.resolve("PASS.txt"),"Natural drill and paired entrance, "+modelCount+" baked block states/items, "+scanned+" staged animals, seven natural halls, rune platforms and workshops, seven worn armor sets, 67 journal entries through the real item.");
+            Files.writeString(results.resolve("PASS.txt"),"Natural drill and paired entrance, "+modelCount+" baked block states/items, "+scanned+" staged animals, seven natural halls, rune platforms and workshops, seven worn armor sets, "+FieldJournal.COUNT+" journal entries through the real item.");
             stop=true;mc.scheduleStop();return;
         }
         if(mc.player==null||mc.world==null||mc.currentScreen!=null||mc.getOverlay()!=null||!Deepwell.inside(mc.world))return;
@@ -179,18 +190,19 @@ public final class AtlasProbe extends ClientProbe {
             next(56);return;
         }
         if(phase==6) {
-            int count=0;
+            Set<Species> shown=new HashSet<>();
             for(var e:mc.world.getEntities())if(e instanceof Resident||e instanceof Hunter) {
                 if(Math.abs(e.getY()-FLOOR)>2)continue;
                 require(mc.getEntityRenderDispatcher().getRenderer(e)!=null,"Renderer missing");
-                if(Species.of(e.getType()).band.index()==index/3&&Species.of(e.getType()).data.slot()/4==index%3)count++;
+                for(int n=0;n<exhibitSize(index);n++)
+                    if(e.getType()==exhibitKind(index,n).type)shown.add(exhibitKind(index,n));
             }
-            if(count!=(index%3==2?1:4))return;
-            scanned+=count;
-            photo(mc,String.format("fauna-%d-%d",index/3+1,index%3+1));
+            if(shown.size()!=exhibitSize(index))return;
+            scanned+=shown.size();
+            photo(mc,index>=BAND_SETS?"site-fauna-"+(index-BAND_SETS+1):String.format("fauna-%d-%d",index/3+1,index%3+1));
             index++;
-            if(index<21){server(mc,p->exhibit(p,index));wait=index%3==0?26:18;frame=0;return;}
-            require(scanned==63,"Expected 63 species");
+            if(index<BAND_SETS+SITE_SETS){server(mc,p->exhibit(p,index));wait=index%3==0?26:18;frame=0;return;}
+            require(scanned==Stratum.values().length*9+Species.SITE_COUNT,"Missing staged species");
             server(mc,p->scene(p,0));
             next(52);return;
         }

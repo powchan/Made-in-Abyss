@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.deepwell.explore.Relic;
 import dev.deepwell.world.Landform;
+import dev.deepwell.world.Landmark;
 import dev.deepwell.world.Prospect;
 import dev.deepwell.world.Stratum;
 import java.nio.file.*;
@@ -34,7 +35,7 @@ class ExplorationTest {
         assertEquals(32767,seen | Relic.ABYSS_CROWN.bit);
     }
 
-    @Test void sevenLandmarkPlansAreLocalReproducibleAndAccessible() {
+    @Test void digPlansAreLocalReproducibleAndClearOfLandmarks() {
         for (Stratum s:Stratum.values()) {
             int count=0;
             Set<Integer> turns=new HashSet<>();
@@ -44,6 +45,7 @@ class ExplorationTest {
                     var site = Prospect.plan(seed,land,cx,cz,s);
                     assertEquals(site,Prospect.plan(seed,land,cx,cz,s));
                     if (site==null) continue;
+                    assertFalse(Landmark.at(seed,land,site.x(),site.z(),s).overlaps(site.x(),site.y(),site.z()));
                     count++;
                     turns.add(site.turn());
                     assertTrue(site.y()>=s.bottom()+3 && site.y()<=s.top()-8);
@@ -69,6 +71,51 @@ class ExplorationTest {
         assertTrue(cfg.valid());
         assertFalse(cfg.strictLastDive);
         assertEquals(45,cfg.restTicks);
+    }
+
+    @Test void newJournalPagesKeepTheirSlotsAndHaveEggsAndNotes() throws IOException {
+        var entries=JsonParser.parseString(Files.readString(ROOT.resolve("deepwell-site-fauna.json"))).getAsJsonArray();
+        var expected=List.of("forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook");
+        var ids=new HashSet<String>();
+        var zh=json(ART.resolve("lang/zh_cn.json"));
+        var en=json(ART.resolve("lang/en_us.json"));
+        for(var element:entries) {
+            var profile=element.getAsJsonObject();
+            var id=profile.get("id").getAsString();
+            assertTrue(ids.add(id),id);
+            assertEquals(id,expected.get(profile.get("slot").getAsInt()-9));
+            assertEquals(id,profile.get("layer").getAsString()+"_"+profile.get("skill").getAsString());
+            assertTrue(Files.isRegularFile(ART.resolve("models/item/"+id+"_spawn_egg.json")),id);
+            for(var names:List.of(zh,en)) {
+                assertTrue(names.has("entity.deepwell."+id),id);
+                assertTrue(names.has("item.deepwell."+id+"_spawn_egg"),id);
+                assertTrue(names.has("deepwell.journal.note."+id),id);
+            }
+            var skin=ImageIO.read(ART.resolve("textures/entity/"+id+".png").toFile());
+            assertNotNull(skin,id);
+            assertEquals(128,skin.getWidth(),id);
+            assertEquals(128,skin.getHeight(),id);
+        }
+        assertEquals(Set.copyOf(expected),ids);
+    }
+
+    @Test void reliefMapUsesExactlyOneImprintFromEveryLayer() throws IOException {
+        var recipe=json(ROOT.resolve("data/deepwell/recipes/vortex_atlas.json"));
+        assertEquals("minecraft:crafting_shapeless",recipe.get("type").getAsString());
+        assertEquals("deepwell:vortex_atlas",recipe.getAsJsonObject("result").get("item").getAsString());
+        var expected=new HashSet<String>();
+        expected.add("minecraft:compass");
+        for(var layer:Stratum.values()) {
+            var id=layer.id;
+            expected.add("deepwell:"+id+"_imprint");
+            assertTrue(Files.isRegularFile(ART.resolve("blockstates/"+id+"_landmark.json")),id);
+            assertTrue(Files.isRegularFile(ART.resolve("models/item/"+id+"_imprint.json")),id);
+        }
+        for(var part:recipe.getAsJsonArray("ingredients")) {
+            var item=part.getAsJsonObject().get("item").getAsString();
+            assertTrue(expected.remove(item),"Unexpected or duplicate ingredient "+item);
+        }
+        assertTrue(expected.isEmpty(),"Missing atlas ingredients "+expected);
     }
 
     @Test void modelsTexturesTranslationsAndAllRecipeUnlocksResolve() throws Exception {

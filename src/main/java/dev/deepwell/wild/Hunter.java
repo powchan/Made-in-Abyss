@@ -34,6 +34,8 @@ public final class Hunter extends HostileEntity {
     private BlockPos decoy;
     private boolean enraged,secondHit;
     private Vec3d origin=Vec3d.ZERO,aim=Vec3d.ZERO;
+    private Vec3d quarrySample,lead=Vec3d.ZERO;
+    private int sampledId=-1,sampledAge;
     private Move move;
     public Hunter(EntityType<? extends Hunter> type,World w) {
         super(type,w);
@@ -124,7 +126,8 @@ public final class Hunter extends HostileEntity {
         TOLL(Shape.CONE,6,22), MIRROR(Shape.RING,6,36), TAX(Shape.LINE,12,19), REND(Shape.CIRCLE,10,18),
         MARK(Shape.LINE,17,27), LIFT(Shape.CIRCLE,12,25), COLLAPSE(Shape.CIRCLE,14,32), SILENCE(Shape.RING,9,24),
         CHIMES(Shape.RING,9,30), CHOIR(Shape.RING,12,32), CYCLONE(Shape.RING,12,34), BLOOMSTORM(Shape.SELF,20,44),
-        UNDERTOW(Shape.CONE,13,32), BALANCE(Shape.CONE,9,29), ORBIT(Shape.RING,11,36);
+        UNDERTOW(Shape.CONE,13,32), BALANCE(Shape.CONE,9,29), ORBIT(Shape.RING,11,36),
+        CARRION(Shape.CIRCLE,16,26), ORBPIERCER(Shape.CIRCLE,17,22), LUREFIN(Shape.LINE,11,24);
         final Shape shape;
         final int reach,delay;
         Move(Shape shape,int reach,int delay){this.shape=shape;this.reach=reach;this.delay=delay;}
@@ -180,6 +183,20 @@ public final class Hunter extends HostileEntity {
             return;
         }
         var target=getTarget();
+        if(kind().skill.equals("orbpiercer"))trackQuarry(target);
+        if(kind().skill.equals("carrion")&&target==null&&(age+getId())%220==0){
+            boolean heard=false;
+            for(var p:w.getPlayers())if(!p.isCreative()&&!p.isSpectator()&&squaredDistanceTo(p)<32*32){
+                p.sendMessage(Text.translatable("deepwell.wild.carrion"),true);
+                heard=true;
+            }
+            if(heard)playSound(SoundEvents.ENTITY_PLAYER_HURT,1.8f,1.14f);
+        }
+        if(kind().skill.equals("lurefin")&&isTouchingWater()){
+            if(target!=null&&!target.isTouchingWater()){setTarget(null);return;}
+            if((age+getId())%24==0&&w.getClosestPlayer(this,24)!=null)
+                w.spawnParticles(ParticleTypes.END_ROD,getX(),getEyeY()+.22,getZ(),2,.08,.06,.08,.004);
+        }
         if(target==null&&kind().skill.equals("mimic")&&(age+getId())%213==0&&w.getClosestPlayer(this,32)!=null){
             w.playSound(null,getBlockPos(),SoundEvents.GOAT_HORN_SOUNDS.get(2).value(),SoundCategory.HOSTILE,1.7f,1.46f);
             w.playSound(null,getBlockPos(),SoundEvents.ENTITY_CAT_HISS,SoundCategory.HOSTILE,.48f,1.3f);
@@ -196,13 +213,35 @@ public final class Hunter extends HostileEntity {
         if(!secondHit)sequence=(sequence+1)%1200;
         begin(w,next,target);
     }
+    /** Server players can report near-zero velocity even while moving. Sample
+     * actual positions, limit the lead and freeze the ring for the windup. */
+    private void trackQuarry(LivingEntity target) {
+        if(target==null){
+            sampledId=-1;quarrySample=null;lead=Vec3d.ZERO;
+            return;
+        }
+        int elapsed=age-sampledAge;
+        if(sampledId!=target.getId()||quarrySample==null||elapsed>12) {
+            sampledId=target.getId();quarrySample=target.getPos();sampledAge=age;lead=Vec3d.ZERO;
+        } else if(elapsed>=4) {
+            Vec3d pos=target.getPos();
+            Vec3d shift=pos.subtract(quarrySample).multiply(1,0,1);
+            lead=shift.multiply(Math.min(16.0/elapsed,4.0/Math.max(.01,shift.length())));
+            quarrySample=pos;sampledAge=age;
+        }
+    }
     private void begin(ServerWorld w,Move next,LivingEntity target) {
         move=next;origin=getPos();aim=target.getPos();
+        if(move==Move.ORBPIERCER)aim=aim.add(lead);
         windup=secondHit?12:next.delay+(kind().boss?4:0);
         dataTracker.set(POSE,(byte)1);
         getNavigation().stop();
         getLookControl().lookAt(target);
-        if(move==Move.MIMIC) {
+        if(move==Move.CARRION){
+            playSound(SoundEvents.ENTITY_PLAYER_HURT,1.5f,1.14f);
+            for(var bird:w.getEntitiesByType(kind().type,getBoundingBox().expand(14),Entity::isAlive))
+                if(bird!=this&&bird.getTarget()==null&&bird.canSee(target))bird.setTarget(target);
+        }else if(move==Move.MIMIC) {
             w.playSound(null,getBlockPos(),SoundEvents.GOAT_HORN_SOUNDS.get(2).value(),SoundCategory.HOSTILE,.54f,1.44f);
             if(target instanceof PlayerEntity p)p.sendMessage(Text.translatable("deepwell.wild.echo"),true);
         }else playSound(move==Move.BLOOMSTORM?SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME:SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE,.77f,1.27f);
@@ -233,7 +272,8 @@ public final class Hunter extends HostileEntity {
         ParticleEffect particle=hit?ParticleTypes.CLOUD:switch(move) {
             case SIPHON,BLOOMSTORM->ParticleTypes.HAPPY_VILLAGER;
             case VENOM,POLLEN,PIN->ParticleTypes.SPORE_BLOSSOM_AIR;
-            case ICE,INK,SURF,UNDERTOW->ParticleTypes.SNOWFLAKE;
+            case ICE,INK,SURF,UNDERTOW,LUREFIN->ParticleTypes.SNOWFLAKE;
+            case CARRION->ParticleTypes.CLOUD;
             case CHARGE,CHIMES,MIRROR,CLEAVE,BALANCE,TOLL->ParticleTypes.FLAME;
             case GUST,SNARE,CYCLONE,TETHER->ParticleTypes.END_ROD;
             default->ParticleTypes.WITCH;
@@ -276,7 +316,8 @@ public final class Hunter extends HostileEntity {
             }
             return;
         }
-        if(move==Move.REND||move==Move.DIVE||move==Move.CHARGE||move==Move.AMBUSH||move==Move.TAX||move==Move.HARPOON) {
+        if(move==Move.REND||move==Move.DIVE||move==Move.CHARGE||move==Move.AMBUSH||move==Move.TAX||
+                move==Move.HARPOON||move==Move.CARRION||move==Move.LUREFIN) {
             var v=aim.subtract(getPos()).normalize().multiply(move==Move.CHARGE?1.65:1.13);
             setVelocity(v.x,kind().flier||kind().swimmer?v.y:.32,v.z);
             velocityModified=true;
@@ -287,6 +328,7 @@ public final class Hunter extends HostileEntity {
     }
     private void strike(ServerWorld w,LivingEntity victim) {
         if(!victim.isAlive()||victim.getWorld()!=w||!touches(victim.getPos())||!canSee(victim))return;
+        if(move==Move.LUREFIN&&!victim.isTouchingWater())return;
         if(victim.isSneaking()&&(move==Move.GUST||move==Move.CYCLONE||move==Move.CHOIR))return;
         if(!victim.isOnGround()&&(move==Move.HAMMER||move==Move.CHIMES||move==Move.SURF&&!victim.isTouchingWater()))return;
         float amount=kind().data.damage()+(enraged?2:0);
@@ -302,6 +344,8 @@ public final class Hunter extends HostileEntity {
             case SPIT -> give(victim,StatusEffects.MINING_FATIGUE,120,1);
             case TETHER,HARPOON,CYCLONE,UNDERTOW -> impulse(victim,-.95,.22);
             case VENOM -> give(victim,StatusEffects.POISON,100,0);
+            case ORBPIERCER -> give(victim,StatusEffects.POISON,140,1);
+            case LUREFIN -> give(victim,StatusEffects.DARKNESS,54,0);
             case PIN -> give(victim,StatusEffects.SLOWNESS,32,5);
             case POLLEN -> {give(victim,StatusEffects.NAUSEA,140,0);give(victim,StatusEffects.WEAKNESS,100,0);}
             case ICE -> {victim.setFrozenTicks(220);give(victim,StatusEffects.SLOWNESS,80,1);}

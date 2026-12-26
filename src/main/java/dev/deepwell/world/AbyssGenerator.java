@@ -72,6 +72,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                 understory.populate();
                 DigSites.generate(chunk, land, seed);
                 Monuments.generate(chunk,land,seed);
+                SiteBuilder.generate(chunk,land,seed);
                 Heightmap.populateHeightmaps(chunk, EnumSet.of(Heightmap.Type.OCEAN_FLOOR_WG, Heightmap.Type.WORLD_SURFACE_WG));
                 return chunk;
             } finally {

@@ -8,6 +8,46 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HallInvariantTest {
+    @Test void oneLandmarkPerTwoByTwoWellsWithStableLocalCoordinates(){
+        var axes=new HashSet<String>();
+        for(long seed:new long[]{0,242,-300,Long.MIN_VALUE,Long.MAX_VALUE}) {
+            var land=new Landform(seed);
+            for(var layer:Stratum.values()) {
+                assertTrue(Landmark.forCell(seed,land,0,0,layer).present(),"Missing first site "+layer);
+                for(int a=-3;a<=3;a++)for(int b=-3;b<=3;b++) {
+                    int found=0;
+                    for(int i=a*2;i<a*2+2;i++)for(int j=b*2;j<b*2+2;j++) {
+                        var site=Landmark.forCell(seed,land,i,j,layer);
+                        if(!site.present())continue;
+                        found++;
+                        axes.add(site.dx()+","+site.dz());
+                        assertEquals(1,Math.abs(site.dx())+Math.abs(site.dz()));
+                        assertEquals(layer,Stratum.at(site.y()-14));
+                        assertEquals(layer,Stratum.at(site.y()+26));
+                        var hall=Hall.forCell(seed,land,i,j,layer);
+                        // Both the full footprint and the narrow approach stay in this cell.
+                        for(int z:new int[]{-43,-31,0,31}) {
+                            int w=z<-31?4:31;
+                            for(int x:new int[]{-w,0,w}) {
+                                int u=site.x(x,z),v=site.z(x,z);
+                                assertEquals(site,Landmark.at(seed,land,u,v,layer));
+                                assertEquals(x,site.u(u,v));assertEquals(z,site.v(u,v));
+                                assertTrue(site.overlaps(u,site.y(),v));
+                                // Compare actual geometry. The hall's broader reservation
+                                // also includes an unused buffer around its stone walls.
+                                int side=Math.abs(hall.u(u,v)),depth=hall.v(u,v);
+                                assertFalse(side<=22 && depth>=-8 && depth<=50);
+                                assertFalse(side<=8 && depth>=-87 && depth<=-71);
+                            }
+                        }
+                    }
+                    assertEquals(1,found,"Missing or duplicate landmark at "+a+","+b+" in "+layer);
+                }
+            }
+        }
+        assertEquals(4,axes.size());
+    }
+
     @Test void floorPlansNeverCrossCellBoundaries(){
         var all=new HashSet<Integer>();
         for(long seed:new long[]{0,242,-300,Long.MIN_VALUE,Long.MAX_VALUE}){

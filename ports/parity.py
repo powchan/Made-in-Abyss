@@ -156,7 +156,7 @@ def read(row):
                     require('assets/deepwell/'+ref in keys,(jar.name,k,ref))
                     assets.add(ref)
         translated=messages(z,keys,items,legacy)
-        require(len(loot)==553 and len(tags)==48,jar.name+' loot or tag count')
+        require(len(loot)==566 and len(tags)==48,jar.name+' loot or tag count')
         layers='rim forest fault goblets sea city vortex'.split()
         split_equipment=tuple(map(int,row['game'].split('.')))>=(1,21,2)
         require(repair==({k:{'values':['deepwell:'+k+'_ingot']} for k in layers} if split_equipment else {}),jar.name+' repair tags')
@@ -171,7 +171,7 @@ def read(row):
                     key={'F':'minecraft:feather','C':'minecraft:copper_ingot','S':'minecraft:stick'},
                     output=['minecraft:brush',1]),'Incorrect legacy brush')
             ac.pop('field_brush')
-        require(len(rc)==869,jar.name)
+        require(len(rc)==870,jar.name)
         return (rc,ac,loot,tags,translated),info
 
 

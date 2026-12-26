@@ -1,5 +1,6 @@
 package dev.deepwell.explore;
 
+import dev.deepwell.wild.FieldJournal;
 import dev.deepwell.world.Stratum;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,7 +35,7 @@ public final class Folio extends PersistentState {
     public int known(UUID id) { return page(id).known; }
     public int visited(UUID id) { return page(id).visited; }
     public boolean observe(UUID id,int position,boolean studied){
-        if(position<0||position>=67)return false;
+        if(position<0||position>=FieldJournal.COUNT)return false;
         var entry=page(id);
         boolean fresh=!entry.sightings.get(position);
         if(fresh||studied&&!entry.studies.get(position)){
@@ -95,8 +96,8 @@ public final class Folio extends PersistentState {
             var entry = book.page(id);
             entry.known = tag.getInt("Known");
             entry.visited = tag.getInt("Visited");
-            entry.studies.or(java.util.BitSet.valueOf(tag.getLongArray("Studies")).get(0,67));
-            entry.sightings.or(java.util.BitSet.valueOf(tag.getLongArray("Sightings")).get(0,67));
+            entry.studies.or(java.util.BitSet.valueOf(tag.getLongArray("Studies")).get(0,FieldJournal.COUNT));
+            entry.sightings.or(java.util.BitSet.valueOf(tag.getLongArray("Sightings")).get(0,FieldJournal.COUNT));
             entry.sightings.or(entry.studies);
             NbtList mail = tag.getList("Mail", NbtElement.COMPOUND_TYPE);
             for (int j = 0; j < Math.min(CAPACITY, mail.size()); j++) {

@@ -59,6 +59,7 @@ public final class Surveyor extends ExplorerItem {
         boolean camp=p.isSneaking();
         var from=p.getBlockPos();var w=p.getServerWorld();
         p.getItemCooldownManager().set(this,25);
+        if(hand==Hand.MAIN_HAND && SiteUse.navigate(p,camp))return TypedActionResult.consume(stack);
         var dest=nearest(w,from,camp);
         if(dest==null)Mechanism.tell(p,"gap");
         else {

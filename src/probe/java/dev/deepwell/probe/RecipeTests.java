@@ -54,7 +54,7 @@ public final class RecipeTests implements FabricGameTest {
             }
         }
         t.assertTrue(errors.isEmpty(), "Unusable crafts: " + errors);
-        t.assertTrue(shaped==427 && shapeless==113, "Craft coverage "+shaped+" / "+shapeless);
+        t.assertTrue(shaped==427 && shapeless==114, "Craft coverage "+shaped+" / "+shapeless);
         t.complete();
     }
 

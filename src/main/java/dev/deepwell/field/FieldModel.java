@@ -39,13 +39,27 @@ public final class FieldModel {
 
     private final long seed;
     private final double[] multipliers;
+    public record Shelter(int x,int y,int z,int radius,int rise,int fall) {
+        boolean contains(int px,int py,int pz) {
+            if(py-y>rise || y-py>fall)return false;
+            int a=px-x,b=pz-z;
+            return Math.abs(a)<=radius && Math.abs(b)<=radius && a*a+b*b<=radius*radius;
+        }
+    }
+    private final List<Shelter> shelters;
 
     public FieldModel(long seed, double[] multipliers) {
+        this(seed,multipliers,List.of());
+    }
+    public FieldModel(long seed,double[] multipliers,List<Shelter> shelters) {
+        this.shelters=List.copyOf(shelters);
         this.seed = Noise.mix(seed + 0x3f8b4dL);
         this.multipliers = multipliers.clone();
     }
 
     public double natural(int x, int y, int z) {
+        // The membrane blocks native pressure. Deliberate imports still arrive.
+        for(int i=0;i<shelters.size();i++)if(shelters.get(i).contains(x,y,z))return 0;
         Stratum band = Stratum.at(y);
         double a = Noise.n(seed, (x + y * 0.27) / 19.0, (z - y * 0.18) / 19.0);
         double b = Noise.n(seed + 19, (x - y * 0.31) / 8.0, (z + y * 0.22) / 8.0);

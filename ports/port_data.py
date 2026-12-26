@@ -76,6 +76,8 @@ def equipment(base,release,encode):
     strata=(base.parent/'java/dev/deepwell/world/Stratum.java').read_text('utf8')
     colors={name:int(value,16) for name,value in re.findall(r'\("(\w+)", "[IV]+", 0x(\w+)\)',strata)}
     eggs={'leafear':(0xb5cc7c,0x6a513e),'spineback':(0x7c4957,0xffcfb2),'lantern_claw':(0x316b83,0xf2bb69)}
+    for animal in json.loads((base/'deepwell-site-fauna.json').read_bytes()):
+        eggs[animal['id']]=(int(animal['tint'],16),colors[animal['layer']])
     for band in bands:
         layer=band['id']
         for animal in band['animals']:

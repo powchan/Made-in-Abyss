@@ -3,6 +3,7 @@ package dev.deepwell.wild;
 import dev.deepwell.Deepwell;
 import dev.deepwell.depth.Band;
 import dev.deepwell.explore.Folio;
+import dev.deepwell.fauna.Fauna;
 import dev.deepwell.probe.Explorer;
 import java.util.*;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
@@ -58,9 +59,23 @@ public final class JournalTests implements FabricGameTest {
                     c.assertTrue(v.index()==i&&v.product()!=null,"Missing profile "+i);
                     f.observe(bId,i,i%2==0);
                 }
-                c.assertTrue(types.size()==67,"Duplicate book entry");
+                c.assertTrue(types.size()==FieldJournal.COUNT,"Duplicate book entry");
+                c.assertTrue(FieldJournal.page(63).type()==Fauna.LEAFEAR && FieldJournal.page(64).type()==Fauna.SPINEBACK
+                        &&FieldJournal.page(65).type()==Fauna.LANTERN_CLAW && FieldJournal.page(66).type()==Fauna.EMPEROR,
+                        "Pre-expansion entries must keep their saved bit positions");
+                for(int i=0;i<Species.SITE_COUNT;i++) {
+                    var entry=FieldJournal.page(67+i);
+                    var kind=Species.site(i);
+                    c.assertTrue(entry.type()==kind.type&&entry.product()==kind.reward()
+                            &&entry.role().equals(kind.trader?"trader":"hostile"),"Wrong site profile "+i);
+                }
                 var save=Folio.read(f.writeNbt(new NbtCompound()));
-                c.assertTrue(save.sightings(bId).cardinality()==67&&save.studies(bId).cardinality()==34&&save.studies(id).cardinality()==2,"Journal progress not durable");
+                c.assertTrue(save.sightings(bId).cardinality()==FieldJournal.COUNT
+                        &&save.studies(bId).cardinality()==(FieldJournal.COUNT+1)/2
+                        &&save.studies(id).cardinality()==2,"Journal progress not durable");
+                for(int i=0;i<FieldJournal.COUNT;i++)
+                    c.assertTrue(save.sightings(bId).get(i)&&save.studies(bId).get(i)==(i%2==0),
+                            "Study bit changed after reload at "+i);
             }
             c.complete();
         },q,q.south(11));

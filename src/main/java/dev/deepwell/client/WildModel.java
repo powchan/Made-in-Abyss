@@ -28,6 +28,10 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             var s=Species.get(Band.of(layer),i);
             renderer(s.type,s);
         }
+        for(int i=0;i<Species.SITE_COUNT;i++){
+            var s=Species.site(i);
+            renderer(s.type,s);
+        }
     }
     private static <M extends PathAwareEntity> void renderer(EntityType<M> type,Species s) {
         var texture=Deepwell.id("textures/entity/"+s.data.id()+".png");
@@ -42,7 +46,11 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         ModelData data=new ModelData();
         Sculptor a=new Sculptor(data.getRoot());
         arthropod=one("beetle","spider","mantis","crab","centipede","scorpion");
-        if(arthropod)a.insect();
+        if(s.trader)a.market();
+        else if(one("orbpiercer"))a.quills();
+        else if(one("carrion"))a.scavenger();
+        else if(one("lurefin"))a.lurefin();
+        else if(arthropod)a.insect();
         else if(one("bird","owl","bat","moth","bee","heron"))a.flight();
         else if(one("eel","whale","fish","ray","shark"))a.ocean();
         else if(one("jelly","bud"))a.tendrils();
@@ -91,6 +99,143 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
                 cub(m,6,dx*side,y+.36f,z-.08f,Math.max(1,size-1),size,1);
                 cub(m,4,dx*side-.34f,y-size*.34f,z-.16f,1,1,1);
             }
+        }
+        /** A low, broad broth seller and a taller, three-fingered loom tender. */
+        void market(){
+            boolean cook=one("cook");
+            var m=box(0,cook?13:9,cook?11:12,cook?10:7);
+            int waist=cook?4:5;
+            cub(m,7,0,waist,0,cook?14:10,3,cook?11:8);
+            cub(m,1,0,1,cook?-5:-4,cook?10:7,9,1);
+            cub(m,3,0,-3.5f,0,cook?14:12,2,cook?11:8);
+            if(cook){
+                // Wide carved bowl, hot orange broth and an offset wooden spoon.
+                cub(m,2,0,3,-8,8,3,6);
+                cub(m,3,0,1,-8,10,2,7);
+                cub(m,4,0,.12f,-8,8,1,5);
+                cub(m,2,3,-1,-7,1,5,1);
+                cub(m,6,-1,-.5f,-7,2,1,1);
+            }else{
+                for(int side:new int[]{-1,1}){
+                    for(int h:new int[]{-5,3})cub(m,2,side*3,h,5,5,2,5);
+                    cub(m,side<0?3:4,side*3,-1,5,4,7,4);
+                    cub(m,1,side*3,-7,5,2,3,2);
+                    cub(m,3,side*3,4,-4.4f,1,6,1);
+                }
+            }
+            float torsoY=cook?14:13;
+            frame(m,torsoY,0);
+            var f=box(0,cook?10:8,7,7);
+            cub(f,1,0,1.7f,-3,7,3,3);
+            cub(f,2,0,1.3f,-4.5f,3,1,1);
+            cub(f,7,0,-3,0,cook?12:10,2,8);
+            if(cook){
+                cub(f,1,0,-4.4f,0,9,2,7);
+                cub(f,3,1,-5.6f,0,6,1,5);
+            }else{
+                cub(f,4,0,-4,-2,1,3,2);
+                cub(f,6,0,-1.7f,-3.8f,1,2,1);
+            }
+            eyes(f,cook?3.2f:2.35f,-.5f,-3.65f,2);
+            face(f,-7,-1);
+            for(int u:new int[]{-1,1}){
+                var pin=cub(shape(),0,0,0,0,2,4,3);
+                if(cook)cub(pin,3,u,2,0,2,3,2);
+                else{
+                    cub(pin,2,0,-3,0,1,4,1);
+                    cub(pin,4,0,-5,0,2,2,2);
+                    cub(pin,3,u,-1,0,1,4,1);
+                }
+                ear(pin,u*(cook?5:4),-1,0,0,0,u*(cook?-.7f:.67f));
+                var arm=cub(shape(),7,0,1,0,3,6,4);
+                cub(arm,0,0,4,-2,3,3,6);
+                cub(arm,1,-u,4,-5,3,2,2);
+                if(!cook)for(int t=-1;t<=1;t++)cub(arm,4,t,4,-6,1,1,3-Math.abs(t));
+                wing(arm,u*(cook?7:5),-2,-1,.05f,0,u*.13f);
+                var paw=cub(shape(),0,0,2,0,3,4,4);
+                cub(paw,2,0,3,-1,4,2,6);
+                foot(paw,u*3,20,0,0,-u*.13f,0);
+            }
+        }
+        void scavenger(){
+            var m=box(0,8,9,12);
+            cub(m,7,0,-3,1,9,5,11);cub(m,1,0,2,-4,7,6,7);
+            cub(m,3,0,4,-4,5,3,6);
+            frame(m,14,0);
+            var f=box(1,8,7,7);
+            cub(f,2,0,0,-4,6,3,5);
+            cub(f,4,0,-.5f,-7,4,2,6);
+            cub(f,2,0,1,-9.5f,3,3,2);
+            cub(f,3,0,3,-3,4,5,4);
+            eyes(f,3.05f,-1.3f,-3.6f,2);
+            face(f,-5,-4);
+            for(int u:new int[]{-1,1}){
+                ear(cub(shape(),7,0,-1,3,2,3,9),u*2.8f,-2,.5f,.5f,u*.21f,0);
+                var wing=cub(shape(),7,u*4,0,1,9,3,9);
+                cub(wing,0,u*11,0,2,7,2,9);
+                for(int n=0;n<5;n++){
+                    int reach=13-n*2;
+                    cub(wing,n%2==0?0:2,u*(7+n*2),.25f,4+n,reach,1,2);
+                    cub(wing,n%2==0?3:1,u*(7+n*2+reach/2),.25f,4+n,3,1,2);
+                }
+                wing(wing,u*3,-3,-2,-.05f,-u*.18f,-u*.16f);
+                var leg=cub(shape(),2,0,2,0,2,5,2);
+                for(int toe=-1;toe<=1;toe++)cub(leg,4,toe,4,-1,1,1,3);
+                foot(leg,2*u,19,2,0,0,0);
+            }
+            link(cub(shape(),7,0,0,4,7,2,10),0,5,-.16f);
+            link(cub(shape(),3,0,0,2,5,1,6),0,8,-.08f);
+        }
+        void quills(){
+            var m=box(0,12,10,15);
+            cub(m,1,0,4,0,11,4,13);cub(m,7,0,-3,0,14,7,13);
+            frame(m,13,1);
+            var f=box(0,9,8,7);
+            cub(f,1,0,2,-4,7,4,5);
+            cub(f,2,0,1,-6.7f,5,2,2);
+            eyes(f,2.9f,-.9f,-3.7f,2);
+            face(f,0,-8);
+            for(int side:new int[]{-1,1}){
+                ear(cub(shape(),4,0,2,0,1,5,1),side*2.7f,1,-5,-.16f,0,-side*.16f);
+                for(int end:new int[]{-1,1}){
+                    var leg=cub(shape(),0,0,2,0,4,6,5);
+                    cub(leg,2,0,5,-1,4,3,6);
+                    foot(leg,side*4,17.5f,1+end*5,0,0,0);
+                }
+            }
+            for(int row=0;row<4;row++)for(int side:new int[]{-1,1}){
+                var fan=shape();
+                for(int n=0;n<3;n++){
+                    int len=8+2*n-row;
+                    cub(fan,3,0,-1,n*2,2,4,2);
+                    cub(fan,4,0,-len*.5f,n*2,1,len,1);
+                    cub(fan,6,0,-len,n*2,1,2,1);
+                }
+                wing(fan,side*(1+row*1.6f),-5+row*.8f,-5+row*2,-.46f,0,side*(.12f+row*.34f));
+            }
+            link(cub(shape(),2,0,0,3,4,4,7),0,6,-.42f);
+            link(cub(shape(),4,0,0,3,2,2,7),0,5,-.42f);
+        }
+        void lurefin(){
+            var m=box(0,8,8,13);
+            cub(m,1,0,3.5f,0,7,2,11);cub(m,7,0,-5,0,2,4,7);
+            frame(m,18,0);
+            var f=box(0,10,7,6);
+            cub(f,2,0,1,-3,9,4,4);
+            cub(f,1,0,3,-4,9,1,4);
+            for(int t=-3;t<=3;t+=2)cub(f,4,t,.4f,-5,1,2,1);
+            eyes(f,3.55f,-1.4f,-3.1f,2);
+            face(f,0,-5);
+            var lure=cub(shape(),7,0,-2,0,1,5,1);
+            cub(lure,7,0,-4,-2,1,1,5);cub(lure,6,0,-3.8f,-5,3,3,3);
+            ear(lure,0,-2,0,0,0,0);
+            for(int side:new int[]{-1,1}){
+                var fin=cub(shape(),3,3*side,0,2,7,1,5);
+                cub(fin,6,6*side,0,3,1,1,4);
+                wing(fin,3*side,0,-2,-.4f,-side*.28f,.2f*side);
+            }
+            link(cub(shape(),0,0,0,3,5,6,7),0,5,0);
+            link(cub(shape(),7,0,0,3,2,8,7),0,5,0);
         }
         void crown(){
             if(s.band.index()==6) {
@@ -448,7 +593,9 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         for(int i=0;i<fins.size();i++){
             var part=fins.get(i);part.resetTransform();
             float side=i%2==0?-1:1;
-            if(rig.equals("bud"))part.pitch+=(attack?-.99f:breath*.18f);
+            if(s.trader)part.pitch+=breath*.055f+MathHelper.sin(age*.064f)*side*.06f;
+            else if(rig.equals("orbpiercer"))part.roll+=side*(attack?.4f:stun?-.3f:breath*.05f);
+            else if(rig.equals("bud"))part.pitch+=(attack?-.99f:breath*.18f);
             else if(rig.equals("golem")||rig.equals("ape"))part.pitch+=(attack?-2.23f:MathHelper.cos(stride*.83f)*step*side*.53f)-handSwingProgress*1.1f;
             else if(arthropod)part.pitch+=attack?-.93f:handSwingProgress*.68f+breath*.12f;
             else part.roll+=side*(stun?.78f:attack?-.65f:MathHelper.cos(age*speed)*(flier?.59f:.2f));

@@ -71,6 +71,8 @@ public class Mechanism extends Block {
                     tell(p,"stock");
                 }
             }
+            case "landmark" -> SiteUse.visit(b,w,pos,p);
+            case "atlas" -> SiteUse.atlas(p);
             case "workshop" -> Workshop.use(b,w,pos,p);
             case "trophy" -> w.setBlockState(pos,s.cycle(LIT),NOTIFY_ALL);
             case "ward" -> {

@@ -25,7 +25,8 @@ public final class Survey {
 
     /** Keep only immutable snapshots of loaded chunks, even when a relay changes mid-scan. */
     public Survey(ServerWorld world, BlockPos center, int radius) {
-        field = new FieldModel(world.getSeed(), Expeditions.config().stratumStrength);
+        field = new FieldModel(world.getSeed(), Expeditions.config().stratumStrength,
+                dev.deepwell.ruins.SiteUse.shelters(world,center,radius));
         int spread=radius+FieldModel.SEARCH;
         int x0=(center.getX()-spread)>>4, x1=(center.getX()+spread)>>4;
         int z0=(center.getZ()-spread)>>4, z1=(center.getZ()+spread)>>4;

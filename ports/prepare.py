@@ -12,6 +12,17 @@ def shared(path,text,v,loader):
     name=path.stem
     release=version(v)
     if release < (1,20,3):
+        if name in ('Hunter','Resident'):
+            # These releases predate the can_breathe_under_water entity tag.
+            # Mirror the swimmers and shore species in the resource generator.
+            text=text[:text.rfind('}')]+'''    @Override public boolean canBreatheInWater() {
+        return kind().swimmer || switch(kind().data.rig()) {
+            case "jelly", "whale", "otter", "turtle", "seal" -> true;
+            default -> super.canBreatheInWater();
+        };
+    }
+}
+'''
         if '/block/' in path.as_posix() or '/explore/' in path.as_posix() or '/depth/' in path.as_posix():
             text=re.sub(r'(?m)^.*?MapCodec<.*?getCodec\(\)\s*\{[^}]*\}\n?', '',text)
             text=re.sub(r'(?m)^.*?MapCodec<.*?=\s*createCodec\(.*?;\n','',text)

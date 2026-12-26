@@ -319,6 +319,14 @@
     "deepwell:vortex_workshop",
     "deepwell:vortex_trap",
     "deepwell:vortex_trophy",
-    "deepwell:vortex_ward"
+    "deepwell:vortex_ward",
+    "deepwell:rim_landmark",
+    "deepwell:forest_landmark",
+    "deepwell:fault_landmark",
+    "deepwell:goblets_landmark",
+    "deepwell:sea_landmark",
+    "deepwell:city_landmark",
+    "deepwell:vortex_landmark",
+    "deepwell:vortex_atlas"
   ]
 }

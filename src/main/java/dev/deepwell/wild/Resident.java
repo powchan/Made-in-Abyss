@@ -15,6 +15,7 @@ import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.recipe.Ingredient;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.*;
 import net.minecraft.text.Text;
@@ -42,6 +43,12 @@ public final class Resident extends PathAwareEntity {
     }
     @Override protected void initGoals() {
         Species s=kind();
+        if(s.trader){
+            goalSelector.add(0,new SwimGoal(this));
+            goalSelector.add(1,new LookAtEntityGoal(this,PlayerEntity.class,9));
+            goalSelector.add(2,new LookAroundGoal(this));
+            return;
+        }
         s.wander(this,goalSelector);
         if(s.data.damage()>0){
             goalSelector.add(1,new MeleeAttackGoal(this,1.1,false));
@@ -49,7 +56,15 @@ public final class Resident extends PathAwareEntity {
         }else goalSelector.add(1,new FleeEntityGoal<>(this,Hunter.class,8,1.1,1.25));
         goalSelector.add(3,new TemptGoal(this,1.12,Ingredient.ofItems(s.food()),false));
     }
+    @Override public boolean damage(DamageSource src,float amount) {
+        boolean hit=super.damage(src,amount);
+        if(hit&&amount>0&&kind().trader&&src.getAttacker() instanceof ServerPlayerEntity p
+                &&!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS))
+            dev.deepwell.ruins.SiteUse.owe(p);
+        return hit;
+    }
     @Override protected SoundEvent getAmbientSound() {
+        if(kind().trader)return SoundEvents.ENTITY_VILLAGER_AMBIENT;
         if(kind().swimmer)return SoundEvents.ENTITY_COD_AMBIENT;
         if(kind().flier)return SoundEvents.ENTITY_PARROT_AMBIENT;
         return switch(kind().data.slot()) {
@@ -136,8 +151,41 @@ public final class Resident extends PathAwareEntity {
             default -> throw new IllegalStateException(kind().skill);
         }
     }
+    /** Shop offers are one-way and explicit. Empty hand only asks the price.
+     * Reuse the per-entity saved restock tick, so relogging cannot refill a stall. */
+    private ActionResult trade(PlayerEntity p,Hand hand,Species s) {
+        var held=p.getStackInHand(hand);
+        boolean weaver=s.skill.equals("weaver");
+        Item desired=weaver?Catalog.FLUFF:Catalog.SALT;
+        boolean buying=held.isOf(Catalog.PEARL);
+        if(!buying&&!held.isOf(desired)&&!held.isEmpty())return super.interactMob(p,hand);
+        if(getWorld() instanceof ServerWorld w) {
+            int cost=buying?1:weaver?4:2;
+            if(held.isEmpty()||held.getCount()<cost) {
+                p.sendMessage(Text.translatable("deepwell.wild."+s.skill),true);
+            } else if(!(p instanceof ServerPlayerEntity customer)||!dev.deepwell.ruins.SiteUse.settled(customer)){
+                return ActionResult.success(false);
+            } else if(ready>w.getTime()){
+                p.sendMessage(Text.translatable("deepwell.wild.restock",(ready-w.getTime()+19)/20),true);
+            } else {
+                Item payment=held.getItem();
+                Item output=buying?s.reward():Catalog.PEARL;
+                int count=buying&&weaver?2:1;
+                ready=w.getTime()+100;
+                if(!p.isCreative())held.decrement(cost);
+                p.getInventory().offerOrDrop(new ItemStack(output,count));
+                FieldJournal.study(p,this);
+                p.sendMessage(Text.translatable("deepwell.wild.deal",payment.getName(),cost,output.getName(),count),true);
+                w.spawnParticles(ParticleTypes.HAPPY_VILLAGER,getX(),getEyeY(),getZ(),4,.28,.14,.28,.02);
+                playSound(SoundEvents.ENTITY_VILLAGER_YES,.75f,weaver?1.35f:.78f);
+            }
+        }
+        return ActionResult.success(getWorld().isClient);
+    }
+    @Override public boolean isPushable(){return !kind().trader&&super.isPushable();}
     @Override protected ActionResult interactMob(PlayerEntity p,Hand hand) {
         var s=kind();
+        if(s.trader)return trade(p,hand,s);
         var food=p.getStackInHand(hand);
         if(!food.isOf(s.food())) {
             if(food.isEmpty()&&!getWorld().isClient)p.sendMessage(Text.translatable("deepwell.wild.prefers",s.food().getName()),true);
