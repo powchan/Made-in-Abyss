@@ -61,13 +61,13 @@ def tile(key):
 
 def shortcut():
     return ('<section class="gd-shortcut"><a href="#guides">' + img('field_journal', 41)
-            + '<span><b>探窟教程</b><small>开井备料、逐层解谜和回程救援</small></span>'
+            + '<span><b>分项教程</b><small>查配方、看机关解法，或找一条回家的路</small></span>'
             + f'<em>全部 {len(course)} 篇</em>' + el('right', 15)
             + '</a><a class="gd-next" data-resume href="#guide-install">开始第一篇</a></section>')
 
 
 def introduction():
-    body = ('<section class="gd-dashboard"><div><b>我的进度</b><span data-total></span></div>'
+    body = ('<section class="gd-dashboard"><div><b>分项教程</b><span data-total></span></div>'
             '<progress max="100" value="0" aria-label="全部教程完成进度"></progress>'
             '<a class="gd-next" data-resume href="#guide-install">开始第一篇</a></section>'
             '<p class="gd-local">勾选做过的步骤，回来后从上次的进度继续。记录只保存在当前浏览器，可在'
@@ -80,28 +80,50 @@ def introduction():
         body += (f'<section data-course-group="{label}">' + h(label, f'{len(keys)} 篇')
                  + '<div class="gd-cards">' + ''.join(tile(k) for k in keys) + '</div></section>')
     body += '<p hidden id="course-done">已经完成全部教程。选择“全部”可以回看步骤。</p>'
-    chapter('guides', '第一次来，先学开井和返程。已经在深渊里，可以直接选当前地层，或看怎样寄货、制作白笛和营救同伴。所有教程均可自由跳读。',
+    chapter('guides', '想从头玩到井底，打开全程攻略。只差一个操作，往下选一篇就好。安装、摆锚、解谜、寄货和回家，都可以单独查。',
             body, 'field_journal', keywords='攻略 教程 教学 路线 新手 入门 指南 通关 怎么玩')
+
+
+# Each lesson answers a particular situation. Do not reshuffle the old progress IDs.
+ACTIONS = {
+    'install':'先试一份新存档', 'pack':'在工作台前', 'gate':'从基岩到锚门',
+    'dig':'从挖到土到开出遗物', 'climb':'在短梯上试两趟', 'shaft':'从下往上接两枚锚',
+    'map':'三件工具分别找什么', 'rim':'先看碑上的顺序','forest':'试听时把笛子收起来',
+    'fault':'从哪根桩开跑','goblets':'水、叶、露分别放哪里','sea':'先拧一只，再回去换气',
+    'city':'读数不对，先关掉多出来的','vortex':'从最左边那一位开始',
+    'gear':'四锭铜怎么分','camp':'先种，再煮','mail':'给自己寄一小包',
+    'whistle':'每层留一份材料','trade':'谁收兽材，谁卖石头','boss':'从入口路碑找到唤兽台',
+    'crown':'先收好第二颗星','rescue':'先找到门，再想办法出去'
+}
+
+
+RESULTS = {
+    'install':'回到启动器前', 'pack':'关上箱子前', 'gate':'再试一次', 'dig':'带回井下试试',
+    'climb':'什么时候再爬', 'shaft':'怎样看出锚在工作', 'map':'打开宝匣看看',
+    'gear':'背包里还剩什么', 'camp':'开饭了', 'mail':'到地面收件',
+    'whistle':'试吹一次', 'trade':'买完再看副手', 'boss':'捡起掉落物',
+    'crown':'等队友靠近再用', 'rescue':'清点同行的人'
+}
 
 
 def article(key, item, order):
     block = course[key]
-    body = ('<div class="gd-pack">' + el('box', 20) + '<div><b>动手前</b>'
+    body = ('<div class="gd-pack">' + el('box', 20) + '<div>'
             + p(item['pack']) + '</div></div>')
     if item['photo']:
         body += photo(*item['photo'], cls='gd-picture')
     body += item['demo']
-    body += ('<div class="gd-head">' + h('跟着做') + progress(key) + '</div>'
-             '<p class="gd-local">每做完一步就勾选右侧方框，进度只记在本机。<span data-volatile></span></p>')
+    body += ('<div class="gd-head">' + h(ACTIONS[key[6:]]) + progress(key) + '</div>'
+             '<p class="gd-local">勾过的步骤会保存在这台设备上。<span data-volatile></span></p>')
     body += '<ol class="gd-steps">'
     for i, (title, detail) in enumerate(item['steps']):
         value = f'{key}.{i}'
         body += (f'<li><label><span>{i+1:02d}</span><b>{escape(title)}</b>'
                  f'<input type="checkbox" data-list="study" value="{value}" aria-label="完成第{i+1}步，{escape(title)}"></label>'
                  + p(detail) + '</li>')
-    body += '</ol>' + note('完成标志', item['check']) + item['extra']
-    body += h('卡在哪里？') + ''.join(collapsible(q, a) for q, a in item['problems'])
-    body += h('接着查') + '<div class="gd-links">' + ''.join(
+    body += '</ol>' + note('开完匣子以后' if block['group']=='七层实战' else RESULTS[key[6:]],item['check']) + item['extra']
+    body += h('常见问题') + ''.join(collapsible(q, a) for q, a in item['problems'])
+    body += h('相关词条') + '<div class="gd-links">' + ''.join(
         link(k) for k in item['links'].split()) + '</div>'
     i = order.index(key)
     body += '<nav class="gd-adj" aria-label="教程翻页">'
@@ -138,7 +160,7 @@ def connect():
 
 def install():
     global current
-    titles['guides']='探窟教程'
+    titles['guides']='分项教程'
     sections[0][1].insert(1, ('guides','book'))
     for current, build in enumerate((introductions,crossings,projects)):
         build(lesson)

@@ -39,8 +39,13 @@ expansion.install(inv,cat)
 machine_names=v2.tables
 import tutorials
 tutorials.install()
+import journey
+journey.install()
+import handbook
+action_total=handbook.install()
+assert action_total==55
 def second_verify():
-    assert len(pages)==len(set(pages))==921+1+len(tutorials.course),len(pages)
+    assert len(pages)==len(set(pages))==921+1+len(tutorials.course)+2+len(journey.journey),len(pages)
     assert sum(len(x['steps']) for x in tutorials.course.values())==100
     assert set(tutorials.course)=={k for k,p in pages.items() if p['main']=='guides' and k!='guides'}
     assert set(allrecipes)==set(recipes)==set(recipe_group)
@@ -71,13 +76,13 @@ assert len(pack_names)==9 and set(pack_names)<=set(pages)
 payload=dict(eggColors=v2.eggs,regions=v2.regions,pages=pages,inventory=inv,cat=cat,packNames=pack_names,creatures=creatures,recipes={k:dict(cost=v['cost'],count=v['count'],group=recipe_group[k],region=v2.regions.get(v['out'],-2),html=cook(k),text=machine_names[v.get('mode','crafting_shaped')]+' '+names[v['out']]+' '+k+' '+' '.join(names[t] for t in v['cost'])) for k,v in recipes.items()},
              roman=roman,layers=layer_ids,relics=relic_ids,icons=icons,models=models,shots=shots)
 import downloads
-payload.update(art={k:inline((SRC/'art'/(k+'.jpg')).read_bytes(),'jpeg') for k in ('rim','descent')},
+payload.update(journey=journey.journey,arrivals=journey.hints,art={k:inline((SRC/'art'/(k+'.jpg')).read_bytes(),'jpeg') for k in ('rim','descent')},
                downloads=downloads.catalog(),course=tutorials.course, shopping=tutorials.shopping())
 def build():
     OUT.mkdir(exist_ok=True)
     source=(SRC/'shell.html').read_text('utf8')
-    replacements={'NAV':nav(),'CSS':'\n'.join((SRC/n).read_text('utf8') for n in ['skin.css','tutorials.css','downloads.css','journal.css']),
-                   'JS':'\n'.join((SRC/n).read_text('utf8') for n in ['downloads.js','app.js','tutorials.js']),
+    replacements={'NAV':nav(),'CSS':'\n'.join((SRC/n).read_text('utf8') for n in ['skin.css','tutorials.css','downloads.css','journal.css','journey.css']),
+                   'JS':'\n'.join((SRC/n).read_text('utf8') for n in ['downloads.js','app.js','tutorials.js','journey.js']),
                    'DATA':q(payload),'BADGE':icons['badge'],'COUNT':str(len(pages))}
     for key,txt in replacements.items():source=source.replace('@@'+key+'@@',txt)
     assert '@@' not in source

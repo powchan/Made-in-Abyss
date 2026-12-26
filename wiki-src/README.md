@@ -9,7 +9,7 @@
 1. 将本版 `Made-in-Abyss-2.1.0-report.zip` 解压到工作目录下的 `report`，确认存在 `report\screenshots\atlas`。也可以用自己运行四个测试场景所得的原图目录。
 2. 运行下方命令，将游戏截图转为 JPEG 并嵌入单文件 Wiki。脚本选取 68 张原始截图。只做编码转换，保留实际拍摄内容。第一版截图与旧缓存均不需要。
 3. `verify.py` 在项目的 `.cache` 下生成浏览器测试页面。用单独的本地浏览器配置打开 `wiki-check.html`，等待界面报告检查结果。多宽度组合页面有 `wiki-checksmall.html`、`wiki-checktab.html` 和 `wiki-checkwide.html`。如浏览器禁止本地框架共享文件，用临时静态服务器仅在本机浏览这些测试页。成品 Wiki 本身不要求开启文件访问选项。
-4. `primer.py` 生成适合 A4 的 `tmp\pdfs\primer-2.1.0.html`。用 Chromium 浏览器打印，比例 100%，启用背景图形，无边距，关闭页眉页脚。保存为 `output\pdf\Made-in-Abyss-2.1.0-Guide.pdf`，检查输出共 10 页。在不打包的情况下试用离线百科时，将同一份 PDF 另存为 `wiki\来自深渊-探窟入门.pdf`，让下载区的相对链接也能打开。
+4. `primer.py` 生成适合 A4 的 `tmp\pdfs\primer-2.1.0.html`。用 Chromium 浏览器打印，比例 100%，启用背景图形，无边距，关闭页眉页脚。保存为 `output\pdf\Made-in-Abyss-2.1.0-Guide.pdf`，检查输出共 24 页，点击第 2 页目录、第 24 页速查的页码和各页底部的翻页链接。文件内部跳转可离线用，在线详解需要联网。在不打包的情况下试用离线百科时，将同一份 PDF 另存为 `wiki\来自深渊-探窟入门.pdf`，让下载区的相对链接也能打开。
 
 ```powershell
 .\wiki-src\pack-v2.ps1 -Atlas report\screenshots\atlas -Base report\screenshots\base -Expedition report\screenshots\expedition -Pair report\screenshots\pair
@@ -29,13 +29,17 @@ python -X utf8 wiki-src/primer.py
 
 ## 探窟教程
 
-[教程目录](https://powchan.github.io/made-in-abyss/wiki/#guides)覆盖初次探窟、七层实战与专项技巧。教程页的勾选进度、行囊清单和笔记由浏览器本地管理。计算器不会读取玩家存档。
+[七层全程攻略](https://powchan.github.io/made-in-abyss/wiki/#journey) 从第一次下井讲到带冠冕回家。[分项教程](https://powchan.github.io/made-in-abyss/wiki/#guides) 可以单独查安装、发掘、七层机关、装备与救援。勾选进度、行囊清单和笔记由浏览器保管，页面不会读取玩家存档。
+
+- `journey_data.py` 编写十章路线。`journey.py` 把每章的三个路标、对应配方、七层地图和分项教程连起来。`journey.js`、`journey.css` 负责接续阅读、筛选和排版。保留章节键名和路标顺序，以免读者勾选的进度错位。
+- `handbook.py` 维护 [主副手速查](https://powchan.github.io/made-in-abyss/wiki/#hands) 的 55 种操作。主手、副手、准星目标与是否潜行要分别对照对应交互代码。
+- `primer.py` 和 `primer.css` 输出 A4 入门手册。游戏版本、合成格、物品名、图标和图片取自 Wiki 使用的同一份数据。重新输出后核对七层高度、机关示例、内部目录、页脚间距和所有链接。
 
 - `tutorial_start.py` 编写入门流程。索引以 1.20.4 的 869 条通用配方为准，刷子页另画了 1.19 系列的竖排羽毛配方。
 - `tutorial_layers.py` 记录七层的实际操作，例题对应实测包的 `evidence/route/puzzles.txt`。实际解谜以当前存档路碑为准。
 - `tutorial_projects.py` 讲解装备、营地、寄货、白笛、交易、两类首领和返程救援。
 - `tutorials.py` 生成目录、步骤与相关词条链接。调整步骤次序时请兼顾浏览器里已保存的勾选记录。`tutorials.js` 和 `tutorials.css` 提供交互和版式。
-- `checks.js` 检查下载入口、教程筛选、进度导出、练习反馈、用料与负荷等计算。线上版和单文件版都能从首页跳到 [GitHub 最新发布页](https://github.com/powchan/Made-in-Abyss/releases/latest)。
+- `checks.js` 检查全程攻略、30 个路标、速查检索、下载入口、教程筛选、进度导出、练习反馈、用料与负荷等计算。线上版和单文件版都能从首页跳到 [GitHub 最新发布页](https://github.com/powchan/Made-in-Abyss/releases/latest)。
 
 ## 发布到静态站点
 

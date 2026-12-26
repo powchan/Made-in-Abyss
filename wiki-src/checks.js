@@ -11,11 +11,11 @@
   window.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))
   window.addEventListener('error',e=>errors.push(String(e.message)+' at '+e.lineno+':'+e.colno))
   try{
-    memory.book=[];memory.pack=[];memory.fav=[];memory.study=[];memory.note=''
+    memory.book=[];memory.pack=[];memory.fav=[];memory.study=[];memory.trail=[];memory.note=''
     const keys=new Set()
     const full=window===window.parent||innerWidth===1350
     const selection = Object.keys(pages).filter((k,i)=>full||!DB.regions.hasOwnProperty(k)||k.startsWith('hall-')||k.startsWith('sea_')||i%26===0)
-    t(Object.keys(pages).length===944&&Object.keys(DB.course).length===22,'catalog size')
+    t(Object.keys(pages).length===956&&Object.keys(DB.course).length===22,'catalog size')
     t(DB.creatures.length===67,'creatures')
     t(pages['rim_ward'].title==='祈风警示灯'&&pages['entity-rim_ward'].title==='鸣角鹿','different registries')
     for(const k of selection){
@@ -71,6 +71,58 @@
         for(let e of $$('main img[data-pix]'))keys.add(e.dataset.pix)
         for(let e of $$('main .recipe'))t(e.querySelectorAll('.slot').length===(e.classList.contains('proc')?2:9),k+' recipe width')
     }
+    t(tripIds.size===30&&Object.keys(DB.journey).length===10,'route markers')
+    render('home')
+    t($('.cover .solid').hash==='#journey','start from the cover')
+    const trailOrder=['start',...layers,'crown','home'].map(k=>'trip-'+k)
+    const legacy=JSON.stringify([memory.study,memory.fav,memory.note,memory.book,memory.pack])
+    render('journey')
+    t($$('[data-trip]').map(a=>a.hash).join()===trailOrder.map(k=>'#'+k).join(),'all ten stops')
+    t($('[data-continue]').hash==='#trip-start','fresh route')
+    t(lookup('目标是什么')[0]==='journey','why to play')
+    t(lookup('主副手速查')[0]==='hands','find interaction list')
+    DB.arrivals.forEach(({go,text},i)=>{
+      by('jr-where').value=i;by('jr-where').dispatchEvent(new Event('change',{bubbles:true}))
+      t(by('jr-go').hash==='#'+go&&by('jr-advice').textContent===text&&!!pages[go],'resume by situation '+go)
+      t(root.scrollWidth<=root.clientWidth+1,'quick links width '+i)
+    })
+    for(const [i,k] of trailOrder.entries()){
+      render(k)
+      t($$('.jr-adj a').map(a=>a.hash).join()==='#'+(trailOrder[i-1]||'journey')+',#'+(trailOrder[i+1]||'journey'),k+' connected route')
+      t($('.jr-side a[href="#hands"]')&&document.querySelectorAll('[data-list=trail]').length===3,'route bar '+k)
+      for(const d of $$('main details'))d.open=true
+      t(root.scrollWidth<=root.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1,'route expanded '+k)
+      for(const a of $$('.jr-story .recipe'))t(a.scrollWidth<=a.clientWidth+1,'recipe: '+a.dataset.rid+' '+k)
+      const first=$('[data-list=trail]');first.click()
+      t(notesText().includes('☑ '+DB.journey[k].checks[0]),'note includes milestone '+k)
+      render('journey')
+      t($('[data-continue]').hash==='#'+k,'partial route points back '+k)
+      render(k)
+      t($('[data-list=trail]').checked,'checked route '+k)
+      $$('[data-list=trail]:not(:checked)').forEach(x=>x.click())
+      render('journey')
+      t($('[data-continue]').hash==='#'+(trailOrder[i+1]||'journey'),'next destination '+k)
+    }
+    t(memory.trail.length===30&&$$('.jr-path .is-done').length===10,'entire route')
+    render('saved')
+    t($$('#jr-review a.mini').length===10&&by('jr-review').textContent.includes('30 / 30'),'notes show full trail')
+    t(legacy===JSON.stringify([memory.study,memory.fav,memory.note,memory.book,memory.pack]),'legacy lists isolated')
+    memory.trail=[];writeMemory()
+    render('hands')
+    const acts=()=>$$('.jr-action:not([hidden])')
+    t(acts().length===55,'all quick reference rows')
+    for(const [name,n] of Object.entries({'开井与认路':11,'找土与鉴定':11,'遗迹与机关':11,'七层工坊':7,'营地与寄件':9,'首领与返程':6})){
+      by('jr-category').value=name;by('jr-category').dispatchEvent(new Event('change',{bubbles:true}))
+      t(acts().length===n&&$$('.jr-group:not([hidden])').length===1,'filter '+name)
+    }
+    cb('jr-clear')
+    for(const [q,name] of [['白笛 黑笛','刻名白笛'],['甲皇 渊底星','召唤鸣渊甲皇'],['架桥','架桥机'],['寄货 传报船','寄货'],['水下 气阀','五层开阀'],['绳子','接长探窟绳'],['甲皇在哪','召唤鸣渊甲皇'],['回主世界','下井或回家'],['做饭','煮永恒香露汤'],['寄东西','寄货'],['卖遗物','取得价值珠']]){
+      change('jr-search',q)
+      t(acts().some(el=>el.querySelector('h3').textContent.includes(name)),'hand lookup '+q)
+    }
+    change('jr-search','---NO-SUCH-ACTION---')
+    t(acts().length===0&&by('jr-result').textContent.includes('没有匹配'),'lookup empty')
+    cb('jr-clear');t(acts().length===55,'clear both filters')
     render('guides')
     t(studyIds.size===100,'unique guide steps')
     for(const [q,k] of [['怎么进深渊','gate'],['怎么回主世界','rescue'],['水下怎么呼吸','sea'],['星环怎么转','vortex'],['怎么做白笛','whistle'],['怎么寄东西','mail']]){
@@ -144,10 +196,11 @@
     render('atlas')
     for(let h=-384;h<=287;h++){
        change('height',h)
+       t(!by('walk-at-height').hidden&&by('walk-at-height').hash==='#trip-'+layers[Math.floor((287-h)/96)],'walk at height '+h)
        t($('#at-height a').hash==='#'+layers[Math.floor((287-h)/96)],'height '+h)
        t($('.cut-strip.selected').hash===$('#at-height a').hash&&$('.cut-row.selected a').hash===$('#at-height a').hash,'height marking '+h)
     }
-    for(const h of [288,-385,10.5,'']){change('height',h);t(!$('#at-height a')&&!$('.cut-band .selected'),'out of bounds')}
+    for(const h of [288,-385,10.5,'']){change('height',h);t(by('walk-at-height').hidden&&!$('#at-height a')&&!$('.cut-band .selected'),'out of bounds')}
     for(const [i,k] of layers.entries()){
        const area=$('[data-zone="'+i+'"]'),row=$('[data-depth="'+i+'"]')
        const u=area.getBoundingClientRect(),v=row.getBoundingClientRect()

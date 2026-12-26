@@ -1,191 +1,535 @@
-"""Illustrated starter book printed locally with Chromium. All data and images are local."""
-from atlasdata import *
-from strata import places,damage,effects
-from expansion import hplan
+"""Build the self-contained A4 field guide. The same catalog feeds both editions."""
+from html import escape
+from build import (ROOT, SRC, shots, icons, recipes, titles, layer_ids, pages,
+                   relic_ids, strata, inline, payload)
+from journey_data import TRIPS
 
-OUTDIR=ROOT/'tmp'/'pdfs'
-PDF=ROOT/'output'/'pdf'
-OUTDIR.mkdir(exist_ok=True,parents=True)
-PDF.mkdir(exist_ok=True,parents=True)
-expand(allids+special+['brush','spectral_arrow'],{},{})
-photo_update()
-shots['rim-painting']=inline((SRC/'art/rim.jpg').read_bytes(),'jpeg')
-pages_out=[]
-WIKI='https://powchan.github.io/made-in-abyss/wiki/'
-chapters=[
-    ('guides','全部教程'),('guide-gate','第一次开井'),('guide-dig','发掘与鉴定'),
-    ('divert','试算导流'),('atlas','按高度查层'),('bestiary','生物图鉴'),
-    ('equipment','计算备料'),('ruins','遗迹平面图'),('guide-map','定位遗迹'),('guide-mail','传报船寄货')
+OUTDIR = ROOT / 'tmp' / 'pdfs'
+OUTDIR.mkdir(exist_ok=True, parents=True)
+WIKI = 'https://powchan.github.io/made-in-abyss/wiki/'
+CHAPTERS = []
+ART = {k: inline((SRC / 'art' / (k + '.jpg')).read_bytes(), 'jpeg')
+       for k in ['rim', 'descent']}
+
+
+def supported_games():
+    # Cover every actual download, including patch versions only shipped for Fabric.
+    builds = {}
+    for row in payload['downloads']:
+        builds.setdefault((row['java'], row['game']), set()).add(row['loader'])
+    groups = {}
+    for (java, game), loaders in builds.items():
+        groups.setdefault((java, tuple(sorted(loaders))), []).append(game)
+    lines = []
+    for (java, loaders), games in sorted(groups.items()):
+        games.sort(key=lambda g: tuple(map(int, g.split('.'))))
+        span = '、'.join(games)
+        if (java == 17 and games == ['1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4',
+                                   '1.20', '1.20.1', '1.20.2', '1.20.3', '1.20.4']):
+            span = games[0] + ' 至 ' + games[-1]
+        label = ' 或 '.join(x.title() for x in reversed(loaders))
+        lines.append((span, java, ('只提供 ' if len(loaders) == 1 else '') + label))
+    return table('游戏版本/Java/加载器', lines)
+
+
+def link(n, label=''):
+    assert 1 <= n <= 24
+    return f'<a href="#p{n:02}">{label or f"第 {n} 页"}</a>'
+
+
+def web(key, label='在线详解'):
+    assert key in pages
+    return f'<a href="{WIKI}#{key}">{label} ↗</a>'
+
+
+def icon(key, size=39):
+    if key == 'relay':
+        key = 'deepwell:block/relay_dial'
+    return f'<img class="item" width="{size}" height="{size}" src="{icons[key]}" alt="">'
+
+
+def photo(key, caption, cls=''):
+    return (f'<figure class="{cls}"><img class="shot" src="{shots[key]}" alt="{escape(caption)}">'
+            + (f'<figcaption>{caption}</figcaption>' if caption else '') + '</figure>')
+
+
+def pair(*parts, cls=''):
+    return f'<div class="pair {cls}">' + ''.join(parts) + '</div>'
+
+
+def para(s):
+    return ''.join(f'<p>{line}</p>' for line in s.split('|'))
+
+
+def step(name, lines, item=''):
+    return ('<article>' + (icon(item) if item else '')
+            + '<div><h2>' + name + '</h2>' + para(lines) + '</div></article>')
+
+
+def note(name, lines, cls=''):
+    return f'<aside class="{cls}"><b>{name}</b>　{lines}</aside>'
+
+
+def band(s):
+    return f'<div class="band">{s}</div>'
+
+
+def table(head, rows, cls=''):
+    body = ''.join('<tr>' + ''.join(f'<td>{cell}</td>' for cell in row) + '</tr>'
+                   for row in rows)
+    return (f'<table class="{cls}"><thead><tr>'
+            + ''.join(f'<th>{s}</th>' for s in head.split('/'))
+            + '</tr></thead><tbody>' + body + '</tbody></table>')
+
+
+def grid(key, hint=''):
+    if key == 'brush':
+        slots = [None, 'feather', None, None, 'copper_ingot', None, None, 'stick', None]
+        name, n = '刷子', 1
+    else:
+        r = recipes[key]
+        slots, n, name = r['slots'], r['count'], titles[r['out']]
+        assert not r['free'] and len(slots) == 9
+    cells = ''.join('<span' + ('>' + titles[k] if k else ' class="empty">') + '</span>'
+                    for k in slots)
+    badge = icon(key, 28) if key in icons or key == 'relay' else ''
+    return ('<div class="recipe"><div class="recipehead">' + badge
+            + f'<h2>{name} × {n}</h2></div><div class="slots">' + cells + '</div>'
+            + (f'<p>{hint}</p>' if hint else '') + '</div>')
+
+
+def page(section, title, lead, body, key, which, onward='', cls=''):
+    n = len(CHAPTERS) + 1
+    turn = (link(n-1, '上一页') + '　' + link(2, '目录') + '　'
+            + (link(n+1, '下一页') if n < 24 else link(1, '封面')))
+    CHAPTERS.append(f"""
+    <section class="sheet {cls}" id="p{n:02}">
+      <header><div>{icon('red_whistle', 23)} 来自深渊　<span>探窟入门</span></div>
+        <div>{section}　<span> /　2.1.0</span></div></header>
+      <main><h1>{title}</h1><div class="lead">{lead}</div>{body}</main>
+      <footer><div>{onward}</div><nav><span>{turn}</span>{web(key,which)}
+        <strong>{n:02}</strong></nav></footer>
+    </section>""")
+
+
+def cover():
+    CHAPTERS.append(f"""
+    <section class="sheet cover" id="p01">
+      <div class="landscape" style="background-image:linear-gradient(0deg,rgba(24,43,57,.82),transparent 52%),url('{ART['rim']}')">
+        <div class="edition">{icon('red_whistle',35)} 探窟手册　　　模组 2.1.0</div>
+        <div class="title"><span>MADE IN ABYSS</span><h1>来自深渊</h1></div>
+      </div>
+      <div class="coverbody">
+        <div class="over">MINECRAFT　JAVA 版　　 /　　 FABRIC　·　FORGE</div>
+        <h2>探窟入门</h2>
+        <p class="promise">从第一口井到第七层，再把冠冕带回家。</p>
+        <div class="covertrip">
+          <div>{icon('bedrock_drill',47)}{link(4,'第一次下井')}<small>04　做四件工具</small></div>
+          <div>{icon('white_whistle',47)}{link(14,'刻自己的白笛')}<small>14　还来之都</small></div>
+          <div>{icon('abyss_crown',47)}{link(18,'取回深渊冠冕')}<small>18　鸣渊甲皇</small></div>
+        </div>
+        <div class="coverfoot">{link(2,'打开路线与目录　→')}<small>非官方同人模组　·　井口插画与游戏实拍</small></div>
+      </div>
+    </section>""")
+
+
+cover()
+contents = [
+    (3, '选对安装包', 'Java、加载器与试运行'),
+    (4, '井口的工作台', '四件工具与备用材料'),
+    (5, '进门再回来', '认门、坐标与读表'),
+    (6, '上升诅咒', '先试走三格'),
+    (7, '四十格回程梯', '导流锚放在哪'),
+    (8, '刷土与鉴定', '第一批陶片和碎片'),
+    (9, '深渊边缘', '归途线轴'),
+    (10, '诱惑之森', '苍笛与绳索'),
+    (11, '大断层', '月笛与限时栈桥'),
+    (12, '巨人之杯', '给黑笛留一枚棱晶'),
+    (13, '亡骸之海', '换气与开阀'),
+    (14, '还来之都', '白笛刻名与配平'),
+    (15, '最终之涡', '两颗星与三道环'),
+    (16, '笛与交易', '缺一块石头怎么办'),
+    (17, '七座唤兽台', '印、首领与武器'),
+    (18, '鸣渊甲皇', '召唤、打断与冠冕'),
+    (19, '自己做护甲', '绒铃兔与青萤铜靴'),
+    (20, '井边的晚饭', '种植、药饮与煮汤'),
+    (21, '先把东西寄回去', '传报船与收报匣'),
+    (22, '原路回家', '层界、堵门与救援'),
+    (23, '第二趟探窟', '十五件遗物清单'),
+    (24, '放在键盘旁', '双手速查与井口记录'),
 ]
-def online(key,label):
-    return f'<a href="{WIKI}#{key}">{escape(label)}</a>'
-def chapter_link(num):
-    key,label=chapters[num-1]
-    return online(key,'在线查阅　·　'+label)
+toc = ''.join(('<h3>' + heading + '</h3>' if heading else '')
+              + link(n, f'<b>{n:02}</b><strong>{name}</strong><span>{why}</span>')
+              for n, name, why in contents
+              for heading in [{3: '出发前', 9: '七层路书', 16: '看你想做什么', 22: '带回地面'}.get(n)])
+page('路线', '今晚从哪里接着走？',
+     '第一趟带回遗物，六层刻白笛，七层取冠冕。点页名翻到想做的那一段。',
+     f'<div class="contents"><img src="{ART["descent"]}" alt="七层剖面插画"><div>{toc}</div></div>',
+     'journey', '在线全程攻略', '和平难度也能做白笛、解七座遗迹。想带回冠冕，再安排一场非和平难度的战斗。', 'toc')
 
-def picture(k,desc='',cls=''):
-    return f'<figure class="{cls}"><img src="{shots[k]}" alt="{escape(desc)}">'+(f'<figcaption>{desc}</figcaption>' if desc else '')+'</figure>'
-def icon(k,size=38):
-    if k=='relay':k='deepwell:block/relay_dial'
-    return f'<img class="icon" alt="" style="width:{size}px;height:{size}px" src="{icons[k]}">'
-def pad(s):
-    return ''.join('<p>'+q+'</p>' for q in s.split('|'))
-def block(label,desc,ico=''):
-    return '<div class="info">'+(icon(ico,38) if ico else '')+'<div><h3>'+label+'</h3>'+pad(desc)+'</div></div>'
-def note(label,s):
-    return f'<aside><b>{label}</b>　{s}</aside>'
-def page(top,title,sub,body,theme='jade'):
-    num=len(pages_out)+1
-    top=top.split('　')[0]+'　/　'+f'{num:02d}'
-    pages_out.append(f'<section class="{theme}"><header><div><i></i>来自深渊　/　探窟入门</div><b>{top}</b></header><main><h1>{title}</h1><p class="sub">{sub}</p>{body}</main><footer><span>JAVA 版　 ·　FORGE + FABRIC　 /　 2.1.0</span>{chapter_link(num)}<span>探窟手记　　<b>{num:02d}</b></span></footer></section>')
-def shortname(k):return titles[k].replace('红石粉','红石').replace('鸣纹碎片','鸣纹').replace('祈祷陶片','陶片')
-def grid(key):
-    cells=''.join('<span>'+shortname(k)+'</span>' if k else '<span class="empty"></span>' for k in recipes[key]['slots'])
-    return '<div class="matrix"><div class="itname">'+icon(key,34)+titles[key]+'</div><div class="work">'+cells+'</div></div>'
-def box(cls,body):return '<div class="'+cls+'">'+body+'</div>'
-def head(text):return '<h2>'+text+'</h2>'
-def letter(txt,col):return f'<b class="token" style="--color:#{col}">{txt}</b>'
-css="""
-@page{size:A4;margin:0}
-*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-html,body{margin:0;padding:0}body{color:#203b37;font:10.6pt/1.64 'Microsoft YaHei','Microsoft JhengHei',sans-serif}
-section{--tone:#0b655a;position:relative;width:210mm;height:296.7mm;background:#fcfbf5;padding:12mm 15mm 13mm;break-after:page}
-section:last-child{break-after:auto}
-section.ochre{--tone:#955229}section.indigo{--tone:#485183}section.blue{--tone:#246176}
-header,footer,.itname,.legend,.trip,.ribbon,.num{display:flex;align-items:center;justify-content:space-between}
-header{border-bottom:1px solid #b2bfb3;padding:0 0 3mm;margin-bottom:6mm;font-size:9pt;letter-spacing:.5pt;color:var(--tone);font-weight:bold}
-header i{display:inline-block;width:8px;height:8px;transform:rotate(45deg);background:#af7031;margin:0 10px 0 2px}
-footer{position:absolute;bottom:9mm;left:15mm;right:15mm;color:#66736a;border-top:1px solid #b8c3b7;padding-top:2.5mm;font:8pt/1.2 'Microsoft YaHei',sans-serif;letter-spacing:.7pt}
-a{color:inherit;text-decoration:underline;text-underline-offset:1mm;text-decoration-color:#9b8656}
-footer a{color:#1f574b;letter-spacing:.3pt}
-.front footer a,.ending a{color:#ffdd9e;text-decoration-color:#f2cc82}
-footer b{font:700 13pt/1 Consolas;color:var(--tone)}
-main{position:relative}h1,h2,h3,p,figure{margin:0}
-h1{font:700 25pt/1.32 'SimSun','STSong',serif;color:#183c37;letter-spacing:.9pt;margin-bottom:2.5mm}
-h2{font:bold 14pt/1.4 'Microsoft YaHei';margin:5mm 0 3mm;color:var(--tone)}
-h3{font:bold 11pt/1.52 'Microsoft YaHei';margin-bottom:1mm;color:var(--tone)}
-p{line-height:1.72;text-align:justify}.sub{font-size:11pt;line-height:1.7;margin-bottom:5mm;color:#4d645c}
-figure img{display:block;width:100%;height:auto;object-fit:cover;border-radius:1.7mm}
-figcaption{font-size:9pt;color:#687369;margin-top:1.6mm}
-aside{margin:4.5mm 0;padding:3.1mm 4mm;border-left:3px solid #ad6c2c;color:#4d4532;background:#f4eddb;font-size:10pt;line-height:1.65}
-aside b{color:#8a4c1c}
-.icon{image-rendering:pixelated;flex:none}
-.info{display:flex;gap:3.6mm;align-items:flex-start;min-width:0;margin-bottom:3mm}.info .icon{margin-top:1.4mm}
-.twins,.grids,.bands{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.twins>*,.grids>*{min-width:0}
-.grids{grid-template-columns:repeat(3,minmax(0,1fr));gap:3.5mm}
-.matrix{border:1px solid #c3cabc;padding:2.8mm;border-radius:2mm;background:#fffefa}
-.itname{justify-content:flex-start;gap:2mm;color:var(--tone);font-weight:600;font-size:10.5pt}
-.work{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#ccc9ba;padding:2px;margin-top:2mm}
-.work span{background:#f2f5e9;display:grid;align-items:center;text-align:center;color:#183f35;height:8.4mm;font-size:8.6pt;letter-spacing:-.3pt;font-weight:bold}
-.work span.empty{background:#ebe6d9}
-.redirect img{height:52mm;object-position:center 51%}
-.row{display:grid;grid-template-columns:41mm 1fr;align-items:center;gap:5mm;padding:1.9mm 0;border-bottom:1px solid #ccd4c7}
-.row img{width:41mm;height:22.6mm;object-fit:cover;border-radius:1.2mm}
-.row h3{display:flex;justify-content:space-between;font-size:11pt;align-items:center;margin-bottom:1mm}
-.row span{font-size:9pt;font-weight:400;letter-spacing:0}.row p,.legend{font-size:9.6pt}
-.token{display:inline-flex;align-items:center;justify-content:center;min-width:29px;background:var(--color);color:#f7f8ed;margin-right:2mm;font-size:10pt;line-height:22px;border-radius:3px}
-.full img{height:76mm}
-.wide img{height:65mm}
-.strip{display:flex;gap:3.4mm;justify-content:space-between;margin:3mm 0}
-.strip>div{display:flex;align-items:center;gap:1.8mm;font-size:9.2pt;font-weight:bold;color:var(--tone)}
-.strip .icon{width:8mm;height:8mm}
-.coat{display:flex;gap:3mm;margin-top:1.9mm;align-items:center;border-bottom:1px solid #d2dacd;padding-bottom:1.3mm}
-.coat b{width:36mm;color:var(--tone);font-size:10pt}.coat span{flex:1;font-size:10pt}
-.vault{margin:1.5mm 0 4.5mm;display:grid;grid-template-columns:81mm 1fr;gap:4mm;align-items:center}
-.vault h3{font-size:13pt;margin-bottom:1mm}.vault p{font-size:10pt;line-height:1.66}
-.vault .meta{font-size:9.4pt;color:#7c4f27;margin-bottom:1.6mm;font-weight:bold}
-.vault img{height:43.5mm}section:nth-child(10) .info{margin-bottom:1.8mm}section:nth-child(10) h2{margin-block:3mm 2mm}section:nth-child(10) .ending h2{margin-top:0}
-.ending{padding:5mm 6mm;background:#144039;color:#eaf2e3;border-radius:2mm}.ending h2{color:#ffdd9e;margin-top:0}
-.front{padding:0;color:#f9f3db;background:#102f2a}
-.front .hero{margin:0;display:block}
-.front .hero img{height:170mm;object-fit:cover;object-position:100% 50%;border-radius:0}
-.front .ribbon{position:absolute;top:0;width:100%;padding:6mm 15mm;font-weight:bold;background:#123831;color:#f2e6be;letter-spacing:1pt;font-size:9pt}
-.front .piece{position:relative;margin:-15mm 15mm 0;padding:8.3mm 9mm 8.5mm;z-index:1;background:#f6f1e1;color:#1c433b;border-top:4px solid #c79050}
-.front .piece small{font-size:9pt;font-weight:bold;letter-spacing:2pt;color:#93602a}
-.front h1{font:700 36pt/1.4 'SimSun',serif;letter-spacing:4pt;margin:2mm 0;color:#124338}
-.front .piece p{font-size:11pt}
-.front .num{margin:10mm 17mm 0;gap:5mm}.front .num div{flex:1}
-.front .num b{font:700 23pt/1.5 Consolas;color:#efc68a;display:block}
-.front .num span{font-size:9pt;letter-spacing:.4pt}
-.front footer{color:#d2e0d1;border-color:#41756c}.front footer b{color:#f8d390}
-"""
-pages_out.append('<section class="front">'+picture('rim-painting','','hero')+'<div class="ribbon"><span>深 界 探 窟 手 记</span><span>MADE IN ABYSS</span></div><div class="piece"><small>JAVA 版模组　 /　 探窟入门</small><h1>来自深渊</h1><p>从你选定的基岩井口出发，带一件遗物回家。等第一条回程梯修好，再去找倒悬树冠间的真声、冰下的气阀和最深处的星轨。</p></div><div class="num">'+''.join('<div><b>'+n+'</b><span>'+v+'</span></div>' for n,v in [('07','连续地层'),('67','原生生物'),('14','大遗迹与工坊'),('08','可选首领')])+'</div><footer><span>MINECRAFT JAVA　 /　 FORGE + FABRIC　 /　 2.1.0</span>'+chapter_link(1)+'<span>井口插画　　<b>01</b></span></footer></section>')
-body=box('grids',''.join(grid(k) for k in ('bedrock_drill','field_meter','red_whistle')))
-body+=note('出发清单','上面三件工具合计消耗 1 颗钻石、6 个铜锭、1 个铁锭、3 份红石粉、1 块玻璃、1 个成品指南针和 1 根线。另带刷子、水桶、梯子、镐、火把、食物和方块。刷子用羽毛、铜锭、木棍竖排合成，1.19 系列称探窟刷。')
-body+=box('twins',picture('00-bedrock','主世界的基岩钻开后会变成实心锚门。')+picture('01-arrival','第一层的返程门。先照亮门口，记下坐标。'))
-body+=head('先试一次短途往返')
-body+=block('01　开门','在主世界矿道里留两格高的净空。拿基岩钻右键基岩，脚下会变成实心锚门。再右键一次进入深渊。基岩不会掉落。','bedrock_drill')
-body+=block('02　看方向','测绘仪放副手看金箭头，找返程门。换到主手，潜行右键空气打开手记。按 1 至 5 跳转章节，按 5 查新工具。','field_meter')
-body+=block('03　找到祈祷墓地','站直，朝空气右键吹赤笛。沿白色粒子找带日纹或月纹的土。先用方块连通门口和遗址，把沿途的洞照亮。','red_whistle')
-page('出发　 /　 01','钻开自己的井口','主世界照常生存。拿到钻石后就能决定从哪里下潜。全程可以自由挖掘、搭桥、建屋，没有必须完成的任务。',body)
-body=box('twins',picture('02-brush','刷两次时，土表的纹样已经显露。')+picture('03-appraisal','回到基地，空副手鉴定第一件遗物。'))
-body+=head('日纹和月纹，一层各一件')
-body+=block('保留遗物土，用刷子右键三次','每次间隔约 0.35 秒。第一层的一块土能出一件未鉴定的遗物和两枚祈祷陶片。直接开镐会错过发掘机会。','sealed_relic')
-body+=block('鉴定前先看副手','主手拿未鉴定的遗物，副手留空，右键遗物鉴定台。第一层日纹出星引罗盘，月纹出余烬透镜。副手加一枚鸣纹碎片可反转日月。','star_compass')
-body+=head('用带回来的材料制作新工具')
-body+=box('grids',''.join(grid(k) for k in ('ruin_chart','field_journal','relay')))
-body+=note('工作台读法','鸣纹指鸣纹碎片，陶片指祈祷陶片。生物志是无序配方，导流锚一次做出三枚。做这三组配方需要四枚鸣纹碎片。')
-body+=block('要找的是土、遗迹还是工坊？','赤笛在当前层寻找能发掘的遗物土。测线盘普通右键指向本层大遗迹，潜行右键改找工坊。看坐标时别忽略高度差。','ruin_chart')
-page('发掘　 /　 02','把第一件遗物带回家','第一次去祈祷墓地只需一把刷子。回程顺路找鸣纹矿，给下一次远行留出材料。',body,'ochre')
-body=picture('10-redirect','用测绘仪右键查看范围。左边青圈保护梯井，右边红圈接收移走的力场。','redirect')
-body+=head('让一条梯井能反复使用')
-body+=block('一　先测量','主手拿测绘仪右键空气看快照。向下或停留不会新增负荷。默认连续上升超过 3.5 格后开始累积，满 6 点触发本层惩罚。没带锚时，每爬三格在平台上歇两秒。')
-body+=block('二　让排放区远离人','在梯子旁的墙龛放普通锚。主手空着右键可顺时针旋转 90°。选一条没人走的废洞，确保它在箭头方向 12 格处。锚移出的力场会加在那边原有的力场上。')
-body+=block('三　沿梯井接力','普通锚水平半径 4 格，上下各 10 格，最多移出 1.55。深压锚水平半径相同，上下各 15 格，最多移出 4.00。需要更多容量就让保护区重叠。红石信号会停用锚。')
-body+=head('照着搭一个例子')
-body+='<div class="trip" style="gap:3mm;margin:2mm 0 4mm">'+''.join('<div style="flex:1;text-align:center;background:'+color+';border-radius:5px;padding:4mm 1mm"><b>'+word+'</b><br><span style="font:11pt Consolas">'+coords+'</span></div>' for word,coords,color in [('回程梯','X 10　Z 20','#d0e9dc'),('锚朝东　→','X 12　Z 20','#e4e7d8'),('排放的废洞','X 22　Z 20','#f1d7c3')])+'</div>'
-body+=pad('普通锚放在 Y 220 时，梯子在 Y 210 至 230 之间受保护。沿同一列再放一枚到 Y 240，拿测绘仪逐段确认，尤其要复测两枚锚的交界。')
-body+=note('队友也会经过','用醒目的方块封住排放通道并立标识。锚只能移走当地的原场，第二枚锚无法把第一枚送来的负荷再转走。')
-page('回程　 /　 03','把诅咒引向废洞','下降时先给自己留条上来的路。探得越深，临时搭一条长梯直冲井口的风险越大。',body,'blue')
-colours=['367564','367255','536c82','93556b','28687d','936025','675385']
-tips=['从祈祷墓地带走陶片，第一组锚就放在回门的梯子旁。','认清倒悬的树冠。把绳子从落脚台往下铺，先找到回声的来处。','在跨度大的风口留护栏和水桶。带上本层木板和探窟绳。','采净棘兰叶，收集巨杯露。给有毒的地面留一条绕行线。','在冰下先找呼吸孔，用药饮或整套寒潮钴装备延长潜水时间。','把当地兽材换成价值珠。先留出做装备和再战需要的那几份。','用测绘仪复核薄弱区。先搭好回程平台，再挑战上升中的强流。']
-body=''.join('<div class="row"><img src="'+shots['layer-'+str(i+1)]+'"><div><h3><div>'+letter(roman[i],colours[i])+online(k,titles[k])+'</div><span>'+ys(i)+'</span></h3><p>'+tips[i]+'</p></div></div>' for i,k in enumerate(layer_ids))
-body+=note('量力而行','在主世界设置重生点。深渊内使用床或重生锚会爆炸。服务器开启严格绝界行时，第七层第一次触发诅咒就会死亡。')
-page('地形　 /　 04','从井口望向七层','从 Y 287 到 Y −384，共 672 格。每隔 96 格是一条自然层界，走过去就能到下一层。地图不切换，建筑可以跨层。',body)
-body=picture('journal-62','生物志会显示首领的基础数据、产物和攻击提示。用鼠标转动模型。','full')
-body+=head('沿着一条食物链找材料')
-body+=block('远远地先看一眼','右键打开探窟生物志，左右切层，上下选中生物。潜行瞄准 32 格内能直接看见的生物右键，记下本次观察。即使没有遇到过，也可以查它的习性。','field_journal')
-body+=block('空手问食性','用空手点一下本层的小动物。按提示喂食，取得一份材料和它提供的帮助。同一只约一分钟后再喂。草药和菌株可以挖回营地种。','rim_wild_coat')
-body+=box('twins',picture('fauna-1-1','绒铃兔、萤盏螟、刨土獾、鸣角鹿。')+picture('fauna-2-2','拟笛鸟、垂丝蛛、裂叶螳、荫行兽。'))
-body+=note('关于合影','图中是实机展示台。每层新增的四种可喂食生物和四种猎手会在不同地点出现。首领需要主动召唤。生物志最后一组还有叶耳兽、棘背兽、灯冠螯和鸣渊甲皇。')
-page('生物　 /　 05','第一次遇见，先别拔剑','有些小动物会帮忙找矿、催熟作物或标记敌人。喂食与猎取材料都能做装备，适合不同的探窟方式。',body,'indigo')
-body=picture('seven-sets','实机盔甲架，从左到右是第一至第七层的整套防具。','wide')
-body+=head('同一材质四件套，在深渊内触发')
-body+=''.join('<div class="coat">'+icon(bandkey(i,'helmet'),32)+'<b>'+roman[i]+'　'+titles[bandkey(i,'helmet')].removesuffix('头盔')+'</b><span>'+tip(bandkey(i,'helmet')).split(' · ')[-1]+'</span></div>' for i in range(7))
-body+=head('做第一套装备要备多少料？')
-body+=pad('用本地两枚金属锭、一份纤维和一份对应兽材做两个绑件。第一层可选铃绒，也可用对应猎手材料。四件防具共需 19 锭和 5 个绑件。计入制作绑件的消耗，备 25 锭、3 份纤维和 3 份兽材即可，还剩一个绑件。')
-body+=note('修理与野炊','铁砧修理用对应金属锭。驻扎时顺手把生串放上营火，30 秒后拾取。熟串恢复 9 点饥饿值，干粮可快速补 5 点。')
-page('装备　 /　 06','穿什么，取决于回程怎么走','搭桥、下水、采集各有合适的装备。混穿仍有护甲值，凑齐四件可获额外效果。',body,'blue')
-routes=[
-'读入口碑，记下本座葬堂的三个音。两口钟分别在左右，最后一处在下沉墓室。按提示顺序敲响，出错可以重来。',
-'空手潜行接触三朵花，找绿色粒子辨别真声。站直后主手持笛点真花。假声可能招来猎手。',
-'先搭桥再计时。三座塔的高度不同，第一根桩触发后 90 秒内点完三根，顺序不限。脚下的蓄水池留作退路。',
-'编号Ⅰ准备水桶，Ⅱ准备净棘兰叶，Ⅲ准备巨杯露。用对应材料右键。缺露时，可以到育露苗圃把三片叶压出一份露。',
-'备好水下呼吸，记住补气点。头部完全没入水中，空手依次开启三枚气阀。别把最后一口气用在找出口上。',
-'三枚砝码按编号分别重 2、3、5。点一次放上，再点一次撤下。读碑确认目标，重量合适即可去开宝匣。',
-'每环在 0 到 3 之间循环，转动前一环会带动后一环。依次对准Ⅰ、Ⅱ、Ⅲ，调过头就潜行反转。']
-def vault(i):
-    b=bands[i]
-    return box('vault',picture('hall-'+str(i+1))+'<div><h3>'+letter(roman[i],colours[i])+' '+online('guide-'+layer_ids[i],b['hall'][0])+'</h3><div class="meta">'+titles[bandkey(i,'prize')]+'　/　'+titles[b['animals'][8]['id']]+'</div>'+pad(routes[i])+'</div>')
-body=''.join(vault(i) for i in range(4))
-body+=note('关于宝匣','每人每座有独立进度和一份奖励。你可以先回家，也能取出唤兽印直接挑战。工坊的补给箱由同伴共用。')
-page('遗迹　 /　 07','敲钟、辨声、过桥与献礼','右键测线盘找大遗迹，空手阅读门口路碑。机关、宝匣和唤兽台的位置都能在聊天栏查到。想自己解谜，可以先跳到最后一页。',body,'ochre')
-body=''.join(vault(i) for i in range(4,7))
-body+=head('带回一件首领武器')
-body+=pad('用唤兽印右键原生层的唤兽台。清开头顶空间，留好撤退路线。每一层的首领材料都能做一件武器，或做一枚会发光、能控制红石的战徽。')
-body+=note('还想再战','把本层四种喂食产物或四种普通猎手材料集齐，加一枚本层金属锭，就能做一枚新印。想先练习配重或星环操作，在离线 Wiki 搜索「千价回廊」或「环星仪殿」。')
-page('遗迹　 /　 08','潜入冰下，穿过黄金回廊','先在当地工坊收集补给，再处理最后三座大遗迹。开宝匣只需解机关，挑战首领由你决定。',body,'indigo')
-body=box('twins',picture('02-together','共用井口测试。第二名玩家使用模拟连接。')+picture('08-mail','传报船送来的物资，在主世界收报匣领取。'))
-body+=head('把最想留下的东西先寄走')
-body+=block('放飞传报船','主手拿船，副手放货，找头顶连续六格都是空气的地方。站直后右键空气寄给自己。寄给同伴要先用船右键对方。潜行右键空气可改回自己。','mail_balloon')
-body+=block('回到主世界收件','每艘最多运送 16 件同类物品。第一层约需 10 秒，每深一层再加 10 秒。主世界运行时才计时。空手右键收报匣，每次领取一份。')
-body+=head('一起探窟的三种分工')
-body+=block('探路者','拿测线盘找工坊，持苍笛或更高阶的笛子潜行吹奏，向附近的同伴报告坐标。','blue_whistle')
-body+=block('守梯者','每次加深竖井，先测梯井和排放区。用颜色鲜明的木板标出休息台，把排放洞与生活区隔开。','field_meter')
-body+=block('采集者','携带种苗、药饮和绑件。随身留一把刷子，经过遗址就能顺手带走日纹或月纹遗物。','pottery_shard')
-body+=box('ending',head('安装与查阅')+pad('在'+online('settings','安装页')+'选好游戏版本和加载器，将对应的 JAR 放入 mods。Fabric 还要装 Fabric API。1.19 至 1.20.4 使用 Java 17，1.20.5 起使用 Java 21。联机时双方版本一致，升级前备份存档。|查配方、层界和七座机关图，或练习导流，请访问 <a href="'+WIKI+'">powchan.github.io/made-in-abyss/wiki/</a>。'))
-page('同行　 /　 09','带回来的，才是旅途的收获','先寄回贵重物品，再沿修好的梯井回家。传报船只运货物，人物仍需自己通过原来的锚门。',body)
-assert len(pages_out)==10
-html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>来自深渊 · 探窟入门</title><style>'+css+'</style><body>'+''.join(pages_out)+'</body></html>'
-(OUTDIR/'primer-2.1.0.html').write_text(html,encoding='utf8')
-print(len(pages_out),'pages',len(html),'characters')
+page('出发前', '先去创造模式找一把钻',
+     '能在游戏里拿到基岩钻，就从 ' + link(4) + ' 开始准备下井。',
+     supported_games()
+     + step('对照启动器的小版本和加载器',
+            '例如开的是 1.20.1 Forge，就下 <b>Made-in-Abyss-1.20.1-Forge-2.1.0.jar</b>。完全退出游戏，把文件放进这个实例的 mods 文件夹。用 Fabric 还要放入配套的 Fabric API。旧版模组先移出去。|用 1.21 的 Forge 实例，选发布页验证过的 51.0.5。升模组版本时，先在原来小版本和加载器的存档副本上试。')
+     + pair(photo('journal-0', '还可以搜“探窟生物志”，打开后能查动物。'),
+            '<div class="copy"><h2>建个临时世界</h2>' + para(
+                '选刚才的实例，创建一个新的创造世界。打开物品栏，搜“基岩钻”，再搜“力场测绘仪”。'
+                '|主手换成测绘仪，蹲下，准星避开方块，按使用键。能翻动探窟手册，再去开生存档。') + '</div>')
+     + step('老存档和多人服', '先完整备份。多人游戏要在服务端和所有客户端装上对应版本的模组与依赖。旧区块不会补建遗迹，进深渊后可以去没走过的地方找。')
+     + note('搜不到钻', '检查是否误把 Wiki 压缩包当成模组，或把文件放到了另一个实例。1.19 至 1.19.2 的 Forge 要等数据包加载完再点创建世界。'),
+     'guide-install', '安装排查', '手册按默认操作写。下文“右键”指使用键，“潜行”默认按住左 Shift。')
+
+page('出发前', '工作台边，先数一遍铜锭',
+     '从零做下面四件，准备钻石 1、铜锭 7、铁锭 5、红石粉 4。<br>再拿玻璃、线、羽毛和木棍各一。工作台另备。',
+     band('先拿四锭铁围着一份红石粉摆成十字，合出指南针。下面各格只放一个，空格留空。')
+     + pair(grid('bedrock_drill', '钻尖朝左下。保留这把钻，封井会用到。'),
+            grid('field_meter', '读脚下高度、负荷和门的方向。'))
+     + pair(grid('red_whistle', '站直吹，找还有土可刷的小遗址。'),
+            grid('brush', '1.19 系列用探窟刷，1.20 起用原版刷。'))
+     + note('已经有指南针', '从清单里扣掉四锭铁和一份红石粉，另外拿一锭铁、三份红石粉就够。')
+     + step('出发前再翻一次井口的箱子',
+            '把第二个指南针、纸一张、铜锭四个、玻璃一块、木板两块、工作台一个和红石粉一份留在家。带回第一批陶片和碎片，就能照 ' + link(8) + ' 做出鉴定台、测线盘和三枚锚。'),
+     'guide-pack', '在线算备料', '随身带铁镐、食物、水桶、盾、火把、梯子和两组垫脚方块。空出一格快捷栏。')
+
+page('出发前', '第一趟只做一件事，认门',
+     '拿到第一颗钻石就能开始。选你挖矿时顺路会经过的基岩，今后跑很多趟都得从这里过。',
+     pair(photo('00-bedrock','主世界矿道。把门旁的地面补平。'),
+          photo('01-arrival','深渊这头也有一扇门，先别走远。'))
+     + step('在主世界记下井口的坐标',
+            '在主世界放好床、箱子和工作台，睡一晚。堵住基岩旁的岩浆，留两格高的站位。按 F3 记下坐标。主手拿基岩钻右键基岩，原地出现实心锚门。生存开井只扣 1 点耐久，新钻有 8 点。基岩不会掉落。深渊里的床会爆炸。','bedrock_drill')
+     + step('切到空快捷栏，再点一次',
+            '松开潜行，空主手右键锚门。进深渊后打开聊天栏，把门的 X、Y、Z 记在 ' + link(24) + '。沿岩棚走几步，举起测绘仪看金色箭头。','field_meter')
+     + note('箭头变成方框了', '你在水平方向已经对准门。看一眼脚下的 Y，对照记下的门高。头顶还有一层岩棚时，别在同一层来回打转。')
+     + step('空手点门，回去看一眼箱子',
+            '见到熟悉的矿道，再进一次深渊。沿墙开一条折返的阶梯，向下走时把火把都插在右墙。回家时让火把留在左边。')
+     + step('门外是一整堵石头怎么办？',
+            '贴墙挖两格高的通道，每走一格往下挖一格。三步之后横着挖个小平台，再拐回来挖下一段。挖通到空洞时，先蹲在边上往下看，沿岩壁垫路。每做完一段，转身试着爬回去。'),
+     'trip-start', '开井与试走', '七层在同一个维度，往下挖就能到下一层。穿过层界时，梯子和建筑都可以接着搭。')
+
+def height(i):
+    return f'{287-i*96} 至 {192-i*96}'.replace('-', '−')
+
+
+def shaft():
+    return """<figure class="shaft"><svg viewBox="0 0 650 258" role="img" aria-label="从上往下看，梯列和排放点横向相距十二格">
+      <defs><pattern id="stone" width="25" height="25" patternUnits="userSpaceOnUse" x="12" y="10">
+        <path d="M25 0H0V25" stroke="#d4dcd8" fill="none" stroke-width="1.5"/></pattern></defs>
+      <rect x="0" y="0" width="650" height="258" fill="#fcfbf5"/>
+      <rect x="0" y="0" width="650" height="258" fill="url(#stone)"/>
+      <g stroke-width="2.4" fill-opacity=".82">
+        <circle cx="187" cy="135" r="100" fill="#d4e8ec" stroke="#3d7787"/>
+        <circle cx="487" cy="135" r="100" fill="#f2d7c8" stroke="#a94a34"/>
+      </g>
+      <g font-family="Microsoft YaHei" text-anchor="middle" font-size="16" font-weight="bold">
+        <g fill="#234a59"><text x="187" y="78">保护圈</text>
+          <rect x="125" y="123" width="24" height="24" rx="3"/>
+          <text x="137" y="173">梯子</text><text x="137" y="195">X 10</text></g>
+        <path d="M129 129H145M129 135H145M129 141H145" stroke="#fff" stroke-width="2"/>
+        <g fill="#8c5022"><path d="M174 126H189V119L204 135L189 151V144H174Z"/>
+          <text x="202" y="173">锚</text><text x="202" y="195">X 12</text></g>
+        <path d="M137 121V101H437V121" fill="none" stroke="#405268" stroke-width="2" stroke-dasharray="5 4"/>
+        <text x="336" y="90" fill="#263f53">向东 12 格</text>
+        <g fill="#883726"><text x="487" y="78">排放圈</text>
+          <circle cx="437" cy="135" r="8"/><circle cx="487" cy="135" r="5"/>
+          <text x="439" y="173">落点</text><text x="439" y="195">X 22</text>
+          <text x="511" y="173">圆心</text><text x="511" y="195">X 24</text></g>
+        <text x="48" y="29" fill="#586169" font-size="14">俯视图</text>
+        <text x="587" y="29" fill="#586169" font-size="14">一格一方块</text>
+      </g></svg></figure>"""
+
+
+rows = [(f'{i+1}　{titles[k]}', str(strata.damage[i]),
+         ['反胃', '反胃、虚弱', '幻听、反胃、缓慢、黑暗', '虚弱、挖掘疲劳',
+          '黑暗、缓慢、失明、感官剥夺约 7 秒', '成骸化约 30 秒、虚弱、缓慢、黑暗',
+          '失明、虚弱、缓慢'][i]) for i,k in enumerate(layer_ids)]
+page('回程练习', '只往上爬三格，看看表',
+     '在浅层找一段不临崖的墙，搭两段短梯，中间留块能走下梯子的平地。先下到最底下。',
+     step('脚下站稳后，再看这三个数',
+          '主手拿表，右键空气量脚下。看脚下实际力场，再看这段路的爬升高度。负荷条越满，离下一次诅咒越近。换成副手也能继续读表。','field_meter')
+     + step('上三格，横移到平台，等两秒',
+            '默认前 3.5 格有缓冲。约 1.5 秒没有再升高，爬升和负荷就会重置。等两个数都归零再接着爬。爬绳、上浮、被弹到空中也要看表。')
+     + band('假如实际力场一直是 2.00，连爬 7 格就会累积 (7 − 3.5) × 2 = 7 点，满 6 点就触发。把路分成 3 格、3 格、1 格，段间停稳，就能走完。')
+     + table('地层/伤害点数/默认规则下，一次触发还会出现', rows)
+     + note('进六层之前', '拿测绘仪潜行右键空气，翻游戏手册第 12 页。若服务器开启严格绝界行，六层成骸化尚未消失时在六层再触发会死亡。七层一次触发就会死亡。', 'danger'),
+     'guide-climb', '在线试算负荷', '表内是基础伤害点数，一颗心等于两点生命。中途跨层不会替你清空负荷。')
+
+page('回程练习', '在梯子东边留一间空洞',
+     '读过这张图就可以先去 ' + link(8) + ' 找材料。做出第一批锚后回来，挑最常走的一面墙试试。',
+     shaft()
+     + step('从梯子往东数两格放锚',
+            '假设梯子在 X 10、Z 20。锚放在 X 12、Z 20，空主手右键把箭头转向东。主手换成测绘仪，点锚看青圈和红圈。青圈内每个位置的力场都向东平移 12 格，所以梯子那列排到 X 22。','relay')
+     + table('普通锚的位置/沿梯子覆盖的 Y/站在梯子这列复测', [
+         ('X 12　Y 220　Z 20', '210 至 230', '底部、220 和 229'),
+         ('X 12　Y 240　Z 20', '230 至 250', '230、231、240 和顶部')])
+     + step('把常走的路留在青圈里',
+            '每个圆半径 4 格。普通锚上下各管 10 格，每处最多移走 1.55。红圈里会更危险，尤其别把排放送进另一条回程梯。通红石会停机。')
+     + note('接缝上读数还高', '先看有没有别的锚往这里排。再查箭头和红石。原场强于单枚锚的能力时，保留侧台，等挖到日轮棱晶再看 ' + link(12) + '。'),
+     'guide-shaft', '导流锚详图', '图里向右是东。换一口井只用保留相对距离，坐标不用和这里一样。')
+
+page('出土物', '一把刷子，换三件新工具',
+     '回到第一层。吹赤笛找长着白花的石柱，再低头找嵌在地里的两块遗物土。',
+     step('站直吹，沿光点的方向走',
+          '赤笛只找同层、已加载、48 格内还有土的遗址。没回应就换一片岩棚，等约 5 秒再吹。对同一块土每隔半秒刷一下，共三下。另一块通常在同高处，从第一块沿东、西、南、北各看四格。','red_whistle')
+     + step('刷完一块，留两枚祈祷陶片',
+            '顺路用不带精准采集的石镐或更好的镐挖鸣纹矿。数出四枚鸣纹碎片再回家。两枚给锚、一枚给盘，最后一枚收好，做苍笛要用。','echo_flake')
+     + pair(grid('appraisal_bench'), grid('ruin_chart'))
+     + pair(grid('relay'), '<div class="copy"><h2>看看你挖出了什么</h2>'
+            + para('主手拿未鉴定的遗物，副手清空，右键鉴定台。一层日纹能开星引罗盘，月纹能开余烬透镜。'
+                   '|只挖到日纹，却想要月纹？副手放一枚额外的鸣纹碎片，鉴定时就会翻转。')
+            + '</div>')
+     + note('带着盘下去', '站直对空气用测线盘找大遗迹，蹲下再用找工坊。吹笛找的是土。想回自己那扇门，举起测绘仪。'),
+     'guide-dig', '刷土与鉴定', '鉴定会消耗出土物。前六层每块土附送两份当地材料，第七层每块只给一颗渊底星。', 'dig')
+
+def layer(i, aim, arrival, job, prize, reminder, onward):
+    k, n = layer_ids[i], i + 1
+    assert TRIPS[n].key == k and len(CHAPTERS) == i + 8
+    hall, thing = titles['hall-' + k], k + '_prize'
+    detail = (pair(photo(f'layer-{n}', f'第{"一二三四五六七"[i]}层　·　{titles[k]}'),
+                   photo(f'hall-{n}', f'测线盘　·　{hall}'))
+              + step(*arrival) + step(hall + '　' + job[0], job[1])
+              + step('宝匣里的' + titles[thing], prize, thing)
+              + note(*reminder))
+    page(f'七层路书　 /　{n:02}', titles[k] + '　' + f'<em>Y {height(i)}</em>', aim, detail,
+         'trip-' + k, '本层完整路线', onward, 'layer')
+
+
+layer(0, '先试一试测线盘。等拿到归途线轴，在门旁记一个点，往下走的时候心里就有底了。',
+      ('从白花石柱走向第一座路碑',
+       '刷土、挖矿、回家做盘的方法在 ' + link(8) + '。重新下井，站直拿盘右键空气。聊天栏会给出坐标。先看目标和你差几格高，再沿墙挖阶梯。别对着墙里的火花一直挖直线，到了悬崖边先横向找路。走到碑前，空手右键。', 'ruin_chart'),
+      ('哪一口钟先响？',
+       '先记三口钟各在哪儿，再抄敲钟顺序。Ⅰ、Ⅱ在两侧，和路碑同高。Ⅲ在正中墓室，低四格。先把下去的台阶修好。'
+       '|假如碑上写 Ⅲ、Ⅰ、Ⅱ，先下楼点Ⅲ，再回两侧点Ⅰ和Ⅱ。每口钟空手右键一次。要是敲错了，这轮得从Ⅲ重新来。回到路碑的高度，按提示找宝匣。路上的补给箱可以先拿，它和解谜的奖励分开算。'),
+      '空手右键宝匣，收好线轴和祈风唤兽印。走回门旁，拿线轴潜行右键空气记点。走出去一段，站直再用一次，跟着火花走回去。印可以留给 ' + link(17, '第 17 页的巨鹿') + '。',
+      ('星引罗盘指反了？', '它指的是深渊井心。认自己的门看测绘仪。想隔着黑暗看清道路，回深渊试试一层月纹开出的余烬透镜。'),
+      '在 Y 192 的平台标好回门方向。带线和那枚多留的鸣纹碎片，再下一格就到森林。')
+
+layer(1, '一份叶耳绒拿去升笛，另一份留给传报船。还要带走一件能让你少背几组绳子的遗物。',
+      ('从上面把绳接到下一棵树',
+       '三根线在工作台竖排，做八节探窟绳。朝一块完整方块的底面放第一节。再拿绳右键已有的那一节，新绳就会接到最下方。碰到树叶时先清路。下绳后按跳跃上爬，潜行悬停，别挖掉顶上的支撑。','cave_rope'),
+      ('空出两只手听花',
+       '找到倒悬林哨所，刷一块土，拿两份叶耳绒。赤笛、叶耳绒、鸣纹碎片各一，无序合成苍笛。接着站直用盘，读塔内路碑。'
+       '|Ⅰ比碑高五格，Ⅱ低四格，Ⅲ高八格。两手都空着，潜行右键花。嘶声是假花，清音带绿光才是真花。站直，拿笛对准真花右键。'),
+      '遇到普通猎手追赶时再用，趁隐身换条路。要让朋友跟上，潜行对空气吹苍笛。消息能传到深渊内 128 格，组队后只传给队友。找土记得站直。',
+      ('长绳不够', '把二层月纹带到鉴定台，副手清空，开出织崖纺锤。背包里留线，拿纺锤右键空气，每根线能换八节绳。'),
+      '在 Y 96 的树杈上留个侧台。带苍笛、鉴定台和紫水晶碎片到 Y 95，去找断崖丝。')
+
+layer(2, '站在岩壁往下看，先选能落脚的那一段。近处缺两格的桥，往往比直线下绳好走。',
+      ('去蛛网旁拿两份断崖丝',
+       '吹笛找到悬崖支架。刷完一块土，第一份丝配苍笛、紫水晶碎片，合成月笛。第二份单独放进合成栏，出十二节绳。没带紫水晶碎片，先把第一份丝放进有记号的中转箱，随时可以回来升级。开月纹留探矿锤，下一层要靠它找日轮晶矿。','moon_whistle'),
+      ('铺好路，才开始计时',
+       '三根桩比路碑分别高二格、四格、七格。先从最高的桩往下走，把缺口填平，加上护栏。走一个来回，先别碰桩。'
+       '|从Ⅲ开始，空手右键。看见 1 / 3 就沿路去点Ⅱ和Ⅰ。三根先后随意，合计九十秒，第二根不会续时。超时就重新点三个不同的桩，搭好的桥还在。'),
+      '在宽平台朝空地试一次滑跃，先看看落脚点。滑到更低的岩棚就从绳子回来。用崖钩往上拉也会累积负荷。',
+      ('想试架桥机', '潜行用盘去找工坊。面朝缺口，主手拿铜脊柏木板，副手拿一节绳，点机器。桥从机器旁沿朝向铺出，最长八格。'),
+      '在 Y 0 开一段靠墙的侧梯，往下到 Y −1。带铁镐、金锭、水桶和一枚普通锚。')
+
+layer(3, '在这里多挖一枚日轮棱晶。别一口气把锚全升了，五层还要用它做黑笛。',
+      ('找到矿，先分成两份',
+       '拿探矿锤右键，找八格内最近的鸣纹、日轮或渊星晶矿。总指向同一处鸣纹矿，就挖掉再试。用不带精准采集的铁镐或更好的镐挖日轮晶矿。'
+       '|一枚棱晶加金锭、普通锚各一，无序合成深压导流锚。另一枚放到月笛旁边。','prism'),
+      ('水、叶、露各给谁？',
+       '去巨杯花圃刷一块土，带走两份巨杯露。右键成熟净棘兰采叶。找不到露，另采三片叶，主手拿着点工坊的萃露槽换一份。'
+       '|读路碑。拿水桶点Ⅰ，收回空桶。拿净棘兰叶点Ⅱ，巨杯露点Ⅲ。先后都行。两个人想领奖，就各备一套。'),
+      '留在快捷栏。自己或身边同伴中毒、反胃时用。余下那份露别扔，留着煮 ' + link(20, '永恒香露汤') + '。',
+      ('换锚后再量一次', '深压锚上下各管 15 格，最多移走 4.00。原场 3.20、没有别处排来时，普通锚还剩 1.65，换深压锚就能压到零。'),
+      '下到 Y −96，先挖一处干燥小屋。把桶重新装满，再去 Y −97 以下的冰面找盐晶码头。')
+
+layer(4, '在水下，很容易忘记上岸那几格也会触发诅咒。先认清补氧点和回程梯。',
+      ('先做黑笛，把肺拿在手边',
+       '沿冰面吹笛，找蓝冰和盐柱。码头一块土给两份骸海盐。一份盐加月笛和留好的日轮棱晶，合成黑笛。'
+       '|开五层日纹得潮汐之肺，临下水右键，补满氧气并获得 45 秒水下呼吸和夜视。只有月纹就用一枚碎片翻面。没台子时，气囊藻叶、霜盐梅和玻璃瓶能做 40 秒水下呼吸的澄海药饮。','tide_lung'),
+      ('每开一阀都可以回来',
+       'Ⅰ和Ⅱ低于路碑六格，Ⅲ低七格。记下入口。看到呼吸孔就站上去，松开潜行，确认氧气回升。'
+       '|潜到头也没入水中。空主手右键气阀，见到 1 / 3 就退回补氧点。进度会留着，再去另两个。隔着玻璃够不着，换个开口。'),
+      '头浸入水中，面朝开阔水道右键，沿视线冲刺。第一次试着贴水平方向用。往上冲也算爬升。',
+      ('表突然消失', '先看氧气，及时用肺或回补氧点。确保能呼吸，再等约七秒让感官剥夺结束。水下呼吸挡不住上升诅咒。', 'danger'),
+      '在 Y −192 留回程记号，翻游戏手册第 12 页看严格绝界行。带黑笛、鉴定台、碎片去六层。')
+
+layer(5, '到这里，离自己的白笛只差一块石头。看见天平先停手，去刷它旁边那两块土。',
+      ('把日纹和月纹分开',
+       '吹黑笛，在嵌金柱间找黄金市集。两块土都刷完能拿四颗价值珠。日纹开返照镜，成骸化时能用。月纹留给下面这一步。只有日纹就把鸣纹碎片放副手，翻面开出石头。','fate_mirror'),
+      ('配平前先刻好名字',
+       '先在鉴定台操作两次。第一次，主手六层月纹出土物，副手空着，点台面得命响之石。第二次，主手换成石头，副手黑笛，站直点台面。两件都消耗，看白笛上是不是自己的名字。'
+       '|再用盘去回廊。Ⅰ、Ⅱ、Ⅲ各重 2、3、5，空手点一次切换亮灭。先读目标，想配 5 留Ⅲ，配 7 留Ⅰ和Ⅲ，配 8 留Ⅱ和Ⅲ。'),
+      '想再买一块石头，卖兽材时把砝码放副手。六层工坊估价台每笔能多换一颗珠。怎么买见 ' + link(16) + '。',
+      ('走到 Y −288 先停', '严格绝界行下，成骸化期间在六层再次触发会死亡。等负荷归零，身上的状态仍可能持续。下一格进七层，触发一次就会死亡。', 'danger'),
+      '想带白笛回家，就翻到 ' + link(22) + '。要继续就先修梯子，备好深压锚、刷子、补给和解毒手段。')
+
+layer(6, '低头找两块土，抬头找三道环。这一层有两种台子，选对要打的那一场，才有冠冕。',
+      ('吹笛找唤钟台，留两颗星',
+       '找四根哭泣的黑曜石柱和地上的金色十字。把唤钟台坐标记好。笛子找的是没刷完的土，等你把两块土都刷完，再吹很可能指向另一座遗址。日、月两块土各刷三下，每块给一颗渊底星。一颗用来敲钟，另一颗跟鉴定台一起存好。缺星就换遗址，或用钻石镐挖渊星晶矿。','wellstar'),
+      ('用盘找，按Ⅰ、Ⅱ、Ⅲ调',
+       '读碑，记下当前值和目标。两手清空，每一位从 0 到 3 循环。站直右键正转，潜行右键反转。先对齐Ⅰ，它会带动Ⅱ。重读后对齐Ⅱ，它又会带动Ⅲ。最后只动Ⅲ。'
+       '|例如从 0·0·0 到 1·2·1。正转Ⅰ得到 1·1·0，再正转Ⅱ就对了。领完个人宝匣，把星涡唤兽印收好。'),
+      '掉下平台时右键，止坠并获得四秒缓降。七层月纹还能开留魂灯，拿在任意手上可抵消一次普通致命伤，挡不住严格绝界行或虚空。',
+      ('冲着冠冕来的', '拿渊底星去唤钟台，翻到 ' + link(18) + '。星涡唤兽印对应的是唤兽台上的倒悬星主，掉的极星核能做双极仪。'),
+      '严格绝界行下七层触发一次诅咒就会死亡。随时可从 ' + link(22) + ' 开始返程，没有必须击败的守门首领。')
+
+def pict(key, size=28):
+    return '<span class="pict">' + icon(key, size) + titles[key] + '</span>'
+
+
+page('手边的笛子', '一支笛，接着往上做',
+     '赤笛从工作台起步。接下来三次升级都用上一支笛和两样材料，无序合成。最后一次要去鉴定台。',
+     table('成品/找土半径/在什么地方加什么', [
+         (pict('red_whistle'), '48 格', '主世界　线、铜锭、红石粉，摆法看 ' + link(4)),
+         (pict('blue_whistle'), '64 格', '二层　赤笛、叶耳绒、鸣纹碎片'),
+         (pict('moon_whistle'), '80 格', '三层　苍笛、断崖丝、紫水晶碎片'),
+         (pict('black_whistle'), '96 格', '五层　月笛、日轮棱晶、骸海盐'),
+         (pict('white_whistle'), '112 格', '六层　鉴定台，主手命响之石、副手黑笛')])
+     + step('把自己的白笛放副手',
+            '主手用图鉴中的主动遗物，冷却时间能缩短 35%。想找土，换回主手站直吹。想报点，苍笛起就能潜行吹。换笛不会跳过共用的五秒冷却。')
+     + step('缺石头？去市集跑两趟',
+            '有六层月纹就直接鉴定。没有的话，先刷完两块土拿四颗价值珠。再刷两块，或把两件当地猎手的普通掉落物分两次卖给六层工坊的估价台，每次能换两颗。','value_pearl')
+     + table('价值天平上怎样买/主手花费/副手拿什么', [
+         ('鸣纹碎片', '1 颗珠', '放空'),
+         ('断崖丝　/　巨杯露', '各 1 颗珠', '线　/　玻璃瓶'),
+         ('灯冠甲壳', '2 颗珠', '骨头'),
+         ('命响之石', '8 颗珠', '另备一枚日轮棱晶，会保留')])
+     + note('买完就离开天平', '刻白笛请换到遗物鉴定台。拿石头、空副手再点天平，会把石头卖掉。'),
+     'guide-whistle', '笛的用法', '想同时做深压锚、升黑笛、去天平买石头，就在四层挖够三枚日轮棱晶。')
+
+bosses = 'chimes choir cyclone bloomstorm undertow balance orbit'.split()
+rows = [(titles[k + '_token'][:2], titles[k + '_' + bosses[i]], titles[k + '_wild_heart'],
+         pict(k + '_arm', 26)) for i, k in enumerate(layer_ids)]
+page('遗迹之后', '宝匣里的印，该拿去哪儿？',
+     '先把宝匣里的珍宝收好。想继续打，就回入口读一次路碑，抄下最后那组唤兽台坐标。',
+     pair(photo('fauna-1-3', '先认一认第一层的葬铃巨鹿。'),
+          '<div class="copy"><h2>先拿巨鹿练一次</h2>'
+          + para('用非和平难度，留在一层。清开台面上方，封好临崖缺口。主手祈风唤兽印，右键祈风唤兽台。'
+                 '|看它冲锋就往侧面让。听见钟声，看地上的音环，快到脚边时起跳。') + '</div>')
+     + table('印名/对应首领/掉落材料/可制成的武器', rows)
+     + step('一只王角，先选一件成品',
+            '葬铃王角、青萤铜锭、祈风纤维各一件，能做铃冠风笛。想再做战徽就得多打一轮。重做祈风唤兽印的一种办法是备齐铃绒、萤粉、獾爪、空心角和一锭青萤铜。')
+     + note('印还在手里', '核对所在层、印和台子的名字。台上有遮挡或附近已有同种首领，也不能再次召唤。'),
+     'guide-boss', '唤兽台教程', '七层的极星核用来做双极仪。想做冠冕，要去另一座钟台。')
+
+page('最终之涡', '钟响之前，先把第二颗星收好',
+     '这场要用唤钟台和渊底星。把另一颗星放进箱子，别在兵荒马乱里又拿去敲钟。',
+     pair(photo('06-bell', '四根黑柱之间，认准唤钟台。'),
+          photo('07-emperor', '测试场里的鸣渊甲皇。实战要留出侧移空间。'))
+     + step('侧面留路，等笛子冷却',
+            '非和平难度，第七层。清空台面上方约 3 × 3 × 3 格，筑好临崖护栏。附近不能已有活着的甲皇。把武器、食物、解毒针囊、黑笛或自己的白笛放在手边。主手拿一颗星点钟台。','wellstar')
+     + table('和甲皇的距离/看到什么/马上怎么做', [
+         ('九格内', '地面震圈', '退到九格外，来不及就看准落地那一下跳'),
+         ('九格外至二十二格', '瞄准毒棘', '向侧面移，别沿着射线倒退'),
+         ('不足十六格、无遮挡', '正在蓄力', '黑笛或白笛对空气右键，听见碎裂声就反打')])
+     + step('吹断一次，下一招自己躲',
+            '黑笛给你约 2.1 秒，白笛约 3.4 秒。甲皇被打断后约六秒不会再吃这招。中毒就用针囊或棘毒净膏。战场边缘留出撤退路线。','black_whistle')
+     + note('战后回鉴定台', '主手渊鸣之心，副手第二颗渊底星，站直右键台面。做出深渊冠冕后，可以直接翻到 ' + link(22) + '。想先把材料寄回地面，看 ' + link(21) + '。'),
+     'trip-crown', '甲皇战与冠冕', '严格绝界行下，战斗中的上升也有风险。战前先测脚下和周边的力场，避开排放区。')
+
+page('井边的生活', '喂一只绒铃兔，做一双靴子',
+     '想在第一层多住几天，可以从这双青萤铜靴起步。四枚锭先分两堆，一半留到最后再用。',
+     pair(photo('fauna-1-1', '第一层的动物。最左边是绒铃兔。'),
+          photo('seven-sets', '七层各有一套可制作的装备。'))
+     + step('在一层同一片岩台凑材料',
+            '用石镐或更好的镐采青萤铜矿，熔炼粗矿，得到四枚青萤铜锭。右键成熟的止血芹、白帽菇和铃穗丛，各拿一份。拿铃穗果点绒铃兔，换到铃绒就行，不用伤它。','rim_wild_coat')
+     + step('做三份纤维，只用一份',
+            '止血芹叶和白帽菇片各一无序合成三份祈风纤维。再用一份纤维、一份铃绒和两枚青萤铜锭无序合成两个青萤铜绑件。','rim_binding')
+     + pair(grid('rim_boots'), '<div class="copy"><h2>把刚才的另一堆锭拿回来</h2>'
+            + para('两锭在上，两个绑件在下。穿好靴子，背包里还该有两份纤维。'
+                   '|打算做全套，打开 Wiki 的“装备与野炊”，选一层和喂食路线，扣掉这双靴子。') + '</div>')
+     + note('身边只有猎手', '找苔背猪，把苔背皮放在铃绒原来的位置，其余材料不变。两种做法都出两个绑件。'),
+     'guide-gear', '做第一双靴', '想带动物产物去做唤兽印，先给靴子留一份铃绒。多喂一次比多跑一趟快。')
+
+page('井边的生活', '回来时，锅里还有一碗汤',
+     '把营地放在你上来时一定会停的侧台。用表测一遍，别让红色排放圈扫到这里。',
+     pair(photo('post-4', '四层工坊。缺露可以拿三片叶去换。'),
+          '<div class="copy"><h2>把食材种在门边</h2>'
+          + para('想把一整株带回来，挖下后再种。只想取食材，等成熟了右键采，根株留在原地。'
+                 '|先种止血芹和铃穗丛。能慢慢等，也可以拿骨粉催熟。') + '</div>')
+     + step('第一层就能喝到的药',
+            '止血芹叶、铃穗果、玻璃瓶各一，在工作台无序合成祈风药饮。喝下马上恢复 4 点生命，玻璃瓶会还回来。','rim_tea')
+     + pair(grid('expedition_pot'), '<div class="copy"><h2>营火点着，正上方架锅</h2>'
+            + para('主手、副手各拿一样食材，右键热锅。约八秒后换空碗点锅。'
+                   '|还没做好？看看锅底是不是正对着火，或上一次煮的汤还没取走。') + '</div>')
+     + table('主手/副手/盛出来的料理/效果', [
+         ('永恒香', '巨杯露', '永恒香露汤', '再生 8 秒'),
+         ('骸海盐', '生牛肉', '骸海盐炖肉', '急迫 90 秒'),
+         ('灯冠甲壳', '提灯果', '灯冠甲壳锅', '抗性提升 60 秒')])
+     + note('第一次煮汤', '一层墓地采永恒香。四层刷土得两份露，水庭用一份，带回一份。'),
+     'guide-camp', '扎营与料理', '锅边放比较器，读数 0 是空锅，4 表示正在煮，15 就可以拿碗了。')
+
+page('井边的生活', '想把渊鸣之心先送回去',
+     '人还在深渊，货可以先回主世界。第一次试寄，用两片便宜的陶片就好。',
+     pair(grid('mail_balloon'), grid('mail_box'))
+     + step('船下井，匣子留在井上',
+            '一块二层遗物土给两份叶耳绒。苍笛用掉一份，另一份刚好做两艘船。主世界先放收报匣，忘了也可以回来再做。','mail_balloon')
+     + pair(photo('08-mail', '找头顶净空的地方放飞。'),
+            '<div class="copy"><h2>站直，对空气用船</h2>' + para(
+                '新船默认寄给自己。主手拿船，副手只拿要寄的那一叠。脚下往上留六格空气，树叶、绳子和水都会挡路。'
+                '|看见寄出提示，核对副手数量。寄出就能走，下一艘等约 1.5 秒再放。') + '</div>')
+     + step('寄件人不一定是收件人',
+            '换成队友收货，要让对方先潜行，你拿船点他。整叠都会改名，先拆开再操作。想寄回自己，拿船潜行右键空气清地址。|别把战利品封进潜影盒。潜影盒、收纳袋和船都不能当货寄。')
+     + note('容量怎么算', '每艘最多 16 件同类货物。35 件分三艘，心和星各占一艘。每位收件人最多积八件包裹。去主世界，留一整格背包空位，空主手点收报匣，一次取一包。'),
+     'guide-mail', '在线算船数', '第一层寄出约 10 秒后可取，第七层约 70 秒。单人世界关闭后暂停计时。')
+
+page('返程', '火把留在左手边',
+     '不论在哪层决定回家，先回到自己修的墙边。别从金色箭头指的方向直接往上掏一口直井。',
+     step('把爬升的工具留在身上',
+          '先把贵重物品寄走。带着食物、测绘仪、梯子、水下呼吸道具和一组方块。拿到冠冕的话，等同伴在十二格内集合，在深渊右键使用。接下来三十秒只增加四分之一负荷，已经积下的还在。','abyss_crown')
+     + table('往上到达/现在在哪儿/在这里停一停', [
+         ('Y −288', '六层　还来之都', '看成骸化是否消失，严格绝界行下尤其小心'),
+         ('Y −192', '五层　亡骸之海', '先用潮汐之肺。按来路分段上浮'),
+         ('Y −96', '四层　巨人之杯', '在干燥小屋补食物，量一下锚上沿'),
+         ('Y 0', '三层　大断层', '找有护栏的桥，别用钩子连续弹升'),
+         ('Y 96', '二层　诱惑之森', '长绳中间走进侧台，等表归零'),
+         ('Y 192', '一层　深渊边缘', '看金色箭头，变方框后再比门的高度')])
+     + band('每次先上三格，横移到平地，等两秒看表。爬升和负荷都清零才出发。跨层不会重置，严格绝界行下在七层触发一次就会死亡。')
+     + step('空手点门，看到自己的箱子了吗？',
+            '回到主世界就空手去收报匣取件。出口被堵时，请地面的同伴清水、铺实地面，留两格高的空间，再正常点一次。需要找深渊里的同伴，可潜行吹苍笛或更高阶的笛子。','blue_whistle')
+     + note('游戏提示能应急返回时', '深渊这侧，双手清空，潜行右键现存的返程门。系统会尝试送你到主世界出生点附近。先核对坐标，别让同伴抢先拆门。', 'danger'),
+     'trip-home', '回家与救援', '同伴掉线仍可能要用这口井。等大家回家后，开门者或管理员可在主世界持钻潜行点门封井。')
+
+def tick(key):
+    return '<span class="tick"></span>' + pict(key, 26)
+
+
+rows = [(link(i+9, str(i+1) + '　' + strata.places[i]), tick(relic_ids[2*i]),
+         tick(relic_ids[2*i+1])) for i in range(7)]
+page('再下一趟', '井边那排展台，还空着几座？',
+     '挑最舍不得卖的那件摆在井口。看你还缺哪一面，点遗址名回到那一层。',
+     table('吹笛找土/日纹/ 月纹', rows, 'collection')
+     + band(tick('abyss_crown') + '　最后一件要在鉴定台用渊鸣之心和渊底星做。做法见 ' + link(18) + '。')
+     + pair(grid('relic_stand'), '<div class="copy"><h2>立起第一座展台</h2>'
+            + para('一枚祈祷陶片和两块石头无序合成四块祈祷石。再加两锭铜和一枚鸣纹碎片，就够摆一件藏品。'
+                   '|主手拿遗物点空台摆上。想带走，空主手再点一次。') + '</div>')
+     + step('下次约朋友一起试走',
+            '让朋友从井底走回地面，在停得最久的那段梯子上调两枚锚。或者用多出来的兽材做一枚印，回去试试首领武器。','rim_arm')
+     + note('两份清单', '游戏手册第 14、15 页记角色收藏。Wiki 的清单要自己勾。'),
+     'relics', '遗物图鉴', '这些遗物的能力在深渊里生效。用碎片翻纹前，先看一眼背包里还有没有另一件同层出土物。')
+
+page('随手查', '右键没反应，先看看两只手',
+     '下表默认站直。副手写“空”时先卸下盾和表。默认按 F 可交换主、副手。',
+     table('我想做什么/主手/副手/点哪里', [
+         ('进出深渊', '空', '空', '已有的锚门　' + link(5)),
+         ('看手册', '测绘仪', '空', '潜行，点空气　' + link(6)),
+         ('看保护与排放', '测绘仪', '空', '点锚。空主手点会转向'),
+         ('找土', '笛子', '空', '点空气，等五秒再吹'),
+         ('找大遗迹', '测线盘', '空', '点空气。找工坊则潜行'),
+         ('翻转日月纹', '出土物', '鸣纹碎片', '遗物鉴定台　' + link(8)),
+         ('回应真花', '笛子', '空', '点真花本身　' + link(10)),
+         ('开气阀', '空', '空', '头没入水中，点阀　' + link(13)),
+         ('刻白笛', '命响之石', '黑笛', '遗物鉴定台　' + link(14)),
+         ('买命响之石', '八颗价值珠', '日轮棱晶', '价值天平　' + link(16)),
+         ('召唤甲皇', '渊底星', '空', '七层唤钟台　' + link(18)),
+         ('做冠冕', '渊鸣之心', '渊底星', '遗物鉴定台　' + link(18)),
+         ('寄一叠货', '传报船', '货物', '上方六格全空，点空气　' + link(21)),
+         ('收包裹', '空', '空', '主世界的收报匣，留一空格')], 'quick')
+     + '<div class="log"><h2>留给下次上线的我</h2>'
+     + '<div>主世界井口　　 X　　　　　　　　　Y　　　　　　　 Z</div>'
+     + '<div>深渊返程门　　 X　　　　　　　　　Y　　　　　　　 Z</div>'
+     + '<div>我把东西留在</div><div>下次出发先去</div></div>',
+     'hands', '55 种操作速查', '想查其他操作，打开同包的离线 Wiki，搜“主副手”。图片和配方都在文件里。')
+
+assert len(CHAPTERS) == 24 and len(contents) == len(CHAPTERS) - 2
+document = ('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<title>来自深渊 · 探窟入门 2.1.0 | Made in Abyss</title>'
+            '<style>' + (SRC / 'primer.css').read_text('utf8') + '</style></head>'
+            '<body>' + ''.join(CHAPTERS) + '</body></html>')
+out = OUTDIR / 'primer-2.1.0.html'
+out.write_text(document, encoding='utf8', newline='\n')
+print('Guide:', len(CHAPTERS), 'pages,', out)

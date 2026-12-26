@@ -30,7 +30,11 @@ def hashes(files):
 def validate_wiki(rows):
     html=WIKI.read_text('utf8')
     data=json.loads(html.split('<script>const DB=',1)[1].split(';</script>',1)[0])
-    require(len(data['pages'])==944 and len(data['course'])==22 and len(data['shots'])==68,'Wiki counts')
+    require(len(data['pages'])==956 and len(data['course'])==22 and len(data['shots'])==68,'Wiki counts')
+    require(len(data['journey'])==10 and all(len(x['checks'])==3 for x in data['journey'].values()),
+            'Missing travel chapters or checkpoints')
+    require({'journey','hands',*data['journey']} <= data['pages'].keys(),'Missing travel pages')
+    require(data['pages']['hands']['body'].count('class="jr-action"')==55,'Missing controls')
     require(set(data['art'])=={'rim','descent'} and LATEST in html,'Homepage')
     require(len(data['downloads'])==len(rows),'Wiki distributions')
     for row,pkg in zip(rows,data['downloads']):
@@ -44,7 +48,7 @@ def validate_wiki(rows):
         require(base64.b64decode(uri.split(',',1)[1])==(ROOT/'.cache/wiki-v2-photos'/(k+'.jpg')).read_bytes(),k)
     b=PDF.read_bytes()
     require(b.startswith(b'%PDF-') and b'%%EOF' in b[-1024:],'Unreadable PDF')
-    require(len(re.findall(rb'/Type\s*/Page\b',b))==10,'Expected 10 guide pages')
+    require(len(re.findall(rb'/Type\s*/Page\b',b))==24,'Expected 24 guide pages')
 
 class Links(HTMLParser):
     def __init__(self,names):
@@ -82,13 +86,21 @@ def archive(file,items):
 def player_docs():
     readme=f"""Made in Abyss · 来自深渊 {MOD_VERSION}
 
-打开「来自深渊-Wiki.html」可离线浏览 944 个页面、22 篇教程和七层地图。
-「来自深渊-探窟入门.pdf」共 10 页，适合 A4 打印。
+先解压，保留 HTML 和 PDF 在同一个文件夹。
+用浏览器打开「来自深渊-Wiki.html」。点“走完七层”，从第一口井读起。
+已经下井了？在“你现在走到哪儿了”里选最接近的情况。章节里的配方可以展开。
+卡在某个方块前，可以搜“主副手”，查手里要拿什么、准星对哪里、是否需要潜行。
+全程攻略有 10 章、30 个可勾选的路标。另有 22 篇分项教程、55 种操作和七层地图。
+
+「来自深渊-探窟入门.pdf」共 24 页，适合 A4 打印。点击目录和页码可以离线翻页。
+第 4 页准备第一趟所需的工具，第 9 至 15 页分层走，第 18 页打甲皇、做冠冕。
+要回家就翻第 22 页。第 24 页可单独打印，记下两端井口的坐标。
 
 模组与依赖需另行下载。请查看启动器中的完整 Minecraft 版本和加载器，
 在百科首页选择匹配的组合。每个实例只放一个本模组 JAR。联机时请同步客户端和独立服的选择。
 Fabric 还要安装匹配的 Fabric API。安装或更新前请完整备份存档和配置。
-点击下载、依赖版本或外部链接时需要联网。收藏和勾选进度由浏览器本地管理。
+阅读两份资料都能离线进行。下载模组、查外部依赖或打开在线详解需要联网。
+笔记和进度保存在当前浏览器，不会读取游戏存档。换浏览器或移动文件前，请先导出记录。
 
 在线百科　{WEBSITE}
 最新正式版　{LATEST}

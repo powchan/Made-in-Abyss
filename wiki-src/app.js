@@ -77,11 +77,13 @@ function populate(scope=root){
 }
 const storeKey='deepwell-wiki.1'
 const studyIds=new Set(Object.entries(DB.course).flatMap(([key,v])=>v.steps.map((_,i)=>key+'.'+i)))
-let memory={book:[],pack:[],fav:[],study:[],note:''},persist=true
+const tripIds=new Set(Object.entries(DB.journey).flatMap(([key,v])=>v.checks.map((_,i)=>key+'.'+i)))
+let memory={book:[],pack:[],fav:[],study:[],trail:[],note:''},persist=true
 try{
   const raw=JSON.parse(localStorage.getItem(storeKey)||'{}')
   for(const key of ['book','pack','fav'])if(Array.isArray(raw[key]))memory[key]=[...new Set(raw[key].filter(id=>typeof id==='string'&&(key==='book'?relics.includes(id):Object.hasOwn(key==='pack'?DB.packNames:pages,id))))]
   if(Array.isArray(raw.study))memory.study=[...new Set(raw.study.filter(id=>studyIds.has(id)))]
+  if(Array.isArray(raw.trail))memory.trail=[...new Set(raw.trail.filter(id=>tripIds.has(id)))]
   if(typeof raw.note==='string')memory.note=raw.note.slice(0,3000)
 }catch{persist=false}
 function writeMemory(){
@@ -105,6 +107,7 @@ function mark(){
   })
   if(by('coverage'))by('coverage').style.width=(memory.book.length*100/15)+'%'
   if(['home','saved','guides'].includes(pageKey)||Object.hasOwn(DB.course,pageKey))markLessons()
+  if(['home','saved','start','guides','journey'].includes(pageKey)||Object.hasOwn(DB.journey,pageKey))markJourney()
 }
 function favorite(k){
    memory.fav=memory.fav.includes(k)?memory.fav.filter(v=>v!==k):[k,...memory.fav]
@@ -124,7 +127,7 @@ function notes(){
 }
 function notesText(){
   const list=(ids,pack=false)=>ids.length?ids.map(k=>'• '+(pack?DB.packNames[k]:pages[k].title)).join('\n'):'暂无'
-  return '来自深渊　/　我的探窟笔记　2.1.0\n\n'+memory.note+'\n\n已收藏\n'+list(memory.fav)+'\n\n已准备的行囊\n'+list(memory.pack,true)+'\n\n已收集的遗物\n'+list(memory.book)+'\n\n探窟教程进度\n'+lessonNotes()
+  return '来自深渊　/　我的探窟笔记　2.1.0\n\n'+memory.note+'\n\n已收藏\n'+list(memory.fav)+'\n\n已准备的行囊\n'+list(memory.pack,true)+'\n\n已收集的遗物\n'+list(memory.book)+'\n\n七层全程攻略\n'+journeyNotes()+'\n\n探窟教程进度\n'+lessonNotes()
 }
 function exportNotes(){
   const str=notesText()
@@ -227,6 +230,11 @@ function locate(){
    const i=Math.floor((287-y)/96)
    const ok=Number.isInteger(y)&&i>=0&&i<7
    by('at-height').innerHTML=ok?'<a class="wiki" href="#'+layers[i]+'">'+roman[i]+' '+pages[layers[i]].title+'　'+svg('arrow',16)+'</a>':'请输入 −384 至 287 的整数'
+   const walk=by('walk-at-height')
+   if(walk){
+     walk.hidden=!ok
+     if(ok){walk.href='#trip-'+layers[i];walk.textContent='本层怎么走 →'}
+   }
    for(const sel of ['.plates a','[data-depth]','[data-zone]'])$$(sel).forEach((n,k)=>{
       n.classList.toggle('selected',ok&&i===k)
       if(ok&&i===k)n.setAttribute('aria-current','location')
@@ -366,7 +374,7 @@ for(const name of ['rim','descent']){
     document.documentElement.style.setProperty('--journal-'+name,'url("'+DB.art[name]+'")')
 }
 function pageArt(key){
-    let i=layers.indexOf(key.replace(/^guide-/,''))
+    let i=layers.indexOf(key.replace(/^(guide|trip)-/,''))
     if(i<0)i=DB.regions[key]??-1
     if(i<0||i>=layers.length)return '<span aria-hidden="true" class="journal-edge"></span>'
     const centers=[0,10,23,40,54,69,96]
@@ -400,6 +408,7 @@ function render(key,scroll=true){
     }
     if(home||pageKey==='atlas')bindCutaway()
     if(pageKey==='atlas')locate()
+    if(pageKey==='journey')suggestTrip()
     if(pageKey==='divert')simulate()
     if(pageKey==='dig')identify()
     if(pageKey==='inventory'||pageKey==='recipes'){
@@ -424,12 +433,14 @@ function render(key,scroll=true){
         next.focus({preventScroll:true})
       }
     }
+    if(!resumeLesson)restoreGuidePosition()
     resumeLesson=''
 }
 document.addEventListener('click',ev=>{
   const a=ev.target.closest('a')
   if(a){
     if(a.getAttribute('href')==='#maincontent'){ev.preventDefault();root.focus();return}
+    if(a.getAttribute('href')?.startsWith('#')&&a.hash!==location.hash&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!ev.altKey&&ev.button===0)saveGuidePosition()
     if(a.hasAttribute('data-resume')&&a.dataset.partial==='true'&&!ev.ctrlKey&&!ev.metaKey&&!ev.shiftKey&&!ev.altKey&&ev.button===0)
       resumeLesson=a.hash.slice(1)
     if(finder.open)finder.close()
@@ -444,6 +455,7 @@ document.addEventListener('click',ev=>{
   if(d.courseFilter)filterLessons(d.courseFilter)
   if(d.buyPreset)setSupplies(d.buyPreset)
   if(d.attempt!==undefined)answerLesson(b)
+  if(b.id==='jr-clear'){by('jr-search').value='';by('jr-category').value='';matchActions();by('jr-search').focus()}
   if(b.id==='search-open')openSearch()
   if(b.id==='menu')menu(true)
   if(b.id==='veil'||b.id==='menu-close')menu(false)
@@ -490,6 +502,7 @@ root.addEventListener('input',ev=>{
   const e=ev.target
   if(e.id.startsWith('gd-')||e.hasAttribute('data-buy'))updateLessonTools()
   if(e.id==='filter')runFilter()
+  if(e.id==='jr-search')matchActions()
   if(e.id==='height')locate()
   if(['power','other','anchor-mode','with-crown'].includes(e.id))simulate()
   if(e.id==='invert'||e.id==='dig-layer')identify()
@@ -502,6 +515,8 @@ root.addEventListener('change',ev=>{
   const e=ev.target,list=e.dataset.list
   if(e.classList.contains('go-page'))changePage(Number(e.value))
   if(e.id==='weight-goal')weigh()
+  if(e.id==='jr-where')suggestTrip()
+  if(e.id==='jr-category')matchActions()
   if(e.id.startsWith('plan-'))planGear()
   if(e.id.startsWith('ring-'))orbit()
   if(list){

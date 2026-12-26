@@ -21,7 +21,7 @@ function markLessons(){
   const caption='已完成 '+finished+' / '+rows.length+' 篇 · '+memory.study.length+' / '+studyIds.size+' 步'
   for(const elt of $$('[data-resume]')){
     elt.href=next?'#'+next.key:'#guides'
-    elt.textContent=next?(!last?'开始第一篇':next.done?'继续第 '+(rows.indexOf(next)+1)+' 篇':'接着读第 '+(rows.indexOf(next)+1)+' 篇'):'回看教程'
+    elt.textContent=next?(!last?'开始第一篇':next.done?'继续上次进度':'接着读第 '+(rows.indexOf(next)+1)+' 篇'):'回看教程'
     elt.dataset.partial=String(!!next?.done)
     elt.title=next?pages[next.key].title:'所有教程均已完成'
     elt.setAttribute('aria-label',elt.textContent+'，'+elt.title)
@@ -62,7 +62,7 @@ function answerLesson(button){
   const right=button.dataset.attempt===box.dataset.answer
   for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button))
   box.dataset.solved=String(right)
-  box.querySelector('output').textContent=(right?'答对了。':'再想一想。')+button.dataset.tip
+  box.querySelector('output').textContent=button.dataset.tip
 }
 function setSupplies(preset){
   const selected=preset==='basic'?['bedrock_drill','field_meter','red_whistle','brush']:

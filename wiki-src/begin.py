@@ -9,8 +9,8 @@ def home():
       <img id="cover-photo" fetchpriority="high" alt="雾气里，瀑布沿着深渊的峭壁落向井底">
       <div class="intro"><div class="eyebrow"><i></i> MADE IN ABYSS</div>
         <h1>来自深渊</h1>
-        <p>从一块基岩出发，沿岩壁下探七层。\n          <br>带上遗物，给归途留一条安全的路。</p>
-        <div class="actions"><a class="solid" href="#start">第一次下潜 {el('arrow',18)}</a><a href="#atlas">看七层地图</a></div>
+        <p>在基岩上开一口井，沿岩壁下到第七层。\n          <br>你能带着白笛和冠冕，回到这扇门前吗？</p>
+        <div class="actions"><a class="solid" href="#journey">走完七层 {el('arrow',18)}</a><a href="#atlas">看七层地图</a></div>
       </div>
       <div class="photo-switch"><a href="#atlas" id="slide-link">井口插画</a>
         <button data-slide="-1" aria-label="上一幅风景">{el('left',17)}</button><button data-slide="1" aria-label="下一幅风景">{el('right',17)}</button></div>

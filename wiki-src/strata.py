@@ -50,7 +50,7 @@ def cutaway(compact=False):
     return body+'</section>'
 
 def atlas():
-    body='<div class="locate"><div><b>我在哪一层？</b><small>输入脚下方块的 Y 坐标</small></div><label>Y <input id="height" type="number" value="248" min="-384" max="287" step="1" inputmode="text"></label><output id="at-height" aria-live="polite"></output></div>'
+    body='<div class="locate"><div><b>我在哪一层？</b><small>输入脚下方块的 Y 坐标</small></div><label>Y <input id="height" type="number" value="248" min="-384" max="287" step="1" inputmode="text"></label><output id="at-height" aria-live="polite"></output><a class="wiki" id="walk-at-height" href="#trip-rim">本层怎么走 →</a></div>'
     body+=cutaway()+p('插画是探窟路线示意。点击图中的地层查看物产与回程风险，点机关名称打开实战教程。实际入口由你在主世界的基岩上选定。')+h('七层实机风景')+'<div class="plates">'
     for i,k in enumerate(layer_ids):
         body+=f'<a href="#{k}"><img data-shot="layer-{i+1}" alt="" loading="lazy"><div><span class="num">{roman[i]}</span><h3>{names[k]}</h3><span>{ys(i)}　·　{places[i]}</span></div>'+el('arrow',19)+'</a>'

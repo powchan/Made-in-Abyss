@@ -1,0 +1,134 @@
+/* A4 counterpart to the dawn palette in journal.css. */
+@page { size:A4; margin:0 }
+:root {
+  --paper:#f6f4eb; --white:#fffdf7; --ink:#303e47; --deep:#1b3042;
+  --slate:#344f64; --link:#254f70; --muted:#586169; --mist:#e5edf0;
+  --sep:#d4cbb9; --gold:#864f22; --sun:#f2d19a; --brass:#af8245;
+  --whistle:#96412e;
+  --sans:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;
+  --serif:"Songti SC","SimSun","Noto Serif CJK SC",serif;
+}
+* { box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+body { margin:0; font:16px/1.67 var(--sans); color:var(--ink); background:#c0ccd0 }
+a { color:var(--link); text-decoration:none }
+main a,footer>div a { color:var(--whistle); font-weight:700 }
+img { display:block }
+img.item { image-rendering:pixelated; flex-shrink:0 }
+.sheet {
+  width:210mm; height:296.7mm; position:relative; break-after:page;
+  background:linear-gradient(150deg,#e4edf1,transparent 26%),
+    linear-gradient(0deg,#f1ede1,transparent 18%),var(--paper);
+  padding:0 15.5mm; margin:0 auto;
+}
+.sheet:last-child { break-after:auto }
+.sheet::before {
+  content:""; position:absolute; inset:0 0 auto; height:6px;
+  background:linear-gradient(90deg,var(--slate) 78%,#a9c0ce 78% 92%,var(--brass) 92% 96%,var(--whistle) 96%);
+}
+header,header>div,nav,.coverfoot,.edition,.recipehead,.pict { display:flex; align-items:center }
+header,nav,.coverfoot { justify-content:space-between }
+header {
+  padding:29px 0 11px; font-size:14px; letter-spacing:1.4px; line-height:24px;
+  color:var(--slate); border-bottom:1px solid #b0bfc4; font-weight:bold
+}
+header>div { gap:5px }
+header>div:last-child { color:var(--whistle) }
+header span { font-weight:400; color:var(--muted); letter-spacing:1px }
+footer { position:absolute; bottom:25px; left:15.5mm; right:15.5mm; font-size:14px }
+footer>div { font-size:14px; color:var(--slate); border-top:1px solid #c2b290; padding:11px 0 10px }
+footer>div:before { content:""; display:inline-block; width:7px; height:7px;
+  margin:0 10px 2px 2px; transform:rotate(45deg); background:var(--whistle) }
+footer nav { font-weight:bold; height:32px }
+nav>span { margin-right:auto }
+nav>strong { margin-left:25px; font:italic bold 27px Georgia,serif; color:var(--whistle) }
+nav a { letter-spacing:.6px }
+main { display:flow-root }
+h1,h2,h3,p,figure { margin:0 }
+h1,h2,h3 { line-height:1.34; color:var(--deep) }
+h1 { margin:25px 0 10px; font:700 35px/1.32 var(--serif); letter-spacing:1px }
+h2 { font-size:19px; letter-spacing:.3px }
+h1 em { color:var(--whistle); font:bold 23px Georgia,var(--serif); white-space:nowrap }
+.lead { font-size:17px; color:var(--slate); margin-bottom:18px; line-height:1.7 }
+main>article,main>div:not(.lead),main>table,main>aside,main>figure { margin-top:19px }
+article,.pair { display:flex; gap:15px; align-items:flex-start }
+article>.item { margin-top:4px }
+article>div { flex:1 }
+article h2 { color:var(--deep) }
+article h2:before,.copy h2:before { content:""; display:inline-block; width:4px; height:16px;
+  background:var(--whistle); margin:0 10px 0 0; vertical-align:-1px }
+article .item + div h2:before { display:none }
+p { margin-top:5px; text-align:justify }
+p+p { margin-top:7px }
+p b { color:var(--link) }
+aside,.band { font-size:15.2px; line-height:1.67; padding:13px 17px;
+  background:#e3ebed; border-left:4px solid #557488; color:#273d4b }
+aside b { color:var(--link) }
+aside.danger { border-color:var(--whistle); background:#f5e8de }
+aside.danger b { color:var(--whistle) }
+.band { border-color:var(--brass); background:#eee7d5; color:#4e402e }
+.pair { gap:18px }
+.pair>* { flex:1 1 0; min-width:0 }
+figure { padding:5px; background:var(--white); border:1px solid var(--sep) }
+img.shot { width:100%; height:auto; aspect-ratio:16/9; object-fit:contain; background:var(--deep) }
+figcaption { padding:7px 5px 2px; font-size:13px; color:var(--muted); line-height:1.55 }
+.copy { padding:5px 1px 0 0 }
+.shaft svg { display:block; width:100% }
+table { border-collapse:collapse; width:100%; font-size:15px; line-height:1.48; text-align:left }
+th,td { padding:8px 13px }
+th { letter-spacing:.3px; font-weight:bold; background:var(--slate); color:var(--white) }
+tr { background:var(--white); border-bottom:1px solid var(--sep) }
+tr:nth-child(even) { background:#edf1ee }
+td:first-child { white-space:nowrap; color:var(--deep); font-weight:bold }
+thead th { white-space:nowrap }
+.pict { display:inline-flex; gap:7px; font-weight:bold; color:var(--deep); vertical-align:middle; white-space:nowrap }
+.tick { display:inline-block; width:13px; height:13px; border:1.2px solid #786145; vertical-align:middle; margin-right:7px }
+.recipe { padding:13px; background:var(--white); border:1px solid #c9c2b1 }
+.recipehead { gap:9px; height:30px; margin:0 0 10px }
+.recipehead h2 { font-size:17px }
+.slots { display:grid; grid-template-columns:repeat(3,1fr); gap:4px }
+.slots span { background:#e4ecee; border:1px solid #b0c5cf; color:var(--deep);
+  font-size:14px; font-weight:bold; line-height:39px; height:41px; text-align:center; white-space:nowrap }
+.slots .empty { background:#f2f0e9; border:1px solid #e2ddd2 }
+.recipe p { margin-top:8px; font-size:14px; color:var(--muted); text-align:left }
+.dig .slots span { line-height:35px; height:37px }
+.quick { font-size:14.5px }
+.quick td,.quick th { padding:7px 11px; white-space:nowrap }
+.log { border:1px solid var(--sep); padding:15px 19px 17px; background:var(--white); color:var(--slate) }
+.log h2 { font:700 22px var(--serif); margin-bottom:4px }
+.log div { font-size:15px; line-height:40px; border-bottom:1px dotted #9d9d91 }
+.contents { display:grid; grid-template-columns:202px 1fr; gap:26px }
+.collection td { padding-block:6px }
+main a { white-space:nowrap }
+.sheet.layer main>article { margin-top:23px }
+.layer article p { line-height:1.74 }
+#p06 td,#p18 td,#p22 td { padding-block:11px }
+.contents>img { width:100%; height:100%; max-height:780px; object-fit:cover; object-position:50% center;
+  border:4px solid var(--white); outline:1px solid var(--sep) }
+.contents h3 { color:var(--whistle); font-size:15.5px; padding:7px 0 5px; margin-top:7px;
+  border-bottom:1px solid #b0a283; letter-spacing:1.5px }
+.contents h3:first-child { margin-top:0; padding-top:0 }
+.contents a { display:flex; gap:12px; align-items:center; border-bottom:1px solid #dad9cf;
+  white-space:nowrap; height:29px; color:var(--deep); font-size:15px }
+.contents a b { font:bold 15px Georgia,serif; color:var(--link) }
+.contents a span { font-size:13.5px; color:var(--muted); margin-left:auto; font-weight:normal }
+.sheet.cover { padding:0; background:linear-gradient(0deg,#f3eddd,#fffef7 42%) }
+.cover::before { display:none }
+.landscape { height:49%; background-size:cover; background-position:50% center; position:relative }
+.edition { background:#1b3042ea; position:absolute; left:52px; top:0; padding:21px 17px 14px;
+  color:var(--white); letter-spacing:1.4px; font-size:14px; gap:9px; border-bottom:3px solid var(--sun) }
+.title { position:absolute; bottom:36px; left:54px }
+.title span { font:bold 22px Georgia,serif; letter-spacing:7.7px; color:#ffe5b3 }
+.title h1 { margin:9px 0 0; font-size:78px; letter-spacing:9px; color:#fffdf7; line-height:1.14 }
+.coverbody { padding:39px 58px 0; position:relative }
+.over { font-size:14px; letter-spacing:2.4px; font-weight:700; color:var(--whistle) }
+.coverbody h2 { margin-top:25px; font:700 54px/1.2 var(--serif); letter-spacing:6px }
+.promise { margin:10px 0 0; font:22px/1.6 var(--sans); color:var(--slate) }
+.covertrip { display:flex; border-block:1px solid #bba882; margin-top:38px; padding:22px 0 }
+.covertrip>div { flex:1; text-align:center }
+.covertrip>div+div { border-left:1px solid var(--sep) }
+.covertrip img { margin:0 auto 6px }
+.covertrip a { display:block; font-weight:700; font-size:18px }
+.cover small { display:block; color:var(--muted); font-size:14px }
+.coverfoot { margin-top:35px }
+.coverfoot a { background:var(--whistle); color:var(--white); font-weight:bold; font-size:17px; padding:12px 22px }
+@media screen { .sheet { margin-block:1rem } a:hover { text-decoration:underline } }

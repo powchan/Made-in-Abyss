@@ -2,13 +2,17 @@
 
 Minecraft Java 版 · Forge 与 Fabric · 模组 2.1.0
 
-[下载最新版](https://github.com/powchan/Made-in-Abyss/releases/latest)　[按版本选择安装包](https://powchan.github.io/made-in-abyss/wiki/#settings)　[第一次下潜](https://powchan.github.io/made-in-abyss/wiki/#start)　[兼容表与实测记录](COMPATIBILITY.md)
+[下载最新版](https://github.com/powchan/Made-in-Abyss/releases/latest)　[按版本选择安装包](https://powchan.github.io/made-in-abyss/wiki/#settings)　[七层全程攻略](https://powchan.github.io/made-in-abyss/wiki/#journey)　[兼容表与实测记录](COMPATIBILITY.md)
 
 在主世界自选一块基岩钻开入口，进入独立的深渊维度。七层沿崖壁向下延伸，跨过层界就能继续探索。下去之前先想好怎么回来。你可以把竖井的力场排进废洞，再用红石切换路线。没有固定入口、前置任务或补给镇。
 
 这是受《来自深渊》启发的非官方同人模组。探窟家、遗物、白笛和第六层的绝界行参考了[官方世界观](https://miabyss.com/2nd_intro.html)，运送货物的传报船参考了[第二季第 2 话](https://miabyss.com/story/story02.html)。笛阶功能、配方、导流锚、首领和遗物能力为本模组的玩法设计。新增像素贴图、模型、地形和程序由本项目制作，音效调用游戏自带资源。
 
-[中文 Wiki](https://powchan.github.io/made-in-abyss/wiki/) 收录 22 篇教程、七座遗迹的机关图和 67 种生物。按 `/` 搜索，或在装备与野炊页按人数备料。发布页另有单文件离线 Wiki。
+第一趟先把一件遗物带回井口。接下来可以沿 [七层路线](https://powchan.github.io/made-in-abyss/wiki/#journey) 修一条能往返的路，在第六层刻出自己的白笛，在第七层做出深渊冠冕，再沿来路回家。想跳过首领，带白笛和喜欢的藏品回来也行。
+
+- [全程攻略](https://powchan.github.io/made-in-abyss/wiki/#journey) 有 10 章。选“你现在走到哪儿了”，可以从眼下卡住的地方接着读。
+- [主副手速查](https://powchan.github.io/made-in-abyss/wiki/#hands) 列出 55 种操作。缺某一步可以去看 [22 篇分项教程](https://powchan.github.io/made-in-abyss/wiki/#guides)，按 `/` 搜材料或生物。
+- [下载离线 Wiki 和手册](https://github.com/powchan/Made-in-Abyss/releases/download/v2.1.0/Made-in-Abyss-2.1.0-Wiki.zip) 或 [只下载 24 页 PDF](https://github.com/powchan/Made-in-Abyss/releases/download/v2.1.0/Made-in-Abyss-2.1.0-Guide.pdf)。PDF 第 4 页是开局合成格，第 9 至 15 页是七层路线，第 22 页讲返程，第 24 页可打印记坐标。
 
 [![深渊井口示意插画，点击查阅探窟手记](wiki-src/art/rim.jpg)](https://powchan.github.io/made-in-abyss/wiki/)
 
