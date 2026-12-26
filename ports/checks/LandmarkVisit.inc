@@ -72,7 +72,7 @@
             }
         }
     }
-    private static final String[] labels={"carrion","orbpiercer","lurefin","rim","forest","forest-side","fault","fault-bow","goblets","goblets-side","goblets-interior","goblets-garden","sea","sea-door","sea-dive","city-gate","city","city-square","city-side","vortex","forest-bridge","goblets-yard","city-high"};
+    private static final String[] labels={"carrion","orbpiercer","lurefin","rim","forest","forest-side","fault","fault-bow","goblets","goblets-side","goblets-interior","goblets-garden","sea","sea-door","sea-dive","city-gate","city","city-square","city-side","vortex","forest-bridge","goblets-yard","city-high","nest","turbinid","crimsonjaw","mist","oldcity","dragon-side"};
     private static final int[][] views={
         {1,0,2,-23,2,3,-19},{3,-15,2,-26,-20,2,-23},{4,10,-3,-1,18,-2,0},
         {0,6,11,-20,0,2,1},
@@ -81,13 +81,16 @@
         {3,8,6,-16,0,4,2},{3,-11,9,-13,1,5,3},{3,1,1,-4,0,2,3},{3,-17,2,-3,-19,1,1},
         {4,6,8,-16,0,4,2},{4,0,3,-23,0,6,4},{4,0,2,13,0,-2,18},
         {5,0,3,-30,0,5,4},{5,0,4,-16,0,4,5},{5,2,1,-7,-2,2,2},{5,-3,7,11,6,3,-7},
-        {6,0,5,-19,0,7,8},{1,0,2,-23,0,5,4},{3,-3,2,-13,0,4,1},{5,0,10,-11,0,2,6}
+        {6,4,11,-17,0,0,6},{1,0,2,-23,0,5,4},{3,-3,2,-13,0,4,1},{5,0,10,-11,0,2,6},
+        {5,-2,6,-16,0,8,4},{5,-2,5,-10,0,6,-2},{2,0,6,-14,1,7,-9},
+        {5,-2,3,-17,1,5,-12},{5,6,12,7,-5,6,-4},{5,4,5,-7,0,6,-2}
     };
     private void camera(ServerPlayerEntity player,int view){
         ServerWorld w=player.getServerWorld();
         long seed=dev.deepwell.ruins.Surveyor.seed(w);
         int[] a=views[view];
         var at=dev.deepwell.world.Landmark.forCell(seed,new Landform(seed),0,0,Stratum.values()[a[0]]);
+        if (view>=23 && at.layer()==Stratum.CITY)at=dev.deepwell.world.FossilCity.plan(at);
         var pos=at.point(a[1],a[2],a[3]);var aim=at.point(a[4],a[5],a[6]);
         double dx=aim.getX()-pos.getX(),dz=aim.getZ()-pos.getZ(),dy=aim.getY()-pos.getY()-1.62;
         float yaw=(float)Math.toDegrees(Math.atan2(-dx,dz));
@@ -96,6 +99,9 @@
         player.getAbilities().flying=true;
         player.sendAbilitiesUpdate();player.setVelocity(Vec3d.ZERO);player.fallDistance=0;
         if(view<3)require(w.getBlockState(pos.up()).isAir(),"Fauna view obstructed "+labels[view]);
+        if(view==24)pose(player,at,5,at.point(0,5,-2));
+        if(view==25)pose(player,at,6,at.point(1,6,-9));
+        if(view==26)pose(player,at,7,at.point(1,4,-12));
         if(view==0)pose(player,at,0,at.point(2,2,-19));
         if(view==1)pose(player,at,1,at.point(-20,1,-23));
         if(view==2)pose(player,at,2,at.point(18,-2,0));
@@ -139,7 +145,7 @@
                 case FOREST -> new ItemStack(net.minecraft.item.Items.SPYGLASS);
                 case FAULT -> new ItemStack(dev.deepwell.explore.Catalog.SILK);
                 case SEA -> new ItemStack(dev.deepwell.explore.Catalog.WHISTLES.get(3));
-                default -> dev.deepwell.explore.WhistleItem.attune(player);
+                default -> new ItemStack(dev.deepwell.depth.Band.CHART);
             };
             player.setStackInHand(Hand.MAIN_HAND,item);
             press(player,at.marker());
@@ -153,7 +159,7 @@
                     require(player.hasStatusEffect(StatusEffects.WATER_BREATHING)&&player.hasStatusEffect(StatusEffects.SLOW_FALLING),"Dive");
                     player.removeStatusEffect(StatusEffects.SLOW_FALLING);
                 }
-                case VORTEX -> require(player.hasStatusEffect(StatusEffects.NIGHT_VISION)&&player.hasStatusEffect(StatusEffects.SLOW_FALLING),"Aperture");
+                case VORTEX -> require(!player.hasStatusEffect(StatusEffects.NIGHT_VISION)&&!player.hasStatusEffect(StatusEffects.SLOW_FALLING) && player.getMainHandStack().isOf(dev.deepwell.depth.Band.CHART),"Survey ledge granted an invented buff");
                 default -> {}
             }
         }
@@ -178,7 +184,7 @@
         mob.setNoGravity(true);
         mob.setPersistent();
         var dir=player.getPos().subtract(mob.getPos());
-        float angle=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z))+24f;
+        float angle=(float)Math.toDegrees(Math.atan2(-dir.x,dir.z))+(id==5?53f:id==6?65f:24f);
         mob.setYaw(angle);mob.setHeadYaw(angle);mob.setBodyYaw(angle);
         Deepwell.LOG.info("[PLAYTEST] staged {} on generated spawn surface {}",mob.getType().getTranslationKey(),pos);
     }

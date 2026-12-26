@@ -12,7 +12,7 @@ public enum Relic {
     TIDE_LUNG(8, 2, 42), FROST_EYE(9, 1, 14),
     FATE_MIRROR(10, 1, 68), LIFE_STONE(11, 1, 50),
     SUN_CANNON(12, 0, 32), SOUL_LAMP(13, 0, 0),
-    ABYSS_CROWN(14, 0, 120);
+    ABYSS_CROWN(14, 0, 0);
 
     public final String id;
     public final int bit, grade, seconds;

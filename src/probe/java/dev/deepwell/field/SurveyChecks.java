@@ -9,7 +9,6 @@ import dev.deepwell.world.Stratum;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.List;
 import java.util.Random;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.Block;
@@ -56,19 +55,28 @@ public final class SurveyChecks implements FabricGameTest {
         world.setBlockState(p,Blocks.AIR.getDefaultState());
         world.setBlockState(p.up(),Blocks.AIR.getDefaultState());
         var before = new Survey(world,q,0);
+        var source = new Survey(world,p,0).read(p);
+        var distal = before.read(q);
+        t.assertTrue(distal.imported()==0 && distal.exported()==0 && source.imported()==0 && source.exported()==0,
+                "Unexpected initial field transfer");
         world.setBlockState(p,Content.DEEP_RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
         var east = new Survey(world,q,0);
-        t.assertTrue(east.read(q).imported()>0 && before.read(q).imported()==0,"Placement or snapshot error");
+        t.assertTrue(east.read(q).equals(distal) && new Survey(world,p,0).read(p).equals(source),
+                "Old placement changed the field");
+        var state=world.getBlockState(p);
         world.setBlockState(p.up(),Blocks.REDSTONE_BLOCK.getDefaultState());
-        t.assertTrue(new Survey(world,q,0).read(q).imported()==0,"Powered relay still imports");
+        t.assertTrue(world.getBlockState(p)==state && new Survey(world,q,0).read(q).equals(distal),
+                "Redstone changed retired block");
         world.removeBlock(p.up(),false);
-        t.assertTrue(new Survey(world,q,0).read(q).imported()>0,"Unpowered relay inactive");
+        t.assertTrue(world.getBlockState(p)==state && new Survey(world,q,0).read(q).equals(distal),
+                "Retired relay reactivated");
         world.setBlockState(p,world.getBlockState(p).with(RelayBlock.FACING,Direction.NORTH));
-        t.assertTrue(new Survey(world,q,0).read(q).imported()==0 && east.read(q).imported()>0,"Rotation or snapshot error");
+        t.assertTrue(new Survey(world,q,0).read(q).equals(distal) && east.read(q).equals(distal),"Rotation or snapshot error");
         world.setBlockState(p,Content.RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
-        t.assertTrue(new Survey(world,q,0).read(q).imported()>0,"In-place replacement lost");
+        t.assertTrue(new Survey(world,q,0).read(q).equals(distal) && new Survey(world,p,0).read(p).equals(source),
+                "In-place replacement altered pressure");
         world.removeBlock(p,false);
-        t.assertTrue(new Survey(world,q,0).read(q).imported()==0,"Ghost relay");
+        t.assertTrue(new Survey(world,q,0).read(q).equals(distal) && before.read(q).equals(distal),"Ghost relay");
         t.complete();
     }
 
@@ -85,21 +93,22 @@ public final class SurveyChecks implements FabricGameTest {
         Collections.shuffle(sites,new Random(246810L));
         for (int x=3;x<=6;x++) for (int z=3;z<=6;z++) w.getChunk(x,z);
         var model = new FieldModel(w.getSeed(),Expeditions.config().stratumStrength);
-        var relays = new ArrayList<FieldModel.Relay>();
+        int placed=0;
         for(int n:new int[]{0,64,512,4096}) {
-            while (relays.size()<n) {
-                int k=relays.size(), dir=(k/2)%4;
+            while (placed<n) {
+                int k=placed++, dir=(k/2)%4;
                 var p=sites.get(k);
                 var b=(k&1)==0?Content.DEEP_RELAY:Content.RELAY;
                 w.setBlockState(p,b.getDefaultState().with(RelayBlock.FACING,COMPASS[dir]),Block.NOTIFY_LISTENERS);
-                relays.add(new FieldModel.Relay(p.getX(),p.getY(),p.getZ(),FieldModel.Bearing.values()[dir],(k&1)==0));
+                t.assertTrue(w.getBlockState(p).isOf(b) && w.getBlockEntity(p) instanceof dev.deepwell.block.RelayEntity,
+                        "Missing historical block at "+p);
             }
             var survey = new Survey(w,center,12);
             for (int x=-12;x<=12;x+=2) for (int z=-12;z<=12;z+=2) {
                 var p=center.add(x,0,z);
-                var a=model.sample(p.getX(),p.getY(),p.getZ(),relays);
+                double a=model.natural(p.getX(),p.getY(),p.getZ());
                 var b=survey.read(p);
-                t.assertTrue(Math.abs(a.strength()-b.strength())<1e-9 && Math.abs(a.imported()-b.imported())<1e-9,
+                t.assertTrue(Math.abs(a-b.strength())<1e-9 && b.imported()==0 && b.exported()==0,
                              "Grid mismatch at "+p+" N="+n);
             }
             for(int op=0;op<3;op++) measure(w,center,n,op);

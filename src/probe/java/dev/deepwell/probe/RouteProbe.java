@@ -93,15 +93,13 @@ public final class RouteProbe extends ClientProbe {
         var inv=p.getInventory();
         boolean paid=current.name.equals("claim")||current.name.equals("repeat");
         require(state.claimed()==paid,"Unexpected claim "+b.layer+" "+current.name+" "+state);
-        require(inv.count(b.item("prize"))==(paid?1:0)&&inv.count(b.item("token"))==(paid?1:0),"Rewards mismatch "+b.layer+" "+current.name);
+        require(inv.count(b.item("prize"))==(paid?1:0)&&inv.count(b.item("token"))==0,"Rewards mismatch "+b.layer+" "+current.name);
         if(current.name.equals("claim")){
-            for(int n=0;n<2;n++){
-                Item want=b.item(n==0?"prize":"token");
-                int spare=9+2*layer+n;
-                require(inv.getStack(spare).isEmpty(),"Occupied cargo");
-                for(int k=0;k<9;k++)if(inv.getStack(k).isOf(want)){inv.setStack(spare,inv.removeStack(k));break;}
-                require(inv.getStack(spare).isOf(want),"Reward did not reach hotbar");
-            }
+            Item want=b.item("prize");
+            int spare=9+layer;
+            require(inv.getStack(spare).isEmpty(),"Occupied cargo");
+            for(int k=0;k<9;k++)if(inv.getStack(k).isOf(want)){inv.setStack(spare,inv.removeStack(k));break;}
+            require(inv.getStack(spare).isOf(want),"Reward did not reach hotbar");
         }
         if(current.held==Items.WATER_BUCKET)require(inv.count(Items.BUCKET)==1,"Bucket missing");
         if(layer==6&&index==2)require(state.bits()==48,"Reverse did not turn the last ring");
@@ -115,7 +113,7 @@ public final class RouteProbe extends ClientProbe {
             var b=Band.of(h.layer());
             var state=ledger.read(p.getUuid(),h.vault().asLong());
             require(state.claimed()&&state.solved(),"Lost vault claim "+b.layer);
-            require(p.getInventory().count(b.item("prize"))==1&&p.getInventory().count(b.item("token"))==1,"Lost items "+b.layer);
+            require(p.getInventory().count(b.item("prize"))==1&&p.getInventory().count(b.item("token"))==0,"Lost items "+b.layer);
         }
     }
     @Override protected void step(MinecraftClient mc)throws Exception {
@@ -175,7 +173,7 @@ public final class RouteProbe extends ClientProbe {
                 next(10);
             }
             case 22->{
-                Files.writeString(results.resolve("PASS.txt"),"Seven natural halls. Survival right-clicks, locked and repeated vaults, and 14 genuine rewards retained across an integrated server restart. Positions and materials provided by the fixture.\n");
+                Files.writeString(results.resolve("PASS.txt"),"Seven natural halls. Survival right-clicks, locked and repeated vaults, and seven unique rewards retained across an integrated server restart. Positions and materials provided by the fixture.\n");
                 Deepwell.LOG.info("[PLAYTEST] HALL ROUTE PASS");
                 stop=true;mc.scheduleStop();
             }

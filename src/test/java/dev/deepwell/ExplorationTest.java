@@ -62,34 +62,42 @@ class ExplorationTest {
         }
     }
 
-    @Test void oldWorldIdentityAndNonlethalDefault() throws Exception {
+    @Test void oldWorldIdentityAndLegacyConfiguration() throws Exception {
         var metadata=json(ROOT.resolve("fabric.mod.json"));
         assertEquals("Made in Abyss（来自深渊）",metadata.get("name").getAsString());
         assertEquals("deepwell",metadata.get("id").getAsString());
-        assertFalse(new Tuning().strictLastDive);
-        var cfg=new com.google.gson.Gson().fromJson("{\"restTicks\":45}",Tuning.class);
+        var cfg=new com.google.gson.Gson().fromJson("{\"strictLastDive\":false,\"restTicks\":45}",Tuning.class);
         assertTrue(cfg.valid());
-        assertFalse(cfg.strictLastDive);
+        assertFalse(new com.google.gson.Gson().toJson(cfg).contains("strictLastDive"));
         assertEquals(45,cfg.restTicks);
     }
 
     @Test void newJournalPagesKeepTheirSlotsAndHaveEggsAndNotes() throws IOException {
         var entries=JsonParser.parseString(Files.readString(ROOT.resolve("deepwell-site-fauna.json"))).getAsJsonArray();
-        var expected=List.of("forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook");
+        var expected=List.of("forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook",
+                "city_turbinid","rim_crimsonjaw","city_mist");
+        assertEquals(expected.size(),entries.size());
         var ids=new HashSet<String>();
         var zh=json(ART.resolve("lang/zh_cn.json"));
         var en=json(ART.resolve("lang/en_us.json"));
+        for(var names:List.of(zh,en)) {
+            var progress=names.get("deepwell.journal.progress").getAsString();
+            assertTrue(progress.contains("67") && !progress.contains("75"),progress);
+        }
         for(var element:entries) {
             var profile=element.getAsJsonObject();
             var id=profile.get("id").getAsString();
             assertTrue(ids.add(id),id);
-            assertEquals(id,expected.get(profile.get("slot").getAsInt()-9));
+            int slot=profile.get("slot").getAsInt()-9;
+            assertTrue(slot>=0 && slot<expected.size(),id);
+            assertEquals(expected.get(slot),id,"Changed saved journal slot "+(slot+67));
             assertEquals(id,profile.get("layer").getAsString()+"_"+profile.get("skill").getAsString());
-            assertTrue(Files.isRegularFile(ART.resolve("models/item/"+id+"_spawn_egg.json")),id);
+            var egg=json(ART.resolve("models/item/"+id+"_spawn_egg.json"));
+            assertEquals("minecraft:item/template_spawn_egg",egg.get("parent").getAsString(),id);
+            assertTrue(profile.get("tint").getAsString().matches("[0-9a-fA-F]{6}"),id);
             for(var names:List.of(zh,en)) {
-                assertTrue(names.has("entity.deepwell."+id),id);
-                assertTrue(names.has("item.deepwell."+id+"_spawn_egg"),id);
-                assertTrue(names.has("deepwell.journal.note."+id),id);
+                for(String key:List.of("entity.deepwell."+id,"item.deepwell."+id+"_spawn_egg","deepwell.journal.note."+id))
+                    assertTrue(names.has(key) && !names.get(key).getAsString().isBlank(),key);
             }
             var skin=ImageIO.read(ART.resolve("textures/entity/"+id+".png").toFile());
             assertNotNull(skin,id);
@@ -97,6 +105,28 @@ class ExplorationTest {
             assertEquals(128,skin.getHeight(),id);
         }
         assertEquals(Set.copyOf(expected),ids);
+        var data=ROOT.resolve("data/deepwell");
+        var retired=new HashSet<>(List.of("calling_bell","relay","deep_relay"));
+        var bosses=new HashSet<>(List.of("abyss_emperor"));
+        for(var entry:JsonParser.parseString(Files.readString(ROOT.resolve("deepwell-depths.json"))).getAsJsonArray()) {
+            var band=entry.getAsJsonObject();
+            for(String key:List.of("altar","arm","trophy","token_hunt","token_forage"))
+                retired.add(band.get("id").getAsString()+"_"+key);
+            for(var entity:band.getAsJsonArray("animals"))
+                if(entity.getAsJsonObject().get("slot").getAsInt()==8)
+                    bosses.add(entity.getAsJsonObject().get("id").getAsString());
+        }
+        assertEquals(38,retired.size());
+        assertEquals(8,bosses.size());
+        for(String id:retired) {
+            assertFalse(Files.exists(data.resolve("recipes/"+id+".json")),id);
+            assertFalse(Files.exists(data.resolve("advancements/recipes/"+id+".json")),id);
+        }
+        for(String id:bosses) {
+            var loot=json(data.resolve("loot_tables/entities/"+id+".json"));
+            assertEquals("minecraft:entity",loot.get("type").getAsString(),id);
+            assertEquals(0,loot.getAsJsonArray("pools").size(),id);
+        }
     }
 
     @Test void reliefMapUsesExactlyOneImprintFromEveryLayer() throws IOException {

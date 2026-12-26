@@ -8,7 +8,7 @@ Test sources are compiled into their own jar, never copied into the mod.
 from __future__ import annotations
 import argparse,json,re,traceback,time,sys
 from pathlib import Path
-from client_check import play,probe,driver
+from client_check import check_ascent,play,probe,driver
 from server_check import local_run,probe as server_driver
 from bundle import OUT,jar_name,MOD_VERSION,encode
 from fetch import CACHE,configs,digest
@@ -81,8 +81,10 @@ def verify(v,loader,kind):
             if len(sums)!=2 or abs(sums[0]-sums[1])>1e-7: raise RuntimeError('Load test diverged '+field+str(sums))
     if kind in ('load','server') and sum('MATRIX PASS' in ev for ev in record['events'])!=2:
         raise RuntimeError('Missing second-pass checks')
-    if kind=='client' and not any('PASS. Returned' in ev for ev in record['events']):
-        raise RuntimeError('Missing return coordinates')
+    if kind=='client':
+        check_ascent(record['events'])
+        if not any('PASS. Returned' in ev for ev in record['events']):
+            raise RuntimeError('Missing return coordinates')
     record.update(duration=round(time.monotonic()-start,2),profile=wd.name,result='inspect' if record['diagnostics'] else 'pass')
     RESULTS.mkdir(exist_ok=True)
     file=RESULTS/(key+'-'+sha[:12]+'.json')

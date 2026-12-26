@@ -23,56 +23,7 @@
     }
   },
   "spawners": {
-    "monster": [
-      {
-        "type": "minecraft:enderman",
-        "weight": 65,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:spider",
-        "weight": 45,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:endermite",
-        "weight": 12,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:lantern_claw",
-        "weight": 23,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:vortex_mark",
-        "weight": 34,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:vortex_lift",
-        "weight": 26,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "deepwell:vortex_collapse",
-        "weight": 22,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:vortex_silence",
-        "weight": 16,
-        "minCount": 1,
-        "maxCount": 1
-      }
-    ],
+    "monster": [],
     "ambient": [
       {
         "type": "minecraft:bat",
@@ -93,18 +44,6 @@
         "weight": 26,
         "minCount": 1,
         "maxCount": 2
-      },
-      {
-        "type": "deepwell:vortex_salvage",
-        "weight": 18,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:vortex_anchor",
-        "weight": 12,
-        "minCount": 1,
-        "maxCount": 1
       }
     ]
   },

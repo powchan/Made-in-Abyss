@@ -9,11 +9,11 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = ROOT / "review" / "星之罗盘"
+DEST = ROOT / "review" / "还原篇"
 EARLIER_PHOTOS = ROOT / "review" / "遗迹新篇" / "实拍"
 ART = ROOT / "src/main/resources/assets/deepwell"
 LANG = json.loads((ART / "lang/zh_cn.json").read_text(encoding="utf8"))
-VERSION = "2.2.0-beta.2"
+VERSION = "2.2.0-beta.3"
 IDS = ("rim", "forest", "fault", "goblets", "sea", "city", "vortex")
 NUM = ("Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ")
 HEIGHT = (224, 131, 51, -53, -153, -241, -333)
@@ -97,20 +97,20 @@ def diagram(key):
     </g></svg><figcaption>站在入口朝里看，图下方是来路。方位示意，省略高差。</figcaption></figure>"""
 
 
-CREATURE_PHOTOS = {"carrion": "forest_carrion", "orbpiercer": "goblets_orbpiercer", "lurefin": "sea_lurefin"}
+CREATURE_PHOTOS = {"carrion": "forest_carrion", "orbpiercer": "goblets_orbpiercer", "lurefin": "sea_lurefin",
+                   "turbinid":"city_turbinid", "crimsonjaw":"rim_crimsonjaw", "mist":"city_mist"}
 
 
 def photos(*keys, primary=False):
     titles = {"forest-bridge": "监视基地的栈桥", "goblets-interior": "树屋里的诊疗台",
               "goblets-garden": "药圃里的净棘兰",
-              "city-square": "生骸村广场", "city-high": "从高处看生骸村"}
+              "city-square": "生骸村广场", "city-high": "从高处看生骸村",
+              "nest":"丛生旧都的石塔与栈道", "oldcity":"石塔下的避雨处"}
     frames = []
     for key in keys:
         path = DEST / "实拍" / (key + ".png")
         if not path.is_file():
-            path = EARLIER_PHOTOS / (key + ".png")
-        if not path.is_file():
-            continue
+            raise FileNotFoundError(path)
         if key in CREATURE_PHOTOS:
             title = escape(LANG["entity.deepwell." + CREATURE_PHOTOS[key]])
             note = "游戏内摆拍（测试生成，展示外观）"
@@ -154,6 +154,8 @@ def pages():
             "船搁在崖壁里，绳子却能接着用。",
             "断崖丝 × 1",
             """<p>远处先能看见两根断桅和破帆。沿石桥登上甲板，走到两盏灯中间。要下底舱，找甲板上露出木台阶的长方形缺口。那里还藏着一份补给。</p>"""
+            + photos("crimsonjaw")
+            + animal("rim_crimsonjaw","若看见细长的红影从井壁拐出来，先给左右留出闪身的地方。等红线停住，立刻横移。退到岩角后再看一眼头顶。它也偶尔会游到第一层。","原作生物改编")
             + move("主手拿一份断崖丝", "点旧船绞盘，换 16 节探窟绳。同一份丝放进合成栏只能做 12 节。")
             + note("手里只有一份丝", "还没升月笛的话，先把这份丝留下，拿苍笛、断崖丝和紫水晶碎片合成。再去悬崖支架刷另一块遗物土，剩下的才拿去绞绳。")
             + """<p>把第一节绳挂在完整方块的底面，再拿绳点现有的绳段，就能一直接到最下头。每隔几格挖个能横着走进去的歇脚台，回来时用得上。</p>""",
@@ -203,18 +205,26 @@ def pages():
             <label class="debt"><input type="checkbox" id="owe">还欠村里两颗价值珠</label>
             <output id="balance" aria-live="polite">八份叶耳绒、四份骸海盐，加上已有的四颗珠，刚好够买一块石头。</output></fieldset>"""
             + move("价值天平", "主手拿 8 颗价值珠，副手拿一枚日轮棱晶，右键换命响之石。棱晶留在手里。副手空着买到的会是鸣纹碎片。")
-            + move("村中白笛工房", "站在大珠子下面，往坡道走几步。主手命响之石，副手黑笛，点工房台面。两样都用掉，换回刻着你名字的白笛。")
+            + move("村中白笛工房", "站在大珠子下面，往坡道走几步。站直，主手命响之石，副手黑笛，点工房台面。千万别拿着石头潜行点空气，那是拿它换回程。两样都用掉，换回刻着你名字的白笛。")
             + move("出村前再来一次", "主手自己的白笛，副手一颗价值珠，点工房台面。接下来 60 秒，新增的负荷只有平时的四分之一。")
             + """<p>想看村子全貌，就顺着街道再上两段台阶。下街有住家，中街有织布机和锻造台，最上面能坐下来，回望刚才买汤的摊子。</p>"""
-            + note("在膜里，表怎么还在涨？", "村中央的地面往上 17 格、往下 4 格，水平半径 22 格内，村中白笛工房完好且区块已加载时原生力场为零。入口和外街会超出这个范围。别把导流锚的排放对着村内，也别把祝福当成免死。"),
+            + note("在膜里，表怎么还在涨？", "村中央的地面往上 17 格、往下 4 格，水平半径 22 格内，村中白笛工房完好且区块已加载时原生力场为零。入口和外街会超出这个范围。祝福只能让负荷涨得慢些，离开六层仍要付代价。")
+            + """<h3>从村口往对面看</h3><p>站到村子外面，沿着来时的桥往井心走。望向对岸稍低处，找几座挤在一起的高塔。那片丛生旧都比村子低约 28 格。进了塔群，先看看头顶，有石板挡着的檐廊才是躲雨的地方。</p>"""
+            + photos("nest","oldcity")
+            + animal("city_turbinid","上到栈道可别回头和它拼速度。龙会追着你改变高度，钳口对准时往侧面闪。重击把毒鳞震碎，或两只龙撞到一起，赶紧钻进有实顶的石廊。站在桥上举盾，头顶还是空的。","原作生物改编")
+            + photos("turbinid","mist")
+            + animal("city_mist","薄膜底下是一群小生物。脚边的浅圈刚亮就往外走。来不及了，试着用火烧开膜，再从石塔背面绕过去。","原作生物改编"),
         ),
         "vortex": (
-            "走到紫晶环下，先把回程的火把插好。",
-            "自己的刻名白笛",
-            """<p>长桥尽头，脚下的玻璃透着紫光，三道大环竖在另一头。沿地上的直线走到两盏灯之间，找星瞳共鸣台。没有白笛也能拿纸拓印。</p>"""
-            + move("主手拿自己的白笛", "点共鸣台，获得 90 秒夜视和 30 秒缓降。想再用一次要等 90 秒。")
-            + """<p>把最后一张拓片收好。想拿深渊冠冕，另去找四根黑曜石柱围着的唤钟台。留两颗渊底星，一颗用来召唤鸣渊甲皇，另一颗和打赢后拿到的渊鸣之心一起带去鉴定台。</p>"""
-            + note("第七层的星瞳遗址是模组原创", "夜视和缓降都不会减少回程负荷。服务器开了严格绝界行，在七层触发一次诅咒就会死亡。往上爬之前把表拿出来，分段走，每次都等爬升和负荷归零。"),
+            "下到观测崖，先别顺着台阶往回走。",
+            "测线盘、纸、两件稀有遗物",
+            """<p>长桥尽头是断崖，石脊沿着涡口向下盘。沿正中的石板路走到测标，拿纸拓下这里的地形。崖下没有出口。七层的观测崖是模组为勘察地形布置的落脚点。</p>"""
+            + move("主手拿测线盘点测标","看一眼六层村口坐标。在 Y −288 上方选个能停下来的地方。要靠自己的梯子、绳子或栈道上去。")
+            + """<h3>回一趟家，包里留两件</h3>"""
+            + move("七层起步前","站稳，主手拿一级或特级遗物，按住潜行，朝空气右键。物品会消失。看见提示保护到六层，才能起步。带在背包里没有用。")
+            + move("Y −288，到了六层","把这格当成换班的地方。第一件遗物已经用完了。停下，换第二件，照样潜行右键。看到保护到五层的提示再继续。")
+            + move("Y −192，到了五层","从这里起要自己对付上升负荷。用测绘仪看头顶六格、十二格，在低读数处接梯子。留一块能站稳的平台，等负荷清零再走。回到第一层，找表上的门坐标。")
+            + note("没来得及用怎么办？","在七层触发诅咒或向上跨界会直接死亡。六层会变成生骸，走得更慢，喝牛奶、照返照镜、死亡重生都无法复原。回到主世界，再按同样方法消耗一件稀有遗物才能恢复人性。"),
         ),
     }
 
@@ -332,6 +342,17 @@ JS = """
 (() => {
   'use strict';
   const get=id=>document.getElementById(id);
+  function planReturn(){
+    const from=Number(get('fromLayer').value), paid=get('protected').checked, hollow=get('hollow').checked;
+    const stock=Math.max(0,Math.floor(Number(get('stock').value)||0));
+    const onRoad=from-5-(paid?1:0), need=onRoad+(hollow?1:0);
+    const next=paid?(from===7?'抵达六层就停下，别直接往五层爬。':'进五层后按测绘仪的读数分段上升。'):'先站稳，主手拿遗物，潜行朝空气右键。确认收到保护提示再上升。';
+    const danger=stock<onRoad?'路上还缺 '+(onRoad-stock)+' 件。先去找遗物土，别急着起步。':stock<need?'路上的够了。回家后还得备一件恢复人性。':next;
+    get('returnCost').textContent='路上还要 '+onRoad+' 件'+(hollow?'，回家复原另留 1 件':'')+'。'+danger;
+  }
+  ['fromLayer','stock','protected','hollow'].forEach(k=>get(k).addEventListener('input',planReturn));
+  get('fromLayer').addEventListener('change',()=>{get('protected').checked=false;planReturn()});
+  planReturn();
   const markers=Array.from(document.querySelectorAll('input[data-seal]'));
   const note=get('saveMode'), key='deepwell.landmark.book.v1';
   const warn=()=>{note.textContent='浏览器没有保存勾选。当前页仍可用，关闭后会清空。'};
@@ -459,7 +480,7 @@ def compass():
     <aside class="home"><h4>找不到门，先看看手里拿的是什么</h4>
     <p>在深渊右键星之罗盘，读到的是井心和水平距离。想找回家的门，拿出力场测绘仪，看屏幕上的“门”坐标。按住潜行再右键测绘仪，能翻开游戏内的探窟手册。</p>
     <p>碰到别人的返程点，就照坐标找自己来时的门。要是主世界的落脚处被堵，<strong>主手和副手都要空着</strong>，记得收起副手的盾牌或火把。按住潜行键，右键来时的锚门，试着回到主世界出生点附近。</p></aside>
-    <p>第二趟带上镐、梯子和水桶。沿途把落脚台修好，回程爬一段就停下来，等负荷降到零再爬。床和重生锚留在家里，放到深渊里使用会爆炸。</p>
+    <p>第二趟带上镐、梯子和水桶。沿途把落脚台修好，一到五层爬一段就停下来，等负荷降到零再爬。床和重生锚留在家里，放到深渊里使用会爆炸。</p>
     <p class="minor">从旧版接着玩？先备份再用副本。以前开好的基岩入口还能走。</p>
     <a href="#start">下一步，找第一层的祈祷骸骨墓坡 ↓</a>
     </section>"""
@@ -471,6 +492,8 @@ def intro():
     choices = "".join(f'<option value="{name(k)}">{rubbing(k)}</option>' for k in IDS)
     return f"""
     <section id="start">
+    {note('要下六层，先在五层开一张月纹', '在五层用刷子取出月纹遗物，用鉴定台鉴定，就能拿到一级遗物。只有日纹就把鸣纹碎片放在副手再鉴定。下到六层留一件，下到七层留两件。每次往上一层之前，主手拿一级或特级遗物，按住潜行朝空气右键消耗。换层要再用一件。')}
+    <p><b>上一版的老路也要重看。</b>导流锚已经失效，旧档同样适用。六层、七层没有提前付过代价，负荷满了或上穿层界都会触发诅咒。六层成骸，七层死亡。上升前先看<a href="#vortex">回程那一页</a>。</p>
     <div class="kicker">到了深渊　/　从测线盘开始</div>
     <div class="headline"><h2>拿张纸，先找一座地标</h2>{sprite('ruin_chart')}</div>
     <p>想尽快去四层找小屋？把测线盘和纸带到巨人之杯，副手拿纸、主手拿盘，松开潜行，对着空气右键。记下聊天栏里那组三维坐标，尤其是 Y。跟着火花走到桥头，再顺着灯往里找。</p>
@@ -627,6 +650,7 @@ def selector(matrix):
 def build(matrix=None):
     content = pages()
     cards, links = [], ['<a href="#compass"><i>✦</i><span>星之罗盘与返程</span></a>',
+                        '<a href="#ascent"><i>↥</i><span>回程要几件遗物</span></a>',
                         '<a href="#start"><i>◇</i><span>测线盘与拓印</span></a>']
     for i, k in enumerate(IDS):
         title, gear, text = content[k]
@@ -653,7 +677,8 @@ def build(matrix=None):
     art = uri(ROOT / "wiki-src/art/rim.jpg")
     refs = "　".join(link("https://miabyss.com/"+tail, label) for tail,label in (
         ("story06.html","监视基地"), ("story09.html","大断层"), ("story11.html","四层藏身处"),
-        ("comics.html?id=c006","前线基地"), ("story/story03.html","生骸村")))
+        ("comics.html?id=c006","前线基地"), ("story/story03.html","生骸村"), ("story/story05.html","龙鬃螺鸩"), ("story/story06.html","大霞")))
+    refs += "　"+link("https://www.takeshobo.co.jp/sp/made-in-abyss/abyss_guide/index.html","竹书房深渊指南")
     html = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>七层地标手记 · 来自深渊 {VERSION}</title>
@@ -664,12 +689,26 @@ def build(matrix=None):
 <div class="hero"><div><div class="kicker">MINECRAFT JAVA　 /　{VERSION}　 /　Fabric · Forge 测试版</div>
 <h1>七层地标手记</h1>
 <p>在主世界站稳，右键星之罗盘就能到第一层。先记下来时的锚门，再去四层找树屋，去六层逛生骸村。</p>
-<div class="links"><a href="#compass">罗盘配方与返程</a><a href="#goblets">去树屋找药</a><a href="#city">去生骸村换珠子</a></div></div></div>
+<div class="links"><a href="#compass">罗盘配方与返程</a><a href="#ascent">算回程要几件遗物</a><a href="#city">去生骸村换珠子</a></div></div></div>
 <div class="shell"><nav id="index" aria-label="地标目录"><div class="progress">拓片册 <b id="count">0 / 7</b></div>
 <progress id="bar" value="0" max="7" aria-label="已收集的拓片"></progress>
 <div class="toc">{''.join(links)}</div>
 <p id="saveMode">勾选只记在这台设备的浏览器里，不读取游戏存档。移动文件后可能要重新勾。</p></nav>
-<main>{compass()}{intro()}{''.join(cards)}
+<main>{compass()}
+<section id="ascent">
+<div class="kicker">出发前　/　旧存档也适用</div>
+<div class="headline"><h2>包里这几件遗物，够我回来吗？</h2>{sprite('frost_eye')}</div>
+<p>想走到第七层，先留出两件写着「一级」或「特级」的遗物。别把准备用来刻白笛的命响之石也算进去。走到五层就折返的话，不需要为越层交遗物。</p>
+<fieldset class="demo"><legend>算一趟直接回家的用量</legend>
+<div class="choices"><label>现在在哪儿<select id="fromLayer"><option value="7">七层 · 最终之涡</option><option value="6">六层 · 还来之都</option></select></label>
+<label>还能用几件<input type="number" min="0" max="99" id="stock" value="2"></label></div>
+<label class="debt"><input type="checkbox" id="protected">已收到当前层的保护提示</label>
+<label class="debt"><input type="checkbox" id="hollow">已经成骸，打算回家复原</label>
+<output id="returnCost" aria-live="polite">七到六、六到五各要一件。离开当前层后保护就会消失。</output></fieldset>
+<p>保护只管当前这一层。停下来、退出重进，都不用再付。可别为了捡东西又折回下一层，离开就要重算。六、七层没有保护时，哪怕一直靠停步躲开诅咒，跨界上去的那一步也要付代价。</p>
+{note('原作里的绝界行', '竹书房的深渊指南把六层的上升负荷记为丧失人性或死亡，七层为必死。花遗物换一次越层保护、在主世界复原，是这款模组给想回家的探窟者留的办法。')}
+</section>
+{intro()}{''.join(cards)}
 <section id="atlas"><div class="headline"><div><div class="kicker">翻到末页　/　井边的收藏</div><h2>七张拓片，合一座立体地图</h2></div>
 {sprite('vortex_atlas',True)}</div>
 <div class="artrow">{''.join(sprite(k+'_imprint') for k in IDS)}</div>
@@ -678,8 +717,8 @@ def build(matrix=None):
 <p>进深渊，把地图放在井边，两手空着点它。聊天栏会列出七处地标入口。副手拿纸只查当前层，换成拓片就只查那一层。地图不会把人传过去。往回走时，认自家那扇门还得看力场测绘仪。</p>
 {note('一个人也可以只走半程', '七层彼此相通，没有必须盖完的章。收齐拓片，或者只去四层采一把药草，都可以沿原路回家。回到第一层，照力场测绘仪的门坐标，右键来时的锚门。')}
 <a href="#index">回目录 ↑</a></section>{selector(matrix)}</main></div>
-<footer><div><p>《来自深渊》非官方同人模组。建筑布局、站台功能、交易价格和计时按模组设计。小屋以原作的藏身处为灵感，村里的织匠与汤贩是模组居民。第七层的星瞳遗址和共鸣效果是同人创作。</p>
-<p>封面为井口示意插画。手记、图示和拓片册都能离线使用。下列动画官网页面需联网打开。</p><p>{refs}</p></div><a href="#top">回到页首 ↑</a></footer>
+<footer><div><p>《来自深渊》非官方同人模组。建筑布局、站台功能、交易价格和计时按模组设计。小屋以原作的藏身处为灵感，村里的织匠与汤贩是模组居民。丛生旧都的通路、七层观测崖和消耗遗物换取回程保护的规则，也都是为了游玩作的改编。</p>
+<p>封面为井口示意插画。手记、图示和拓片册都能离线使用。下列动画官网和竹书房的资料需联网打开。</p><p>{refs}</p></div><a href="#top">回到页首 ↑</a></footer>
 {VIEWER if any(' data-photo="' in card for card in cards) else ''}
 <script>{JS}</script></body></html>"""
     DEST.mkdir(parents=True, exist_ok=True)

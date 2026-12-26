@@ -108,6 +108,9 @@ def render(name,s,version):
         float stride=pose.limbFrequency, ''' + ('amplitude' if wild else 'pace') + '''=pose.limbAmplitudeMultiplier,
               age=pose.age, yaw=pose.yawDegrees, pitch=pose.pitch, handSwingProgress=pose.swing;
 '''
+        if wild:
+            s=s.replace('        super(material(species));','')
+            state=state.replace('new EntityModel<Pose>(root)', 'new EntityModel<Pose>(root,material(s))')
         s=re.sub(r'    @Override public ModelPart getPart.*?public void setAngles[^{]*\{\n',state,s,flags=re.S)
         s=re.sub(r'mob instanceof (?:CarapaceEntity c|Hunter h)\s*&&\s*[ch]\.charging\(\)','pose.charging',s)
         s=re.sub(r'mob instanceof (?:CarapaceEntity c|Hunter h)\s*&&\s*[ch]\.(?:exposed|staggered)\(\)','pose.stunned',s)

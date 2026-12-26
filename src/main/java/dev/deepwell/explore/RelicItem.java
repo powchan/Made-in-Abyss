@@ -66,6 +66,8 @@ public final class RelicItem extends ExplorerItem {
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("deepwell.grade." + relic.grade).formatted(Formatting.GOLD));
         super.appendTooltip(stack,world,lines,context);
+        if (relic.grade<=1 && relic!=Relic.ABYSS_CROWN)
+            lines.add(Text.translatable("deepwell.dive.tip").formatted(Formatting.GOLD));
         if (relic.seconds > 0) lines.add(Text.translatable("deepwell.power.cooldown",relic.seconds).formatted(Formatting.DARK_AQUA));
     }
     @Override public ActionResult useOnBlock(net.minecraft.item.ItemUsageContext context) {
@@ -76,6 +78,9 @@ public final class RelicItem extends ExplorerItem {
     @Override public TypedActionResult<ItemStack> use(World level, PlayerEntity user, Hand hand) {
         var stack = user.getStackInHand(hand);
         if (!(user instanceof ServerPlayerEntity player)) return TypedActionResult.success(stack,true);
+        if (player.isSneaking() && hand==Hand.MAIN_HAND && relic.grade<=1 && relic!=Relic.ABYSS_CROWN
+                && dev.deepwell.field.Expeditions.offer(player,stack))
+            return TypedActionResult.consume(stack);
         if (relic == Relic.STAR_COMPASS && level.getRegistryKey().equals(World.OVERWORLD)) {
             if (!dev.deepwell.block.AnchorBlock.descend(player)) return TypedActionResult.fail(stack);
             return TypedActionResult.consume(stack);
@@ -185,17 +190,16 @@ public final class RelicItem extends ExplorerItem {
                 world.playSound(null,pos,SoundEvents.ENTITY_GUARDIAN_ATTACK,SoundCategory.PLAYERS,.85f,sun?.55f:1.65f);
             }
             case FATE_MIRROR -> {
-                for (var effect : List.of(Catalog.HOLLOW,Catalog.NUMB,StatusEffects.NAUSEA,StatusEffects.DARKNESS,
+                for (var effect : List.of(Catalog.NUMB,StatusEffects.NAUSEA,StatusEffects.DARKNESS,
                         StatusEffects.BLINDNESS,StatusEffects.WEAKNESS,StatusEffects.SLOWNESS,StatusEffects.MINING_FATIGUE))
                     p.removeStatusEffect(effect);
             }
             case SOUL_LAMP -> { return hint(p,"lamp"); }
-            case LIFE_STONE, ABYSS_CROWN -> {
-                boolean crown = relic == Relic.ABYSS_CROWN;
+            case ABYSS_CROWN -> { return false; }
+            case LIFE_STONE -> {
                 for (var ally : world.getPlayers()) {
-                    if (p.squaredDistanceTo(ally) > (crown? 144:64) || ally.isSpectator()) continue;
-                    if (crown) effect(ally,Catalog.BLESSING,600,0);
-                    else effect(ally,StatusEffects.REGENERATION,180,1);
+                    if (p.squaredDistanceTo(ally) > 64 || ally.isSpectator()) continue;
+                    effect(ally,StatusEffects.REGENERATION,180,1);
                     world.spawnParticles(ParticleTypes.HAPPY_VILLAGER,ally.getX(),ally.getY()+1,ally.getZ(),15,.4,.6,.4,.12);
                 }
                 world.playSound(null,pos,SoundEvents.BLOCK_BEACON_ACTIVATE,SoundCategory.PLAYERS,.8f,.9f);

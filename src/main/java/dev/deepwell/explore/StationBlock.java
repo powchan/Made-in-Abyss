@@ -3,7 +3,6 @@ package dev.deepwell.explore;
 import com.mojang.serialization.MapCodec;
 import dev.deepwell.Content;
 import dev.deepwell.Deepwell;
-import dev.deepwell.fauna.Fauna;
 import dev.deepwell.world.Stratum;
 import net.minecraft.block.*;
 import net.minecraft.entity.player.PlayerEntity;
@@ -40,10 +39,10 @@ public final class StationBlock extends Block {
         if (this == Catalog.BENCH) success = appraise(player);
         else if (this == Catalog.SCALE) success = barter(player);
         else if (this == Catalog.BOX) success = receive(player);
-        else success = Fauna.summon(player, pos);
+        else return ActionResult.CONSUME; // An old calling bell is inert.
         if (success) {
             var server = player.getServerWorld();
-            server.playSound(null, pos, this == Catalog.BELL ? SoundEvents.BLOCK_BELL_RESONATE : SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
+            server.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
                     SoundCategory.BLOCKS, 1.3f, 1.1f);
             server.spawnParticles(ParticleTypes.END_ROD, pos.getX()+.5, pos.getY()+1.15, pos.getZ()+.5, 15,.26,.25,.26,.04);
         }
@@ -73,11 +72,7 @@ public final class StationBlock extends Block {
             player.getInventory().offerOrDrop(WhistleItem.attune(player));
             hint(player, "bound", player.getName());
             return true;
-        } else if (stack.isOf(Catalog.HEART)) {
-            if (!off.isOf(Content.STAR)) return hint(player, "star");
-            consume(player, off, 1);
-            relic = Relic.ABYSS_CROWN;
-        } else if (stack.getItem() instanceof RelicItem found) {
+        } else if (stack.getItem() instanceof RelicItem found && found.relic != Relic.ABYSS_CROWN) {
             boolean fresh = Folio.get(player.getServerWorld()).identify(player.getUuid(), found.relic);
             hint(player, fresh ? "new" : "known", stack.getName());
             return fresh;
@@ -93,7 +88,7 @@ public final class StationBlock extends Block {
     public static boolean barter(ServerPlayerEntity player) {
         if (!Deepwell.inside(player.getWorld()) || Stratum.at(player.getBlockY()) != Stratum.CITY) return hint(player,"city");
         ItemStack stack = player.getMainHandStack();
-        if (stack.getItem() instanceof RelicItem relic) {
+        if (stack.getItem() instanceof RelicItem relic && relic.relic != Relic.ABYSS_CROWN) {
             if (!player.getOffHandStack().isEmpty()) return hint(player, "empty");
             consume(player, stack, 1);
             int count = relic.relic.worth();

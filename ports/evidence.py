@@ -9,6 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from catalog import REPORTS,proofs
+from client_check import check_ascent
 from bundle import OUT,ROOT,MOD_VERSION,encode
 from fetch import CACHE,digest
 from dedicated_bench import OLD_SHA
@@ -18,8 +19,8 @@ DEPTHS='rim forest fault goblets sea city vortex'.split()
 SCENARIOS='migration upgrade pair expedition atlas sites loadout route'.split()
 PICTURES={
     'atlas':r'(?:hall|node|post)-[1-7]|fauna-[1-7]-[1-3]|journal-(?:0|62)|seven-sets',
-    'base':r'layer-[1-7]|00-compass|01-arrival|09-relay-placed|10-redirect|11-survey|06-clear|07-spill',
-    'expedition':r'01-echo|02-brush|03-appraisal|04-fauna|05-collection|06-bell|07-emperor|08-mail',
+    'base':r'layer-[1-7]|00-compass|01-arrival|09-meter|10-climb|11-survey|06-strain|07-rest',
+    'expedition':r'01-echo|02-brush|03-appraisal|04-fauna|05-collection|06-vortex|07-vortex-echo|08-mail',
     'pair':r'02-together'
 }
 
@@ -58,14 +59,16 @@ def public_log(report):
 def client_folder(row,record):
     p=evidence_dir(record)
     seq=record['events']
+    check_ascent(seq)
     visited=[s.split('survival drop ')[1].split(' ')[0] for s in seq if 'survival drop ' in s]
     require(visited==DEPTHS,(row['filename'],visited))
-    for fragment in ['compass departure at ','protected ascent','diverted ascent','descent and rest health','all six boundaries crossed without world change',
-                     'gate and relay persisted across integrated server restart','PASS. Returned to']:
+    for fragment in ['compass departure at ','natural field at ladder','natural ascent','descent and rest health','all six boundaries crossed without world change',
+                     'landing and departure persisted across integrated server restart','PASS. Returned to']:
         require(any(fragment in s for s in seq),(row['filename'],fragment))
     photos=sorted(p.glob('*.png'))
     require(len(photos)==record['screenshots'] and len(photos)>=26,p.name)
-    require((p/'00-compass.png') in photos,'Missing Star Compass screenshot')
+    for stem in ('00-compass','09-meter','11-survey','10-climb','06-strain','07-rest','08-return'):
+        require((p/(stem+'.png')) in photos,'Missing client screenshot '+stem)
     for f in photos:screenshot(f)
     return p
 
@@ -150,6 +153,12 @@ def collect_scenarios(rows,files):
     for name,test in checks.items():
         files[f'evidence/{name}/result.json']=encode(public_log(test))
         path=evidence_dir(test)
+        if name=='atlas':
+            # Preserve the existing wiki manifest. The additional model and journal captures
+            # belong to the release's standalone evidence, alongside the migration photos.
+            for stem in [*(f'site-fauna-{i}' for i in range(1,6)),*(f'journal-{i}' for i in range(72,75))]:
+                files[f'screenshots/atlas/{stem}.png']=screenshot(path/(stem+'.png'))
+            require('75 journal entries' in test['notes'],'Incomplete bestiary')
         if name=='route':
             events=[ev for ev in test['events'] if '[PLAYTEST] route ' in ev]
             require(len(events)>=7,'Missing route solutions')

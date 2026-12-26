@@ -32,7 +32,7 @@ public final class Species {
     private static final Map<EntityType<?>,Species> INDEX=new IdentityHashMap<>();
     private static final Species[][] FAUNA=new Species[7][9];
     private static final Gson GSON=new Gson();
-    public static final int SITE_COUNT=5;
+    public static final int SITE_COUNT=8;
     private static final Species[] SITES=new Species[SITE_COUNT];
     private static final JsonArray EXTRAS=extraDefinitions();
     private static JsonArray extraDefinitions() {
@@ -47,7 +47,7 @@ public final class Species {
                              int armor,int damage,float width,float height,float scale,String tint,String reward,String food) {}
     public final Band band;
     public final Definition data;
-    public final boolean hunter,flier,swimmer,boss,trader;
+    public final boolean hunter,flier,swimmer,boss,trader,aerial,background;
     public final String skill;
     public final EntityType<? extends PathAwareEntity> type;
 
@@ -80,6 +80,9 @@ public final class Species {
             case "lurefin" -> Catalog.SALT;
             case "weaver" -> Catalog.SILK;
             case "cook" -> Catalog.HERB_SOUP;
+            case "turbinid" -> Catalog.SPINE;
+            case "crimsonjaw" -> Items.RABBIT;
+            case "mist" -> Catalog.SILK;
             default -> band.item(data.reward);
         };
     }
@@ -89,6 +92,18 @@ public final class Species {
         trader=d.slot>=9 && d.damage()==0;
         hunter=d.slot>=4&&!trader; boss=d.slot==8;
         flier=d.motion.equals("flier");swimmer=d.motion.equals("swimmer");
+        aerial=skill.equals("turbinid")||skill.equals("crimsonjaw")||skill.equals("mist");
+        // Match the habitat entries in tools/depths/animals.py. Keep all old
+        // types registered for existing animals, eggs and reference pages.
+        background=switch(d.id()){
+            case "rim_bloom","rim_glow","rim_dig",
+                 "forest_quiet","forest_honey","forest_feather","forest_reveal",
+                 "fault_twine","fault_leap","fault_find",
+                 "goblets_cleanse","goblets_mend","goblets_nectar",
+                 "sea_air","sea_swim","sea_night","sea_warm",
+                 "city_lucky","vortex_light","vortex_survey" -> true;
+            default -> false;
+        };
         var group=hunter?SpawnGroup.MONSTER:swimmer?SpawnGroup.WATER_CREATURE:SpawnGroup.CREATURE;
         var id=Deepwell.id(d.id);
         var dims=EntityDimensions.fixed(d.width,d.height);
@@ -102,7 +117,7 @@ public final class Species {
                 .add(EntityAttributes.GENERIC_MAX_HEALTH,d.health)
                 .add(EntityAttributes.GENERIC_ARMOR,d.armor)
                 .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE,boss?.8:Math.min(.42,d.armor*.035))
-                .add(EntityAttributes.GENERIC_FOLLOW_RANGE,boss?36:hunter?21:15)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE,boss||aerial?36:hunter?21:15)
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED,speed)
                 .add(EntityAttributes.GENERIC_FLYING_SPEED,boss?.33:.39);
         FabricDefaultAttributeRegistry.register(type,attributes);
@@ -112,6 +127,7 @@ public final class Species {
         SpawnRestriction.register(type,swimmer?SpawnRestriction.Location.IN_WATER:SpawnRestriction.Location.ON_GROUND,
                 Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,(t,w,reason,pos,random)->
                     Deepwell.inside(w.toServerWorld())&&Stratum.at(pos.getY())==b.layer
+                    &&(background||reason!=SpawnReason.NATURAL&&reason!=SpawnReason.CHUNK_GENERATION)
                     &&(!hunter||w.getDifficulty()!=Difficulty.PEACEFUL&&w.getLightLevel(LightType.BLOCK,pos)<10)
                     &&(swimmer?w.getFluidState(pos).isIn(FluidTags.WATER):MobEntity.canMobSpawn(t,w,reason,pos,random)));
     }
@@ -139,7 +155,9 @@ public final class Species {
     /** Only use active chunks. No extra tickets when exploring or tending a nest. */
     public boolean fits(ServerWorld w,BlockPos p) {
         if(!w.isChunkLoaded(p)||w.isOutOfHeightLimit(p)||w.isOutOfHeightLimit(p.up((int)Math.ceil(data.height)-1)))return false;
-        if(swimmer) {
+        if(aerial) {
+            if(!w.isAir(p)||HuntingGround.sheltered(w,p))return false;
+        } else if(swimmer) {
             if(!w.getFluidState(p).isIn(FluidTags.WATER)||!w.getFluidState(p.up()).isIn(FluidTags.WATER))return false;
         } else {
             if(!w.getFluidState(p).isEmpty()||!w.getBlockState(p.down()).isSideSolidFullSquare(w,p.down(),net.minecraft.util.math.Direction.UP))return false;
@@ -151,12 +169,12 @@ public final class Species {
         return w.getWorldBorder().contains(box)&&w.isSpaceEmpty(box)&&w.getOtherEntities(null,box,e->e instanceof LivingEntity).isEmpty();
     }
     public PathAwareEntity spawn(ServerWorld w,BlockPos p,SpawnReason why) {
-        if((hunter&&w.getDifficulty()==Difficulty.PEACEFUL)||!fits(w,p))return null;
+        if(why==SpawnReason.NATURAL&&!background&&data.slot()<9)return null;
+        if(boss||(hunter&&w.getDifficulty()==Difficulty.PEACEFUL)||!fits(w,p))return null;
         var entity=type.create(w);
         if(entity==null)return null;
         entity.refreshPositionAndAngles(p.getX()+.5,p.getY(),p.getZ()+.5,w.random.nextFloat()*360,0);
         entity.initialize(w,w.getLocalDifficulty(p),why,null,null);
-        if(boss)entity.setPersistent();
         return w.spawnEntity(entity)?entity:null;
     }
 }

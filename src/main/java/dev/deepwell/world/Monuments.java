@@ -156,7 +156,7 @@ final class Monuments {
         for(int u:new int[]{-7,7})for(int v:new int[]{35,47})post(u,0,v,7,pillar);
         for(int y=0;y<3;y++)ring(0,9+y,41,9-y,y==1?trim:brick);
         set(0,1,34,b.state("vault"));
-        set(0,1,41,b.state("altar"));
+        set(0,1,41,b.state("lamp"));
         for(int i=-2;i<=2;i++)set(i,0,41,i==0?light:trim);
         arena();
     }

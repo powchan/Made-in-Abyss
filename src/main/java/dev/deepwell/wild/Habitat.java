@@ -36,12 +36,14 @@ public final class Habitat {
         var zone=p.getBoundingBox().expand(48,26,48);
         if(hostile?w.getEntitiesByClass(HostileEntity.class,zone,Entity::isAlive).size()>=7
                  :w.getEntitiesByClass(Resident.class,zone,Entity::isAlive).size()>=8)return;
-        Species s=Species.get(b,(hostile?4:0)+w.random.nextInt(4));
-        if(hostile&&w.random.nextInt(4)==0){
-            if(b.layer==Stratum.FOREST)s=Species.site(0);
-            else if(b.layer==Stratum.GOBLETS)s=Species.site(1);
-            else if(b.layer==Stratum.SEA)s=Species.site(2);
-        }
+        if(hostile&&aerial(w,here,b.layer))return;
+        Species s=hostile?switch(b.layer){
+            case FOREST -> Species.site(0);
+            case GOBLETS -> Species.site(1);
+            case SEA -> Species.site(2);
+            default -> null;
+        }:background(w,b);
+        if(s==null)return;
         if(w.getEntitiesByType(s.type,zone,Entity::isAlive).size()>=2)return;
         for(int n=0;n<12;n++) {
             double a=w.random.nextDouble()*6.283185;
@@ -64,6 +66,50 @@ public final class Habitat {
                 if(s.spawn(w,cell.toImmutable(),SpawnReason.NATURAL)!=null)return;
             }
         }
+    }
+    private static Species background(ServerWorld w,Band band){
+        int count=0;
+        Species picked=null;
+        for(int i=0;i<4;i++){
+            var animal=Species.get(band,i);
+            if(animal.background&&w.random.nextInt(++count)==0)picked=animal;
+        }
+        return picked;
+    }
+    /** Keep the central descent open. In layer six the lower ledges around
+     * the shaft are dragon territory. Old terrain needs no special blocks. */
+    private static boolean aerial(ServerWorld w,BlockPos here,Stratum layer){
+        int y=here.getY();
+        boolean city=layer==Stratum.CITY;
+        if(!city&&layer!=Stratum.FAULT&&(layer!=Stratum.RIM||y>225))return false;
+        if(w.random.nextInt(city?2:layer==Stratum.FAULT?3:12)!=0)return false;
+        if(city&&HuntingGround.sheltered(w,here))return false;
+        boolean nest=city&&y<=-256;
+        int choice=city?(w.random.nextInt(4)<(nest?3:1)?5:7):6;
+        var species=Species.site(choice);
+        var region=new Box(here).expand(64,56,64);
+        var nearby=w.getEntitiesByClass(Hunter.class,region,h->h.isAlive()&&h.kind().aerial);
+        if(nearby.size()>=2||nearby.stream().anyMatch(h->h.kind()==species))return false;
+        Landform land=new Landform(Surveyor.seed(w));
+        var axis=land.axis(here.getX(),here.getZ());
+        for(int attempt=0;attempt<9;attempt++){
+            double angle=w.random.nextDouble()*Math.PI*2;
+            int radius=(city?22:23)+w.random.nextInt(city?14:23);
+            int x=axis.x()+(int)Math.round(Math.cos(angle)*radius);
+            int z=axis.z()+(int)Math.round(Math.sin(angle)*radius);
+            int h=choice==5&&nest?-274+w.random.nextInt(10):y+w.random.nextInt(23)-11;
+            var spot=new BlockPos(x,h,z);
+            if(Stratum.at(h)!=layer||spot.getSquaredDistance(here)>40*40||w.isPlayerInRange(x+.5,h,z+.5,24))continue;
+            var chunk=w.getChunkManager().getWorldChunk(x>>4,z>>4);
+            if(chunk==null||!chunk.getBlockState(spot).isAir()||w.getLightLevel(LightType.BLOCK,spot)>5)continue;
+            if(!city){
+                int wallX=x+(int)Math.round(Math.cos(angle)*10);
+                int wallZ=z+(int)Math.round(Math.sin(angle)*10);
+                if(!land.column(wallX,wallZ).rock(h))continue;
+            }
+            if(species.spawn(w,spot,SpawnReason.NATURAL)!=null)return true;
+        }
+        return false;
     }
     /** Checked once every six seconds, staggered per player. Old or modified
      * chunks without the original marker cannot acquire a settlement. */

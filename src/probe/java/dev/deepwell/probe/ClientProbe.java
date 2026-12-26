@@ -3,7 +3,6 @@ package dev.deepwell.probe;
 import dev.deepwell.Content;
 import dev.deepwell.Deepwell;
 import dev.deepwell.block.AnchorEntity;
-import dev.deepwell.block.RelayBlock;
 import dev.deepwell.block.ReturnLedger;
 import dev.deepwell.client.Notebook;
 import dev.deepwell.field.Survey;
@@ -55,9 +54,8 @@ public class ClientProbe implements ClientModInitializer {
     private static final boolean UPGRADE = Boolean.getBoolean("deepwell.upgrade");
     protected static final String ID = Boolean.getBoolean("deepwell.migration") ? "deepwell-compatibility" :
             UPGRADE ? WorldProbe.SAVE : "deepwell-play-" + System.currentTimeMillis();
-    private static final BlockPos SAFE = new BlockPos(48,-341,25);
-    private static final BlockPos SPILL = SAFE.east(12);
-    private static final BlockPos RELAY = SAFE.east(2).up(10);
+    // Fourth-layer shaft below the shelter. No other entity or equipment affects the climb.
+    private static final BlockPos BASE = new BlockPos(48,-90,25);
     private static final BlockPos DEMO = new BlockPos(12,265,12);
     protected final Path results = Path.of("proof", ID);
     protected int phase, wait, frame, camera;
@@ -295,7 +293,7 @@ public class ClientProbe implements ClientModInitializer {
                 next(8);
             }
             case 8 -> {
-                photo(mc,"03-relay-notes");
+                photo(mc,"03-routes");
                 mc.currentScreen.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0);
                 phase=31;
                 wait=8;
@@ -308,20 +306,22 @@ public class ClientProbe implements ClientModInitializer {
             }
             case 10 -> {
                 if(!ready)return;
-                server(mc,this::ladders);
+                server(mc,this::ladder);
                 next(65);
             }
             case 11 -> {
-                if(!ready || Math.abs(p.getY()-SAFE.getY())>.4)return;
-                // The relay is outside the staging area. Survey only after the
-                // player's view has arrived and the destination chunk is live.
+                if(!ready || !BASE.equals(p.getBlockPos()))return;
+                require(p.getHealth()==20,"Idle damage at ladder");
                 server(mc,player -> {
-                    var w=player.getServerWorld();
-                    Survey survey=new Survey(w,SAFE,12);
-                    Deepwell.LOG.info("[PLAYTEST] source {} destination {}",survey.read(SAFE),survey.read(SPILL));
-                    require(survey.read(SAFE).clear() && survey.read(SPILL).imported()>0,"Ladder setup failed");
+                    require(!player.isCreative() && !player.isSpectator() && player.getHealth()==20,"Expected healthy survival explorer");
+                    var survey=new Survey(player.getServerWorld(),BASE,0);
+                    for(int h=0;h<24;h++){
+                        var reading=survey.read(BASE.up(h));
+                        require(reading.natural()>0 && reading.exported()==0 && reading.imported()==0,
+                                "Expected an unmodified field at ladder height "+h);
+                    }
+                    Deepwell.LOG.info("[PLAYTEST] natural field at ladder {}",survey.read(BASE));
                 });
-                require(p.getHealth()==20,"Idle damage");
                 photo(mc,"05-test-shaft");
                 mc.options.forwardKey.setPressed(true);
                 next(0);
@@ -329,38 +329,42 @@ public class ClientProbe implements ClientModInitializer {
             case 12 -> {
                 if(!ready)return;
                 mc.options.forwardKey.setPressed(true);
-                require(p.getHealth()==20,"Damage in protected ladder");
-                if(p.getY()<SAFE.getY()+15) return;
-                mc.options.forwardKey.setPressed(false);
-                Deepwell.LOG.info("[PLAYTEST] protected ascent {} health {}",p.getY()-SAFE.getY(),p.getHealth());
-                photo(mc,"06-clear");
-                server(mc,player -> toLadder(player,SPILL));
-                next(55);
+                require(p.getHealth()==20,"Damage before initial climb");
+                if(p.getY()<BASE.getY()+1.5)return;
+                photo(mc,"10-climb");
+                next(0);
             }
             case 13 -> {
-                if(!ready || Math.abs(p.getY()-SPILL.getY())>.4 || Math.abs(p.getX()-SPILL.getX())>1)return;
-                require(p.getHealth()==20,"Stationary player harmed in outlet");
+                if(!ready)return;
                 mc.options.forwardKey.setPressed(true);
+                double rise=p.getY()-BASE.getY();
+                require(rise<22,"No damage on a continuous natural ascent");
+                if(p.getHealth()>=20)return;
+                mc.options.forwardKey.setPressed(false);
+                injury=p.getHealth();
+                require(rise>3.5 && injury>0,"Unexpected damage during initial rise");
+                Deepwell.LOG.info("[PLAYTEST] natural ascent {} health {}",rise,injury);
+                photo(mc,"06-strain");
                 next(0);
             }
             case 14 -> {
                 if(!ready)return;
-                mc.options.forwardKey.setPressed(true);
-                require(p.getY()<SPILL.getY()+14,"No damage in outlet");
-                if(p.getHealth()>=20)return;
-                injury = p.getHealth();
-                mc.options.forwardKey.setPressed(false);
-                Deepwell.LOG.info("[PLAYTEST] diverted ascent {} health {}",p.getY()-SPILL.getY(),injury);
-                photo(mc,"07-spill");
+                require(p.getHealth()==injury,"Damage continued during descent");
+                if(Math.abs(p.getY()-BASE.getY())>.05)return;
                 next(55);
             }
             case 15 -> {
                 if(!ready)return;
-                require(p.getHealth()==injury,"Damage continued while resting or descending");
-                Deepwell.LOG.info("[PLAYTEST] descent and rest health {}",p.getHealth());
-                // Health and position arrive in different packets. Keep the client at
-                // the ladder until the reset is visible, then watch every descent tick.
-                server(mc,player->{player.clearStatusEffects();player.setHealth(20);});
+                require(BASE.equals(p.getBlockPos()) && p.getHealth()==injury,"Damage continued while resting");
+                server(mc,player -> {
+                    require(BASE.equals(player.getBlockPos()) && player.getHealth()==injury,"Unexpected server health or position at rest");
+                    Deepwell.LOG.info("[PLAYTEST] descent and rest health {}",player.getHealth());
+                    player.clearStatusEffects();
+                    player.setHealth(20);
+                });
+                photo(mc,"07-rest");
+                // Health and position arrive in different packets. Wait at the ladder
+                // until the reset is visible, then watch every tick of the long drop.
                 phase=36;
                 wait=1;
             }
@@ -377,12 +381,14 @@ public class ClientProbe implements ClientModInitializer {
                 if(camera==7){
                     mc.options.hudHidden=false;
                     server(mc,player -> {
-                        player.changeGameMode(GameMode.SURVIVAL);
+                        require(player.isCreative(),"Camera traversal must finish before survival resumes");
                         player.clearStatusEffects();
                         player.teleport(player.getServerWorld(),gate.getX()+.5,gate.getY()+1,gate.getZ()+.5,0,89);
+                        player.setVelocity(Vec3d.ZERO);
                         player.fallDistance=0;
                     });
-                    next(70);
+                    phase=42;
+                    wait=40;
                     return;
                 }
                 int view=camera++;
@@ -390,8 +396,18 @@ public class ClientProbe implements ClientModInitializer {
                 frame=0;
                 wait=95;
             }
+            case 42 -> {
+                if(!ready || !world.getBlockState(gate).isOf(Content.GATE) || !gate.up().equals(p.getBlockPos()))return;
+                server(mc,player -> {
+                    require(Stratum.at(player.getBlockY())==Stratum.RIM,"Camera did not return to the rim");
+                    player.changeGameMode(GameMode.SURVIVAL);
+                });
+                phase=17;
+                wait=30;
+            }
             case 17 -> {
                 if(!ready || !world.getBlockState(gate).isOf(Content.GATE))return;
+                require(!p.isCreative() && !p.isSpectator(),"Expected survival before saving");
                 Deepwell.LOG.info("[PLAYTEST] unloading save");
                 mc.world.disconnect();
                 mc.disconnect();
@@ -410,10 +426,7 @@ public class ClientProbe implements ClientModInitializer {
                     require(gate.equals(ReturnLedger.get(w).arrival(player.getUuid())),"Waypoint lost on reload");
                     require(bed.up().equals(ReturnLedger.get(w).origin(player.getUuid())),"Departure lost on reload");
                     require(w.getBlockEntity(gate) instanceof AnchorEntity g && g.compass() && g.partner()==null,"Compass landing lost on reload");
-                    var state=w.getBlockState(RELAY);
-                    require(state.isOf(Content.DEEP_RELAY) && state.get(RelayBlock.FACING)==Direction.EAST,"Relay lost");
-                    require(new Survey(w,SAFE,0).read(SAFE).clear(),"Safe channel lost on reload");
-                    Deepwell.LOG.info("[PLAYTEST] gate and relay persisted across integrated server restart");
+                    Deepwell.LOG.info("[PLAYTEST] landing and departure persisted across integrated server restart");
                 });
                 next(35);
             }
@@ -443,7 +456,7 @@ public class ClientProbe implements ClientModInitializer {
                 if(!ready)return;
                 photo(mc,"08-return");
                 Files.writeString(results.resolve("PASS.txt"),"Normal preset, survival Star Compass, surface entry, unchanged bedrock, notes, " +
-                        "15-block protected climb, outlet health " + injury + ", rest, continuous survival drop through " +
+                        "natural ascent health " + injury + ", rest, continuous survival drop through " +
                         "six boundaries, seven strata, save/reload and return.\n");
                 Deepwell.LOG.info("[PLAYTEST] PASS. Returned to {}",p.getBlockPos());
                 stop=true;
@@ -459,43 +472,15 @@ public class ClientProbe implements ClientModInitializer {
                         w.setBlockState(DEMO.add(dx,-1,dz),stone.getDefaultState());
                     }
                     w.setBlockState(DEMO.add(6,7,13),Blocks.DEEPSLATE_TILES.getDefaultState());
-                    player.teleport(w,DEMO.getX()-2.5,DEMO.getY(),DEMO.getZ()+.5,-90,28);
-                    player.setStackInHand(Hand.MAIN_HAND,new ItemStack(Content.RELAY));
-                    player.playerScreenHandler.sendContentUpdates();
+                    player.teleport(w,DEMO.getX()+6.5,DEMO.getY()+8,DEMO.getZ()+13.5,180,36);
+                    player.setVelocity(Vec3d.ZERO);
+                    player.fallDistance=0;
                 });
                 next(35);
             }
             case 23 -> {
-                if(!ready || !p.getMainHandStack().isOf(Content.RELAY.asItem()))return;
-                use(mc,DEMO.down());
-                next(17);
-            }
-            case 24 -> {
-                if(!ready || !world.getBlockState(DEMO).isOf(Content.RELAY))return;
-                require(world.getBlockState(DEMO).get(RelayBlock.FACING)==Direction.EAST,"Unexpected placement direction");
-                require(p.getMainHandStack().isEmpty(),"Survival placement did not consume item");
-                photo(mc,"09-relay-placed");
-                use(mc,DEMO);
-                next(12);
-            }
-            case 25 -> {
-                require(world.getBlockState(DEMO).get(RelayBlock.FACING)==Direction.SOUTH,"Empty hand failed to rotate");
-                use(mc,DEMO);
-                next(8);
-            }
-            case 26 -> {use(mc,DEMO);next(8);}
-            case 27 -> {use(mc,DEMO);next(8);}
-            case 28 -> {
-                require(world.getBlockState(DEMO).get(RelayBlock.FACING)==Direction.EAST,"Full rotation failed");
-                mc.interactionManager.interactBlock(p,Hand.OFF_HAND,
-                        new BlockHitResult(Vec3d.ofCenter(DEMO),Direction.WEST,DEMO,false));
-                server(mc,player->player.teleport(player.getServerWorld(),
-                        DEMO.getX()+6.5,DEMO.getY()+8,DEMO.getZ()+13.5,180,36));
-                next(19);
-            }
-            case 29 -> {
-                if(!ready)return;
-                photo(mc,"10-redirect");
+                if(!ready || !p.getOffHandStack().isOf(Content.METER) || !DEMO.add(6,8,13).equals(p.getBlockPos()))return;
+                photo(mc,"09-meter");
                 mc.interactionManager.interactItem(p,Hand.OFF_HAND);
                 phase=32;
                 wait=13;
@@ -597,27 +582,22 @@ public class ClientProbe implements ClientModInitializer {
                 new BlockHitResult(Vec3d.ofCenter(pos).add(0,.5,0),Direction.UP,pos,false));
     }
 
-    private void ladders(ServerPlayerEntity player) {
+    private void ladder(ServerPlayerEntity player) {
         ServerWorld w=player.getServerWorld();
-        w.removeBlock(DEMO,false);
         for(int dx=-6;dx<=18;dx++) for(int dz=-6;dz<=6;dz++)
             w.removeBlock(DEMO.add(dx,-1,dz),false);
         w.removeBlock(DEMO.add(6,7,13),false);
-        for(BlockPos start : new BlockPos[]{SAFE,SPILL}){
-            for(int dy=-1;dy<=24;dy++) {
-                for(int dx=-3;dx<=3;dx++) for(int dz=-1;dz<=3;dz++) {
-                    var p=start.add(dx,dy,dz);
-                    Block block = (dy==-1 || dy==24 || Math.abs(dx)==3 || dz==-1 || dz==3)
-                            ? (dy%6==0 && dx==2 ? Blocks.SEA_LANTERN : Blocks.DEEPSLATE_BRICKS) : Blocks.AIR;
-                    w.setBlockState(p,block.getDefaultState(),Block.NOTIFY_LISTENERS);
-                }
-                if(dy>=0 && dy<24)w.setBlockState(start.up(dy),Blocks.LADDER.getDefaultState()
-                        .with(LadderBlock.FACING,Direction.SOUTH),Block.NOTIFY_LISTENERS);
+        for(int dy=-1;dy<=24;dy++) {
+            for(int dx=-3;dx<=3;dx++) for(int dz=-1;dz<=3;dz++) {
+                var p=BASE.add(dx,dy,dz);
+                Block block = (dy==-1 || dy==24 || Math.abs(dx)==3 || dz==-1 || dz==3)
+                        ? (dy%6==0 && dx==2 ? Blocks.SEA_LANTERN : Blocks.DEEPSLATE_BRICKS) : Blocks.AIR;
+                w.setBlockState(p,block.getDefaultState(),Block.NOTIFY_LISTENERS);
             }
+            if(dy>=0 && dy<24)w.setBlockState(BASE.up(dy),Blocks.LADDER.getDefaultState()
+                    .with(LadderBlock.FACING,Direction.SOUTH),Block.NOTIFY_LISTENERS);
         }
-        w.setBlockState(RELAY,Content.DEEP_RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
-
-        toLadder(player,SAFE);
+        toLadder(player,BASE);
     }
 
     private void toLadder(ServerPlayerEntity player,BlockPos pos) {

@@ -17,6 +17,7 @@ import static dev.deepwell.wild.FieldJournal.text;
 /** The preview is a detached client model. No entity is added to the active world. */
 public final class JournalScreen extends Screen {
     private static final int W=312,H=224;
+    private static final int LAST_CHAPTER=(FieldJournal.COUNT-1)/9;
     private static final int DARK=0xff162f32,PAPER=0xfff4e8ca,TEAL=0xff145552,GOLD=0xff934020,MUTED=0xff685e4c;
     private final BitSet seen,studied;
     private int layer,slot,x,y;
@@ -24,7 +25,7 @@ public final class JournalScreen extends Screen {
     private MobEntity model;
     public JournalScreen(int layer,BitSet seen,BitSet studied){
         super(text("title"));
-        this.layer=MathHelper.clamp(layer,0,7);this.seen=seen;this.studied=studied;
+        this.layer=MathHelper.clamp(layer,0,LAST_CHAPTER);this.seen=seen;this.studied=studied;
     }
     @Override protected void init(){
         x=(width-W)/2;y=(height-H)/2;
@@ -33,12 +34,18 @@ public final class JournalScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"),b->close()).dimensions(x+259,y+202,47,17).build());
         select(layer,slot);
     }
+    private static int activeCount(BitSet bits) {
+        int total=0;
+        for(int i=bits.nextSetBit(0);i>=0 && i<FieldJournal.COUNT;i=bits.nextSetBit(i+1))
+            if(i!=66 && (i>=63 || i%9!=8))total++;
+        return total;
+    }
     private int count(){return Math.min(9,FieldJournal.COUNT-layer*9);}
-    private int index(){return layer*9+slot;}
-    private void changeLayer(int d){select(Math.floorMod(layer+d,8),0);}
+    public int index(){return layer*9+slot;}
+    private void changeLayer(int d){select(Math.floorMod(layer+d,LAST_CHAPTER+1),0);}
     private void row(int d){select(layer,Math.floorMod(slot+d,count()));}
     public void select(int chapter,int page){
-        layer=MathHelper.clamp(chapter,0,7);
+        layer=MathHelper.clamp(chapter,0,LAST_CHAPTER);
         slot=MathHelper.clamp(page,0,count()-1);
         if(client!=null&&client.world!=null)model=FieldJournal.page(index()).type().create(client.world);
     }
@@ -89,11 +96,11 @@ public final class JournalScreen extends Screen {
         super.render(d,mx,my,tick);
         hover=ItemStack.EMPTY;
         scaleLine(d,title,9,6,98,0xffffe9b5);
-        var progress=text("progress",seen.cardinality(),studied.cardinality());
+        var progress=text("progress",activeCount(seen),activeCount(studied));
         int len=Math.min(186,textRenderer.getWidth(progress));
         scaleLine(d,progress,W-len-8,6,len,0xff9cf2d5);
         var s=layer<7?Stratum.values()[layer]:null;
-        Text titleLayer=s==null?text("old"):Text.literal(s.numeral+" ").append(Text.translatable(s.key()));
+        Text titleLayer=s==null?text(layer==7?"old":"sky"):Text.literal(s.numeral+" ").append(Text.translatable(s.key()));
         scaleLine(d,titleLayer,25,29,72,TEAL);
         for(int i=0;i<count();i++){
             int top=y+44+i*17,j=layer*9+i;
@@ -105,16 +112,26 @@ public final class JournalScreen extends Screen {
         }
         int id=index();var a=FieldJournal.page(id);
         scaleLine(d,a.type().getName(),127,27,114,TEAL);
+        // The original seven elder slots and the Emperor stay at their saved indices.
+        boolean legacy=id==66 || (id<63 && id%9==8);
         boolean trader=a.role().equals("trader");
         Text mark=text(studied.get(id)?trader?"traded":a.friendly()?"fed":"won":seen.get(id)?"stamp":"blank");
-        scaleLine(d,mark,248,27,55,studied.get(id)?GOLD:MUTED);
+        if(!legacy)scaleLine(d,mark,248,27,55,studied.get(id)?GOLD:MUTED);
         d.fill(x+127,y+41,x+224,y+122,0xffb99e70);
         d.fill(x+128,y+42,x+223,y+121,0xffc7d6c2);
         d.fill(x+130,y+113,x+221,y+119,0xffacbfa8);
         if(model!=null){
             float span=Math.max(.8f,Math.max(model.getHeight()*1.27f,model.getWidth()*1.4f));
             int size=MathHelper.clamp((int)(69/span),12,67);
+            int pointerX=mx,pointerY=my;
+            // These fliers have long tails and feelers well outside the combat hitbox.
+            // Use a restrained three-quarter pose so moving the mouse can't clip them.
+            if(id>=72 && id<=74){
+                size=id==72?11:id==73?12:15;
+                mx=x+85+MathHelper.clamp((mx-x-175)/5,-22,22);my=y+80;
+            }
             InventoryScreen.drawEntity(d,x+128,y+42,x+223,y+121,size,.015f,mx,my,model);
+            mx=pointerX;my=pointerY;
         }
         int j=231;
         scaleLine(d,text(a.role()),j,43,71,a.friendly()?TEAL:GOLD);
@@ -122,18 +139,22 @@ public final class JournalScreen extends Screen {
         line(d,text("health",a.hp()),j,76,74,DARK);
         line(d,text("armor",a.armor()),j,90,74,DARK);
         line(d,text("attack",a.damage()),j,104,74,DARK);
-        Item shown=a.friendly()?a.food():a.elder()?a.seal():null;
-        if(shown!=null){
-            scaleLine(d,text(trader?"price":a.friendly()?"food":"altar"),127,129,27,MUTED);
-            icon(d,shown,154,125,mx,my);scaleLine(d,shown.getName(),171,129,47,TEAL);
+        if(legacy){
+            scaleLine(d,text("legacy"),127,129,175,GOLD);
+        }else{
+            Item shown=a.friendly()?a.food():a.elder()?a.seal():null;
+            if(shown!=null){
+                scaleLine(d,text(trader?"price":a.friendly()?"food":"altar"),127,129,27,MUTED);
+                icon(d,shown,154,125,mx,my);scaleLine(d,shown.getName(),171,129,47,TEAL);
+            }
+            int l=shown==null?127:220;
+            scaleLine(d,text(trader?"goods":"drop"),l,129,25,MUTED);
+            icon(d,a.product(),l+24,125,mx,my);
+            scaleLine(d,a.product().getName(),l+41,129,303-l-41,TEAL);
         }
-        int l=shown==null?127:220;
-        scaleLine(d,text(trader?"goods":"drop"),l,129,25,MUTED);
-        icon(d,a.product(),l+24,125,mx,my);
-        scaleLine(d,a.product().getName(),l+41,129,303-l-41,TEAL);
         d.fill(x+127,y+143,x+304,y+144,0xffc0a571);
         int top=149;
-        for(var row:textRenderer.wrapLines(a.notes(),175)){
+        for(var row:textRenderer.wrapLines(legacy?text("legacy_note"):a.notes(),175)){
             if(top>189)break;
             d.drawText(textRenderer,row,x+127,y+top,DARK,false);top+=11;
         }

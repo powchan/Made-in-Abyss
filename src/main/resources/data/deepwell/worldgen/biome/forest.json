@@ -23,50 +23,7 @@
     }
   },
   "spawners": {
-    "monster": [
-      {
-        "type": "minecraft:spider",
-        "weight": 65,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:cave_spider",
-        "weight": 45,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:zombie",
-        "weight": 12,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:forest_mimic",
-        "weight": 34,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:forest_snare",
-        "weight": 26,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "deepwell:forest_cleave",
-        "weight": 22,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:forest_ambush",
-        "weight": 16,
-        "minCount": 1,
-        "maxCount": 1
-      }
-    ],
+    "monster": [],
     "ambient": [
       {
         "type": "minecraft:bat",

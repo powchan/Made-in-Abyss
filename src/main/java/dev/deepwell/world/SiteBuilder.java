@@ -31,6 +31,11 @@ final class SiteBuilder {
                 SiteBuilder b=new SiteBuilder(chunk,s,x,z);
                 if(b.intersects(-31,-31,31,31))b.raise();
                 if(b.intersects(-4,-43,4,-31))b.approach();
+                if(layer==Stratum.CITY){
+                    Landmark ruins=FossilCity.plan(s);
+                    SiteBuilder city=new SiteBuilder(chunk,ruins,x,z);
+                    if(city.intersects(-17,-18,17,21))FossilCity.build(city,ruins);
+                }
             }
     }
     boolean intersects(int x,int z,int X,int Z) {return x<=right && X>=left && z<=back && Z>=front;}

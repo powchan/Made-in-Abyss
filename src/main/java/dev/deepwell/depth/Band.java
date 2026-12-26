@@ -79,7 +79,8 @@ public final class Band {
         fire.add(block("leaves"),30,60);
         Registry.register(Registries.ITEM_GROUP,id("supplies"), FabricItemGroup.builder()
              .icon(()->stack("ingot",1)).displayName(Text.literal(layer.numeral+"  ").append(Text.translatable(layer.key())))
-             .entries((ctx,out)->items.values().forEach(out::add)).build());
+             .entries((ctx,out)->items.values().stream()
+                     .filter(item->!dev.deepwell.explore.LegacyRituals.hidden(item)).forEach(out::add)).build());
     }
     public void registerItem(String k,Item value) {
         items.put(k,Registry.register(Registries.ITEM,id(k),value));

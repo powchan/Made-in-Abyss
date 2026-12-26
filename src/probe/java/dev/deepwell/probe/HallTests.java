@@ -41,7 +41,7 @@ public final class HallTests implements FabricGameTest {
         var w=abyss(c);
         for(int i=0;i<7;i++){
             var b=Band.at(i);var h=hall(w,b);
-            eq(c,w,h.sign(),b,"guide");eq(c,w,h.vault(),b,"vault");eq(c,w,h.altar(),b,"altar");eq(c,w,h.workbench(),b,"workshop");
+            eq(c,w,h.sign(),b,"guide");eq(c,w,h.vault(),b,"vault");c.assertTrue(!w.getBlockState(h.altar()).isOf(b.block("altar")),"Generated retired altar "+b.layer);eq(c,w,h.workbench(),b,"workshop");
             c.assertTrue(Surveyor.nearest(w,h.sign(),false).equals(h.sign())&&Surveyor.nearest(w,h.workbench(),true).equals(h.workbench()),"Ruin chart "+b.layer);
             for(int j=0;j<3;j++){
                 var node=h.node(j);
@@ -62,10 +62,10 @@ public final class HallTests implements FabricGameTest {
                     solve(c,w,b,h,e);
                     c.assertTrue(entry(w,h,e).solved()&&!entry(w,h,e).claimed(),"Locked "+b.layer+" "+entry(w,h,e));
                     e.visit(w,h.vault().up());e.hands(null,null);e.click(h.vault());
-                    c.assertTrue(entry(w,h,e).claimed()&&e.count(b.item("prize"))==1&&e.count(b.item("token"))==1,"First claim "+b.layer);
+                    c.assertTrue(entry(w,h,e).claimed()&&e.count(b.item("prize"))==1&&e.count(b.item("token"))==0,"First claim "+b.layer);
                     e.player.getInventory().selectedSlot=(e.player.getInventory().selectedSlot+5)%9;
                     e.click(h.vault());
-                    c.assertTrue(e.count(b.item("prize"))==1&&e.count(b.item("token"))==1,"Duplicate claim "+b.layer);
+                    c.assertTrue(e.count(b.item("prize"))==1&&e.count(b.item("token"))==0,"Duplicate claim "+b.layer);
                     var snap=TrialLedger.read(TrialLedger.get(w).writeNbt(new NbtCompound()));
                     c.assertTrue(snap.read(e.player.getUuid(),h.vault().asLong()).claimed(),"Lost claim on save");
                     if(e==a)c.assertTrue(!entry(w,h,d).solved(),"Shared progress");
@@ -128,7 +128,7 @@ public final class HallTests implements FabricGameTest {
         }
     }
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=1000)
-    public void optionalEldersAndLamps(TestContext c) {
+    public void retiredAltarsAndWorkingLamps(TestContext c) {
         var w=abyss(c);
         var places=new ArrayList<BlockPos>();
         for(int i=0;i<7;i++){
@@ -144,22 +144,32 @@ public final class HallTests implements FabricGameTest {
                     var gem=h.point(3,1,43);
                     place(w,ward,b.block("ward"));place(w,gem,b.block("trophy"));
                     e.visit(w,h.point(0,1,38));e.player.getInventory().clear();
-                    e.click(gem);c.assertTrue(w.getBlockState(gem).getWeakRedstonePower(w,gem,Direction.UP)==15,"No trophy signal");
-                    e.click(gem);c.assertTrue(!w.getBlockState(gem).get(LIT),"Latch stuck");
+                    e.click(gem);
+                    c.assertTrue(!w.getBlockState(gem).get(LIT),"Legacy trophy toggled");
+                    w.setBlockState(gem,w.getBlockState(gem).with(LIT,true));
+                    c.assertTrue(w.getBlockState(gem).getWeakRedstonePower(w,gem,Direction.UP)==0,"Legacy trophy powered");
+                    var old=w.getBlockState(pos);
+                    place(w,pos,b.block("altar"));
                     e.hands(b.item("token"),null);
-                    place(w,pos.up(),Blocks.STONE);e.click(pos);
-                    c.assertTrue(e.count(b.item("token"))==1,"Blocked spawn ate seal");
-                    place(w,pos.up(),Blocks.AIR);
                     e.click(pos);
-                    var bosses=w.getEntitiesByClass(Hunter.class,new Box(pos).expand(6),m->m.kind().boss&&m.kind().band==b);
-                    c.assertTrue(bosses.size()==1&&e.count(b.item("token"))==0,"No elder at dais "+b.layer);
-                    c.assertTrue(bosses.get(0).isPersistent(),"Despawnable boss");
-                    e.click(ward);c.assertTrue(w.getBlockState(ward).get(LIT),"No detection");
+                    c.assertTrue(e.count(b.item("token"))==1,"Legacy altar consumed a token");
+                    c.assertTrue(w.getEntitiesByClass(Hunter.class,new Box(pos).expand(12),
+                            m->m.kind().boss&&m.kind().band==b).isEmpty(),"Legacy altar summoned an elder");
+                    w.setBlockState(pos,old);
+                    // A legacy mob can still load. Ordinary watch lamps must work even with an inert trophy nearby.
+                    var boss=(Hunter)Species.get(b,8).type.create(w);
+                    boss.refreshPositionAndAngles(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,0,0);
+                    boss.setAiDisabled(true);
+                    c.assertTrue(w.spawnEntity(boss),"Old entity registration missing "+b.layer);
+                    e.click(ward);
+                    c.assertTrue(w.getBlockState(ward).get(LIT)
+                            &&w.getBlockState(ward).getWeakRedstonePower(w,ward,Direction.UP)==15,"Watch failed to detect hostile mob");
                     w.getBlockState(ward).scheduledTick(w,ward,w.random);
                     c.assertTrue(!w.getBlockState(ward).get(LIT),"Watch did not reset");
-                    e.hands(b.item("token"),null);e.click(pos);
-                    c.assertTrue(e.count(b.item("token"))==1,"Repeated summon");
-                    bosses.forEach(Hunter::discard);
+                    boss.damage(e.player.getDamageSources().playerAttack(e.player),10000);
+                    c.assertTrue(!boss.isAlive()&&w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,new Box(pos).expand(8),
+                            it->it.getStack().isOf(b.item("wild_heart"))).isEmpty(),"Legacy elder core dropped "+b.layer);
+                    boss.discard();
                 }
             }
             c.complete();
@@ -220,8 +230,18 @@ public final class HallTests implements FabricGameTest {
             var drill=Band.at(2).item("arm");
             for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)place(w,p.add(x,0,z),Blocks.STONE);
             place(w,p.east(),Blocks.BEDROCK);place(w,p.west(),Blocks.DIAMOND_ORE);
-            e.hands(drill,null);e.click(p);
-            c.assertTrue(w.isAir(p)&&w.isAir(p.south())&&w.getBlockState(p.east()).isOf(Blocks.BEDROCK)&&w.getBlockState(p.west()).isOf(Blocks.DIAMOND_ORE),"Drill filter");
+            for(var layer:Stratum.values()){
+                var weapon=Band.of(layer).item("arm");
+                e.hands(weapon,null);
+                c.assertTrue(!e.use() && e.count(weapon)==1 && !e.player.getItemCooldownManager().isCoolingDown(weapon),
+                        "Old elder weapon activated "+layer);
+            }
+            e.hands(drill,null);
+            var hit=new net.minecraft.util.hit.BlockHitResult(p.toCenterPos(),Direction.UP,p,false);
+            c.assertTrue(!drill.useOnBlock(new ItemUsageContext(e.player,Hand.MAIN_HAND,hit)).isAccepted()
+                    &&w.getBlockState(p).isOf(Blocks.STONE)&&w.getBlockState(p.south()).isOf(Blocks.STONE)
+                    &&w.getBlockState(p.east()).isOf(Blocks.BEDROCK)&&w.getBlockState(p.west()).isOf(Blocks.DIAMOND_ORE),
+                    "Old elder weapon mined blocks");
             e.hands(Band.at(0).item("prize"),null);
             c.assertTrue(e.use()&&e.player.getMainHandStack().getNbt().getLong("Trail")==e.player.getBlockPos().asLong(),"Save trail");
             e.hands(Band.at(3).item("prize"),null);

@@ -17,7 +17,6 @@ public final class Tuning {
     public double freeRise = 3.5;
     public double strainPerPulse = 6.0;
     public int restTicks = 30;
-    public boolean strictLastDive = false;
     public double[] stratumStrength = {1, 1, 1, 1, 1, 1, 1};
     public double[] pulseDamage = {0, 0, 1, 2, 2, 4, 6};
 

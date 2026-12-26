@@ -14,19 +14,24 @@ def album(depths):
         return f'<div class="roll"><b>{label}</b><div>{links}</div></div>'
     parts=[strip('下潜与回程',[
         ('base/00-compass','主世界使用星之罗盘'),('base/01-arrival','第一层落点'),('pair/02-together','两人在旧版锚门会合'),
-        ('base/09-relay-placed','放置导流锚'),('base/10-redirect','排放方向'),('base/11-survey','测绘'),
-        ('base/06-clear','保护区'),('base/07-spill','排放区')])]
+        ('base/09-meter','查看测量仪'),('base/11-survey','测绘力场'),('base/10-climb','沿梯子攀爬'),
+        ('base/06-strain','上升时受伤'),('base/07-rest','回到梯底休息')])]
     parts.append(strip('发掘与寄送',[
         ('expedition/01-echo','赤笛定位'),('expedition/02-brush','遗物土'),('expedition/03-appraisal','鉴定'),
         ('expedition/05-collection','遗物展台'),('expedition/08-mail','重载后收报')]))
     parts.append(strip('图鉴与装备',[
         ('atlas/journal-0','翻阅生物志'),('atlas/journal-62','查看模型'),('expedition/04-fauna','跨层生物'),
-        ('expedition/06-bell','唤钟台'),('expedition/07-emperor','唤醒甲皇'),('atlas/seven-sets','七层装备')]))
+        ('expedition/06-vortex','第七层遗迹'),('expedition/07-vortex-echo','黑笛探测'),('atlas/seven-sets','七层装备')]))
+    parts.append(strip('生物志增补',[
+        ('atlas/site-fauna-1','二、四、五层的猎食者'),('atlas/site-fauna-2','生骸村商贩'),
+        ('atlas/site-fauna-3','龙鬃螺鸩'),('atlas/journal-72','龙鬃螺鸩图鉴'),
+        ('atlas/site-fauna-4','赤红裂口蛇'),('atlas/journal-73','赤红裂口蛇图鉴'),
+        ('atlas/site-fauna-5','大霞'),('atlas/journal-74','大霞图鉴')]))
     for i,label in enumerate(depths,1):
         parts.append(strip(label,[
             (f'base/layer-{i}','地形'),(f'atlas/hall-{i}','遗迹'),(f'atlas/node-{i}','机关台'),
             (f'atlas/post-{i}','工坊'),(f'atlas/fauna-{i}-1','生物 Ⅰ'),(f'atlas/fauna-{i}-2','生物 Ⅱ'),
-            (f'atlas/fauna-{i}-3','首领'),(f'route/reward-{i}','领取奖励')]))
+            (f'atlas/fauna-{i}-3','生物 Ⅲ'),(f'route/reward-{i}','领取奖励')]))
     parts.append(strip('保存与重开',[
         ('migration/before','2.0.0 升级前'),('migration/after',f'{MOD_VERSION} 升级后'),('migration/return','从旧门返程'),
         ('migration/sealed','用星之罗盘封闭旧门'),
@@ -54,8 +59,8 @@ def page(matrix,checks,micro,paired):
         for key,text in [('firstScanNs','布置或重载后的首次建表'),('query50ns','查询耗时中位数'),('query95ns','查询耗时 P95'),
         ('idle50ns','空闲刻中位数'),('active50ns','查询刻中位数'),('active95ns','查询刻 P95')])
     depth_names=['深渊边缘','诱惑之森','大断层','巨人之杯','亡骸之海','还来之都','最终之涡']
-    shots=['base/00-compass','pair/02-together','base/06-clear','base/07-spill','base/11-survey','atlas/seven-sets']
-    captions=['手持星之罗盘准备下潜','共用旧版锚门，第二人使用模拟连接','导流锚保护区','出口负荷','力场测绘','七层装备']
+    shots=['base/00-compass','pair/02-together','base/11-survey','base/06-strain','base/07-rest','atlas/seven-sets']
+    captions=['手持星之罗盘准备下潜','共用旧版锚门，第二人使用模拟连接','力场测绘','沿梯子上升时受伤','回到梯底休息','七层装备']
     photos=''.join(f'<a href="screenshots/{key}.png"><img loading="lazy" src="screenshots/{key}.png" alt="{label}">{label}</a>' for key,label in zip(shots,captions))
     levels=''.join(f'<a href="screenshots/base/layer-{i+1}.png">{t}</a>' for i,t in enumerate(depth_names))
     scenarios=''.join(f'<li><a href="evidence/{k}/result.json">{TITLES[k]}</a><small>{int(v["screenshots"])} 张截图记录</small></li>' for k,v in checks.items())
@@ -101,7 +106,7 @@ dialog img{{margin:auto;width:100%;max-height:calc(96vh - 145px);min-height:90px
 <p><span>{len(set(r['game'] for r in matrix))} 个 Minecraft Java 版本</span><i aria-hidden="true">　·　</i><span>{len(matrix)} 个成品 JAR</span><i aria-hidden="true">　·　</i><span>{2*len(matrix)} 次独立服启动</span></p></div></header>
 <main><nav><a href="#packages">逐包记录</a><a href="#tests">专项回归</a><a href="#load">独立服负载</a><a href="#micro">单次查询</a><a href="matrix.json">完整 SHA-256</a></nav>
 <h2>从星之罗盘下潜到原地返程</h2>
-<p>玩家在主世界地表使用星之罗盘，抵达深渊第一层。测试程序提供工具，搭好回程梯和接水池。游戏实际计算负荷、伤害和掉落。测试检查了受保护的上升、排放区的诅咒、停步恢复和连续跨越六道层界。最后重启内置服务器，确认玩家能从第一层回到自己的出发位置。</p>
+<p>玩家在主世界地表使用星之罗盘，抵达深渊第一层。测试程序提供工具，搭好梯子和接水池。玩家在第四层沿梯子持续上升，受到诅咒伤害，松开前进键滑回梯底，休息期间没有继续掉血。随后测试程序恢复玩家生命值，从第一层开始，在生存模式下连续落过六道层界。拍摄各层全景时切换至创造模式，回到第一层后恢复生存模式。最后重启内置服务器，确认玩家能从落点回到自己的出发位置。</p>
 <div class="grid">{photos}</div><nav>{levels}</nav>
 <details class="folio" id="album"><summary>按地层和项目翻看原图　·　81 张</summary>
 <p>收录 Wiki 所用的 68 张实机图和 13 张领奖、读档与升级记录。生物合影和装备展示由测试程序布置。机关例题可对照<a href="evidence/route/puzzles.txt">七次解谜记录</a>。打开图片后可用方向键翻页，按 Esc 关闭。</p>
@@ -113,9 +118,9 @@ dialog img{{margin:auto;width:100%;max-height:calc(96vh - 145px);min-height:90px
 </dialog>
 <h2 id="packages">逐包记录</h2>
 <p>每行对应一份实测文件。点击结果可打开事件记录。每个客户端保留一张返程图，另有专项截图。完整测试共记录 {shots_n} 张常规客户端截图。表格末列显示 SHA-256 前 12 位。</p>
-<p>独立服仅监听本机。两次启动使用同一份隔离存档，复查上下两处导流锚、红石、转向、拆除和替换。罗盘测试为两个玩家 ID 写入同一落点和不同的出发位置，重启后逐一清除返程记录，检查另一人的坐标和公共落点是否仍在。另用两个 ID 检查旧门、图鉴、试炼和邮件。离线身份触发的账号服务提示单独计数，未测试在线认证。</p>
-<p><a href="evidence/content.json">配方和资源核对</a>覆盖 32 个成品包。按不同游戏版本的格式读取材料、摆法、产物、数量和解锁条件，与 1.20.4 Fabric 的 870 条通用配方逐条比对。同时核对每包 566 张战利品表、48 个原版命名空间下的标签文件、装备修理标签、模型贴图引用和中英文翻译。1.19 系列另有探窟刷的羽毛配方，独立服在实际工作台容器里检查了三列摆法、横排反例和断崖丝配方。</p>
-<p>每组测试结束后再读取关服存档。记录中的 <code>closed_world</code> 列出实际保存的维度与七层群系。客户端还核对深渊的罗盘落点和玩家返程位置。独立服复查两枚导流锚的朝向和供电状态、探窟记录及遗迹机关进度。原始存档和玩家标识不在报告内。</p>
+<p>独立服仅监听本机。两次启动使用同一份隔离存档，复查上下两处旧锚的兼容状态，确认它们不再改变力场。罗盘测试为两个玩家 ID 写入同一落点和不同的出发位置，重启后逐一清除返程记录，检查另一人的坐标和公共落点是否仍在。另用两个 ID 检查旧门、图鉴、试炼和邮件。核对 67 个普通图鉴条目、67 种刷怪蛋和 8 个旧存档记录位，并复查新增三种生物的观察与研究记录。离线身份触发的账号服务提示单独计数，未测试在线认证。</p>
+<p><a href="evidence/content.json">配方和资源核对</a>覆盖 32 个成品包。按不同游戏版本的格式读取材料、摆法、产物、数量和解锁条件，与 1.20.4 Fabric 的 832 条通用配方逐条比对。同时核对每包 569 张战利品表、48 个原版命名空间下的标签文件、装备修理标签、模型贴图引用和中英文翻译。1.19 系列另有探窟刷的羽毛配方，独立服在实际工作台容器里检查了三列摆法、横排反例和断崖丝配方。</p>
+<p>每组测试结束后再读取关服存档。记录中的 <code>closed_world</code> 列出实际保存的维度与七层群系。客户端还核对深渊的罗盘落点和玩家返程位置。独立服复查旧锚保存的朝向和供电标记、探窟记录及遗迹机关进度。原始存档和玩家标识不在报告内。</p>
 <p>1.19.2 Forge 测试先等模组数据包载入，再确认创建世界。1.21.3 Forge 53.1.16 提示 <code>forge:bucket_milk</code> 缺少三张贴图。仅保留一个不含资源的标题画面退出工具时也出现了相同提示。<a href="evidence/matrix/1.21.3-forge-client.json">该组合的记录</a>单列这条提示和对照包校验值。</p>
 <div id="buttons"><button aria-pressed="true" data-for="all">全部</button> <button aria-pressed="false" data-for="forge">Forge</button> <button aria-pressed="false" data-for="fabric">Fabric</button></div>
 <div class="box"><table><thead><tr><th>游戏</th><th>加载器与依赖</th><th>客户端</th><th>独立服</th><th>截图与文件</th></tr></thead><tbody>{''.join(row(r) for r in matrix)}</tbody></table></div>

@@ -163,9 +163,17 @@ def inspect_save(record):
         result.update(compass_departure=entry,abyss_gate=exit_pos,return_block=final,
                       return_dimension=p['Dimension'],unchanged_bedrock=True,compass_landing=True)
     else:
-        a,b=sorted(pages,key=lambda p:-p['Visited'])
+        a,b,*visitors=sorted(pages,key=lambda p:-p['Visited'])
         assert a['Visited']==127 and b['Visited']==1 and a['Explorer']!=b['Explorer']
-        assert a['Studies']==a['Sightings']==[0,4] and b['Studies']==[] and b['Sightings']==[16]
+        # Second long stores the legacy emperor (66) plus three new observations (72–74).
+        assert a['Studies']==[0,0x504] and a['Sightings']==[0,0x704]
+        assert b['Studies']==[] and b['Sightings']==[16,0x200]
+        if game=='1.20.4' and record['loader']=='fabric':
+            # Two extra market visitors only exist in the settlement scenario.
+            assert len(visitors)==2 and len({tuple(p['Explorer']) for p in pages})==4
+            assert sorted(p['Studies'] for p in visitors)==[[0,0x40],[0,0x80]]
+            assert all(p['Visited']==0 and p['Sightings']==p['Studies'] for p in visitors)
+        else:assert not visitors
         trial,=nbt(root,root/'data/deepwell_halls.dat')['data']['Puzzles']
         assert trial['Player']==a['Explorer'] and trial['Vault']==1357
         assert trial['Bits']==19 and trial['End']==22000 and not trial['Solved'] and not trial['Claimed']
@@ -176,6 +184,6 @@ def inspect_save(record):
             assert state['Name']=='deepwell:'+name and entity['id']=='deepwell:relay'
             assert state['Properties']['powered']=='false' and state['Properties']['facing']==facing
             anchors.append(dict(pos=pos,name=name,facing=facing,powered=False))
-        result.update(anchors=anchors,two_owners=True,trial_bits=trial['Bits'],
+        result.update(anchors=anchors,two_owners=True,new_journal_slots=[72,73,74],trial_bits=trial['Bits'],
                       trial_deadline=trial['End'],mail_collected=True)
     return result

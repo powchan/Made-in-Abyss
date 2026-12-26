@@ -58,7 +58,7 @@ public final class FieldModel {
     }
 
     public double natural(int x, int y, int z) {
-        // The membrane blocks native pressure. Deliberate imports still arrive.
+        // The membrane blocks the field.
         for(int i=0;i<shelters.size();i++)if(shelters.get(i).contains(x,y,z))return 0;
         Stratum band = Stratum.at(y);
         double a = Noise.n(seed, (x + y * 0.27) / 19.0, (z - y * 0.18) / 19.0);
@@ -72,8 +72,7 @@ public final class FieldModel {
             case CITY -> 2.31 + 0.57 * a + 0.56 * Math.cos((x - z + y) * 0.31 + b * 1.6);
             case VORTEX -> 2.79 + 0.54 * a + 0.62 * Math.sin(y * 0.61 + a * 4.0 + b * 2.2);
         };
-        // Thin pressure fronts in the last layer exceed the capacity of even a
-        // deep relay. Locally detour, or share the load across adjacent anchors.
+        // Thin pressure fronts in the last layer form pockets of severe turbulence.
         if (band == Stratum.VORTEX) strength += 2.5 * Math.max(0, strength - 3.32);
         return strength * multipliers[band.ordinal()];
     }

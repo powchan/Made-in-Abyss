@@ -1,6 +1,25 @@
 """Translate the same recipe, loot and world-generation data to each game's codecs."""
 import json,re
 
+RETIRED_RECIPES=('calling_bell','relay','deep_relay')+tuple(
+    layer+'_'+key for layer in ('rim','forest','fault','goblets','sea','city','vortex')
+    for key in ('altar','arm','trophy','token_hunt','token_forage'))
+RETIRED_BOSSES=('rim_chimes','forest_choir','fault_cyclone','goblets_bloomstorm','sea_undertow',
+                'city_balance','vortex_orbit','abyss_emperor')
+
+# The appended positions are saved in each explorer's bitset. Do not sort by name.
+SITE_IDS=('forest_carrion','goblets_orbpiercer','sea_lurefin','city_weaver','city_cook',
+          'city_turbinid','rim_crimsonjaw','city_mist')
+
+def site_profiles(data):
+    profiles=sorted(json.loads(data),key=lambda a:a['slot'])
+    if [(a['slot'],a['id']) for a in profiles]!=list(enumerate(SITE_IDS,9)):
+        raise ValueError('Unexpected species in saved journal slots 67–74')
+    for a in profiles:
+        if a['id']!=a['layer']+'_'+a['skill'] or not re.fullmatch('[0-9a-fA-F]{6}',a['tint']):
+            raise ValueError('Invalid site species or tint: '+a['id'])
+    return profiles
+
 def ingredient(entry):
     if isinstance(entry,str): return entry
     if isinstance(entry,list): return [ingredient(v) for v in entry]
@@ -76,7 +95,7 @@ def equipment(base,release,encode):
     strata=(base.parent/'java/dev/deepwell/world/Stratum.java').read_text('utf8')
     colors={name:int(value,16) for name,value in re.findall(r'\("(\w+)", "[IV]+", 0x(\w+)\)',strata)}
     eggs={'leafear':(0xb5cc7c,0x6a513e),'spineback':(0x7c4957,0xffcfb2),'lantern_claw':(0x316b83,0xf2bb69)}
-    for animal in json.loads((base/'deepwell-site-fauna.json').read_bytes()):
+    for animal in site_profiles((base/'deepwell-site-fauna.json').read_bytes()):
         eggs[animal['id']]=(int(animal['tint'],16),colors[animal['layer']])
     for band in bands:
         layer=band['id']
@@ -90,9 +109,14 @@ def equipment(base,release,encode):
         for i,part in enumerate(parts,1):
             png=base/f'assets/deepwell/textures/models/armor/{layer}_layer_{i}.png'
             yield f'assets/deepwell/textures/entity/equipment/{part}/{layer}.png',png.read_bytes()
+    models=base/'assets/deepwell/models/item'
+    expected={k+'_spawn_egg' for k in eggs}
+    actual={f.stem for f in models.glob('*_spawn_egg.json')}
+    if len(eggs)!=67 or expected!=actual:
+        raise ValueError(f'Mismatched egg models or tints ({len(eggs)} species): {sorted(actual^expected)}')
     if release>=(1,21,4):
         # A model no longer registers an item definition. Egg colors moved to the client.
-        for f in sorted((base/'assets/deepwell/models/item').glob('*.json')):
+        for f in sorted(models.glob('*.json')):
             ident=f.stem
             model={'type':'minecraft:model','model':'deepwell:item/'+ident}
             if ident.endswith('_spawn_egg'):

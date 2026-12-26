@@ -80,6 +80,99 @@
             release(bird);
             require(target.getHealth()<before&&bird.getVelocity().x>0,"Carrion dive did not connect");
         }
+        private void pursuit(Vec3d origin){
+            var dragon=hunter(5,origin);
+            var target=place(net.minecraft.entity.EntityType.RAVAGER.create(w),origin.add(12,-10,0));
+            float before=target.getHealth();
+            charge(dragon,target,dev.deepwell.wild.Hunter.Move.TURBINID);
+            require(dragon.getY()<origin.y-1&&dragon.touches(target.getPos())
+                    &&!dragon.touches(target.getPos().add(0,0,4)),"Dragon failed to aim down the shaft");
+            release(dragon);
+            require(target.getHealth()<before&&dragon.getVelocity().y<0,"Dragon failed to dive");
+            var second=place(net.minecraft.entity.EntityType.RAVAGER.create(w),target.getPos());
+            charge(dragon,second,dev.deepwell.wild.Hunter.Move.PINCER);
+            require(dragon.squaredDistanceTo(second)<=36,"Pincers opened at long range");
+            release(dragon);
+            require(second.hasStatusEffect(StatusEffects.SLOWNESS),"No close-range pincer hit");
+            for(boolean dodge:new boolean[]{false,true}){
+                var jaw=hunter(6,origin.add(0,-15,0));
+                var above=prey(origin);
+                before=above.getHealth();
+                charge(jaw,above,dev.deepwell.wild.Hunter.Move.CRIMSONJAW);
+                require(jaw.getY()>origin.y-14&&jaw.touches(above.getPos()),"No vertical splitjaw pursuit");
+                if(dodge)above.setPosition(above.getPos().add(3,0,0));
+                release(jaw);
+                require((above.getHealth()==before)==dodge,"Vertical bite did not respect the marked lane");
+            }
+        }
+        private void rain(Vec3d origin){
+            var dragon=hunter(5,origin);
+            var open=prey(origin.add(4,0,0));
+            var behind=prey(origin.add(0,0,-4));
+            var under=prey(origin.add(-4,0,0));
+            for(var animal:java.util.List.of(open,behind,under))require(w.spawnEntity(animal),"Missing rain control");
+            var cover=new java.util.ArrayList<BlockPos>();
+            for(int y=0;y<=3;y++)cover.add(dragon.getBlockPos().north(2).up(y));
+            cover.add(under.getBlockPos().up(3));
+            var old=new java.util.LinkedHashMap<BlockPos,net.minecraft.block.BlockState>();
+            try{
+                for(var pos:cover){
+                    require(w.isAir(pos),"Rain test needs open sky");
+                    old.put(pos,w.getBlockState(pos));
+                    require(w.setBlockState(pos,Blocks.STONE.getDefaultState()),"Cannot stage shelter");
+                }
+                dragon.distract(null,40);
+                require(dragon.damage(w.getDamageSources().mobAttack(open),8),"Dragon did not take a heavy impact");
+                require(!open.hasStatusEffect(StatusEffects.POISON),"No warning before rain");
+                for(int i=0;i<11;i++)tick(dragon);
+                require(open.hasStatusEffect(StatusEffects.POISON)&&!behind.hasStatusEffect(StatusEffects.POISON)
+                        &&!under.hasStatusEffect(StatusEffects.POISON),"Rain ignored a wall or roof");
+            }finally{
+                old.forEach((pos,state)->w.setBlockState(pos,state));
+            }
+            for(int i=0;i<10;i++)tick(dragon);
+            require(behind.hasStatusEffect(StatusEffects.POISON)&&under.hasStatusEffect(StatusEffects.POISON),
+                    "Rain stopped before the second pulse");
+        }
+        private void collision(Vec3d origin){
+            var left=hunter(5,origin);
+            var right=hunter(5,origin.add(2.47,0,0));
+            var victim=prey(origin.add(0,0,4));
+            require(w.spawnEntity(right)&&w.spawnEntity(victim),"Cannot stage scale collision");
+            left.setVelocity(.42,0,0);
+            left.age=Math.floorMod(-left.getId()-1,3);
+            for(int i=0;i<12;i++)tick(left);
+            require(victim.hasStatusEffect(StatusEffects.POISON)&&!right.hasStatusEffect(StatusEffects.POISON),
+                    "Colliding dragons did not shed poisonous scales safely");
+        }
+        private void membrane(Vec3d origin){
+            var mist=hunter(7,origin);
+            var scorched=hunter(7,origin);
+            var target=prey(origin.add(7,0,0));
+            var hit=w.getDamageSources().mobAttack(target);
+            scorched.setOnFireFor(3);
+            require(mist.damage(hit,10)&&scorched.damage(hit,10),"Membrane setup");
+            scorched.extinguish();
+            require(scorched.getMaxHealth()-scorched.getHealth()>2*(mist.getMaxHealth()-mist.getHealth()),
+                    "Fire did not break the membrane");
+            float before=mist.getHealth();
+            charge(mist,target,dev.deepwell.wild.Hunter.Move.MIST);
+            release(mist);
+            require(target.hasStatusEffect(StatusEffects.SLOWNESS)&&target.hasStatusEffect(StatusEffects.MINING_FATIGUE)
+                    &&mist.getHealth()>before,"Mist did not bind and feed");
+        }
+        private void ward(BlockPos square){
+            for(int x:new int[]{-2,2})for(int z:new int[]{-2,2})w.getChunk(square.add(x,0,z));
+            require(w.isAir(square),"Not in the village square");
+            for(int n:new int[]{5,7}){
+                var actor=hunter(n,Vec3d.ofBottomCenter(square));
+                require(!actor.kind().fits(w,square),"Wild predator may spawn inside village");
+                var victim=prey(actor.getPos().add(4,0,0));
+                actor.setTarget(victim);
+                for(int i=0;i<42;i++)tick(actor);
+                require(actor.getTarget()==null&&!actor.charging(),"Wild predator hunted inside the membrane");
+            }
+        }
         private void pool(BlockPos from,BlockPos to){
             // Keep the complete fluid checks in loaded chunks even if the
             // observation tank straddles a chunk boundary.
@@ -130,6 +223,10 @@
             trial.spines(origin,true);
             trial.flock(origin);
         }
+        try(var trial=new SpeciesTrial(sky)){trial.pursuit(origin);}
+        try(var trial=new SpeciesTrial(sky)){trial.rain(origin);}
+        try(var trial=new SpeciesTrial(sky)){trial.collision(origin);}
+        try(var trial=new SpeciesTrial(sky)){trial.membrane(origin);}
         var abyss=server.getWorld(Deepwell.ABYSS);
         require(abyss!=null,"Missing Abyss dimension");
         long seed=dev.deepwell.ruins.Surveyor.seed(abyss);
@@ -140,6 +237,9 @@
                 "Keep players out of the observation tank");
         try(var trial=new SpeciesTrial(abyss)){
             trial.pool(from,site.point(side,-2,3));
+            var city=dev.deepwell.world.Landmark.forCell(seed,new Landform(seed),0,0,Stratum.CITY);
+            trial.ward(city.point(0,4,0));
         }
+        Deepwell.LOG.info("[PLAYTEST] aerial fauna passed: dive, pincers, wall and roof cover, collision, vertical bite, membrane, village ward");
         Deepwell.LOG.info("[PLAYTEST] fauna passed: spine prediction, poison, dodge, call, dive, submersion, dry target, decoy and darkness");
     }

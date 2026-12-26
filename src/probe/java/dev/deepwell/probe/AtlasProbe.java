@@ -22,6 +22,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
 import net.minecraft.world.*;
+import org.lwjgl.glfw.GLFW;
 
 /** An isolated screenshot set plus a real production atlas scan. Never bundled into the player mod. */
 public final class AtlasProbe extends ClientProbe {
@@ -32,14 +33,16 @@ public final class AtlasProbe extends ClientProbe {
     private static final boolean ONLY_HALLS=Boolean.getBoolean("deepwell.sites");
     private static final int FLOOR=274;
     private static final int BAND_SETS=Stratum.values().length*3;
-    private static final int SITE_SETS=2;
+    // Keep the earlier mixed groups; give the three large newcomers their own frames.
+    private static final int[] SITE_START={0,3,5,6,7,Species.SITE_COUNT};
+    private static final int SITE_SETS=SITE_START.length-1;
     private static int exhibitSize(int set) {
-        if(set>=BAND_SETS)return set==BAND_SETS?3:Species.SITE_COUNT-3;
-        return set%3==2?1:4;
+        if(set>=BAND_SETS)return SITE_START[set-BAND_SETS+1]-SITE_START[set-BAND_SETS];
+        return set%3==0?4:2;
     }
     private static Species exhibitKind(int set,int n) {
-        if(set>=BAND_SETS)return Species.site((set-BAND_SETS)*3+n);
-        return Species.get(Band.at(set/3),set%3*4+n);
+        if(set>=BAND_SETS)return Species.site(SITE_START[set-BAND_SETS]+n);
+        return Species.get(Band.at(set/3),(set%3==0?0:set%3==1?4:6)+n);
     }
     private final List<MobEntity> staged=new ArrayList<>();
     private int index,scanned,modelCount;
@@ -169,8 +172,20 @@ public final class AtlasProbe extends ClientProbe {
         if(phase<5){super.step(mc);return;}
         if(phase==10){
             if(!(mc.currentScreen instanceof JournalScreen book))return;
+            require(book.index()==journal,"Journal opened entry "+book.index()+" instead of "+journal);
             if(journal==0||journal%9==8||journal>=66)photo(mc,"journal-"+journal);
-            if(++journal<FieldJournal.COUNT){book.select(journal/9,journal%9);frame=0;wait=3;return;}
+            if(journal==72) {
+                require(book.keyPressed(GLFW.GLFW_KEY_UP,0,0) && book.index()==74,"Last chapter wrapped to a blank row");
+                require(book.keyPressed(GLFW.GLFW_KEY_DOWN,0,0) && book.index()==72,"Cannot return to first row");
+                require(book.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0) && book.index()==0,"Last chapter did not wrap");
+                require(book.keyPressed(GLFW.GLFW_KEY_LEFT,0,0) && book.index()==72,"Last chapter unreachable from first");
+            }
+            if(++journal<FieldJournal.COUNT){
+                if(journal==72)require(book.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0),"Cannot open new chapter");
+                else if(journal>72)require(book.keyPressed(GLFW.GLFW_KEY_DOWN,0,0),"Cannot open new journal entry");
+                else book.select(journal/9,journal%9);
+                frame=0;wait=3;return;
+            }
             book.close();
             Files.writeString(results.resolve("PASS.txt"),"Star Compass and first-layer landing, "+modelCount+" baked block states/items, "+scanned+" staged animals, seven natural halls, rune platforms and workshops, seven worn armor sets, "+FieldJournal.COUNT+" journal entries through the real item.");
             stop=true;mc.scheduleStop();return;
@@ -202,7 +217,7 @@ public final class AtlasProbe extends ClientProbe {
             photo(mc,index>=BAND_SETS?"site-fauna-"+(index-BAND_SETS+1):String.format("fauna-%d-%d",index/3+1,index%3+1));
             index++;
             if(index<BAND_SETS+SITE_SETS){server(mc,p->exhibit(p,index));wait=index%3==0?26:18;frame=0;return;}
-            require(scanned==Stratum.values().length*9+Species.SITE_COUNT,"Missing staged species");
+            require(scanned==Stratum.values().length*8+Species.SITE_COUNT,"Missing staged species");
             server(mc,p->scene(p,0));
             next(52);return;
         }

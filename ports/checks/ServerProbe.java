@@ -11,6 +11,8 @@ import dev.deepwell.explore.Catalog;
 import dev.deepwell.depth.Band;
 import dev.deepwell.field.Survey;
 import dev.deepwell.world.Stratum;
+import dev.deepwell.wild.FieldJournal;
+import dev.deepwell.wild.Species;
 import dev.deepwell.ruins.TrialLedger;
 import java.util.UUID;
 import net.minecraft.block.Blocks;
@@ -44,6 +46,7 @@ public final class ServerProbe {
             verifyRelays(w,run);
             verifyState(w,run);
             verifyCompass(w,run);
+            verifyJournal(w,run);
             Deepwell.LOG.info("MATRIX PASS round={} high={} low={} two-ledgers=ok",run,P.getY(),LOW.getY());
         } catch(Throwable t) {
             Deepwell.LOG.error("MATRIX FAIL",t);
@@ -67,8 +70,8 @@ public final class ServerProbe {
             e.discard();
         }
         Deepwell.LOG.info("MATRIX blocks={} items={} eggs={} mobs={} other={}",blocks,items,eggs,mobs,other);
-        check(blocks==496 && items==825 && eggs==64 && mobs==72 && other==2,"Registration totals");
-        check(RECIPES.length==870,"Recipe inputs");
+        check(blocks==496 && items==828 && eggs==67 && mobs==75 && other==2,"Registration totals");
+        check(RECIPES.length==832,"Recipe inputs");
         for(String path:RECIPES)
             check(w.getRecipeManager().get(Deepwell.id(path)).isPresent(),"Missing recipe "+path);
         for (var s:Stratum.values()) {
@@ -83,33 +86,79 @@ public final class ServerProbe {
         Deepwell.LOG.info("MATRIX recipes={} biomes=7",RECIPES.length);
     }
 
+    private static void verifyJournal(ServerWorld w,int run) {
+        String[] sites={"forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook",
+                "city_turbinid","rim_crimsonjaw","city_mist"};
+        check(Species.SITE_COUNT==sites.length && FieldJournal.COUNT==75,"Incomplete journal");
+        var ids=new java.util.HashSet<Identifier>();
+        int eggs=0;
+        for(int i=0;i<FieldJournal.COUNT;i++) {
+            var page=FieldJournal.page(i);
+            var id=Registries.ENTITY_TYPE.getId(page.type());
+            check(page.index()==i && page.product()!=null && ours(id) && ids.add(id),"Invalid profile "+i);
+            if(i>=67) {
+                var kind=Species.site(i-67);
+                check(sites[i-67].equals(id.getPath()) && page.type()==kind.type
+                        && page.product()==kind.reward(),"Changed site slot "+i);
+            }
+            if(!page.elder()) {
+                var item=Registries.ITEM.get(Deepwell.id(id.getPath()+"_spawn_egg"));
+                check(item instanceof SpawnEggItem,"Missing spawn egg "+id);
+                eggs++;
+            }
+        }
+        check(eggs==67,"Missing journal egg coverage");
+        var book=Folio.get(w);
+        if(run==1) {
+            for(int i=72;i<75;i++)check(book.observe(A,i,i!=73),"Duplicate observation "+i);
+            check(book.observe(B,73,false),"Aliased second observer");
+        }
+        check(book.studies(A).get(66) && book.studies(A).get(72) && book.studies(A).get(74)
+                && !book.studies(A).get(73) && book.sightings(A).get(73),"New journal bits lost");
+        check(book.sightings(B).get(73) && book.sightings(B).cardinality()==2 && book.studies(B).isEmpty(),
+                "Mixed journal owners");
+        Deepwell.LOG.info("MATRIX journal round={} profiles={} eggs={} slots=72+73+74",run,ids.size(),eggs);
+    }
+
+    private static void checkNatural(ServerWorld w,BlockPos pos) {
+        var ref=new dev.deepwell.field.FieldModel(w.getSeed(),dev.deepwell.field.Expeditions.config().stratumStrength);
+        var found=new Survey(w,pos,0).read(pos);
+        check(found.exported()==0 && found.imported()==0
+                && Math.abs(found.strength()-ref.natural(pos.getX(),pos.getY(),pos.getZ()))<1e-9,
+                "Legacy block changed natural reading "+pos);
+    }
     private static void verifyRelays(ServerWorld w,int run) {
         w.getChunk(P);
         w.getChunk(Q);
         if (run==1) {
             w.setBlockState(P.up(),Blocks.AIR.getDefaultState());
             w.setBlockState(P,Content.DEEP_RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
-            w.setBlockState(LOW,Content.RELAY.getDefaultState().with(RelayBlock.FACING,Direction.SOUTH));
+            w.setBlockState(LOW,Content.RELAY.getDefaultState().with(RelayBlock.FACING,Direction.SOUTH)
+                    .with(RelayBlock.POWERED,true));
         }
         check(w.getBlockState(P).isOf(Content.DEEP_RELAY) && w.getBlockEntity(P) instanceof RelayEntity,"Deep relay");
         check(w.getBlockState(LOW).isOf(Content.RELAY) && w.getBlockEntity(LOW) instanceof RelayEntity,"Relay");
         check(w.getBlockState(P).get(RelayBlock.FACING)==Direction.EAST && !w.getBlockState(P).get(RelayBlock.POWERED),"Saved state high");
-        check(w.getBlockState(LOW).get(RelayBlock.FACING)==Direction.SOUTH && !w.getBlockState(LOW).get(RelayBlock.POWERED),"Saved state low");
-        var initial=new Survey(w,Q,0);
-        check(initial.read(Q).imported()>0 && new Survey(w,P,0).read(P).clear(),"Diversion on load");
+        check(w.getBlockState(LOW).get(RelayBlock.FACING)==Direction.SOUTH && w.getBlockState(LOW).get(RelayBlock.POWERED),"Saved state low");
+        var initial=new Survey(w,Q,0).read(Q);
         var low=LOW.south(12);
         w.getChunk(low);
-        check(new Survey(w,low,0).read(low).imported()>0,"Lower spill on load");
+        checkNatural(w,P); checkNatural(w,Q); checkNatural(w,LOW); checkNatural(w,low);
+        var saved=w.getBlockState(P);
         w.setBlockState(P.up(),Blocks.REDSTONE_BLOCK.getDefaultState());
-        check(new Survey(w,Q,0).read(Q).imported()==0,"Shutdown");
+        check(w.getBlockState(P)==saved,"Legacy block responded to redstone");
+        checkNatural(w,P); checkNatural(w,Q);
         w.removeBlock(P.up(),false);
-        check(new Survey(w,Q,0).read(Q).imported()>0,"Restart");
+        check(w.getBlockState(P)==saved,"Redstone removal changed saved state");
         w.setBlockState(P,w.getBlockState(P).with(RelayBlock.FACING,Direction.NORTH));
-        check(new Survey(w,Q,0).read(Q).imported()==0 && initial.read(Q).imported()>0,"Rotation and immutable view");
+        check(new Survey(w,Q,0).read(Q).equals(initial),"Stale pressure after changing orientation");
+        checkNatural(w,P.north(12));
         w.removeBlock(P,false);
-        check(new Survey(w,P,0).read(P).exported()==0,"Ghost relay");
-        w.setBlockState(P,Content.DEEP_RELAY.getDefaultState().with(RelayBlock.FACING,Direction.EAST));
-        check(new Survey(w,Q,0).read(Q).imported()>0,"Replacement");
+        check(w.getBlockEntity(P)==null,"Ghost legacy block entity");
+        checkNatural(w,P);
+        w.setBlockState(P,saved);
+        check(w.getBlockEntity(P) instanceof RelayEntity,"Missing replacement block entity");
+        checkNatural(w,P); checkNatural(w,Q);
     }
 
     private static void verifyCompass(ServerWorld w,int run) {

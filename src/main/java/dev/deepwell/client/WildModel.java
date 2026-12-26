@@ -6,6 +6,7 @@ import dev.deepwell.wild.*;
 import dev.deepwell.world.Stratum;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.model.*;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.entity.MobEntityRenderer;
 import net.minecraft.client.render.entity.model.SinglePartEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
@@ -15,12 +16,13 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import java.util.*;
 
-/** 35 silhouettes. All limbs rotate about explicit joints in sixteenths of a block.
+/** All limbs rotate about explicit joints in sixteenths of a block.
  * The 128 x 128 material atlas has eight panels, 64 x 32 each. */
 public final class WildModel<T extends PathAwareEntity> extends SinglePartEntityModel<T> {
     private final Species s;
     private final String rig;
     private final ModelPart root,torso,head;
+    private final ModelPart[] stalks,threads;
     private final List<ModelPart> legs=new ArrayList<>(),fins=new ArrayList<>(),tail=new ArrayList<>(),extras=new ArrayList<>();
     private final boolean arthropod;
     public static void register() {
@@ -41,7 +43,11 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             @Override protected void scale(M e,MatrixStack stack,float delta){stack.scale(scale,scale,scale);}
         });
     }
+    private static java.util.function.Function<Identifier,RenderLayer> material(Species species) {
+        return species.data.rig().equals("mist") ? RenderLayer::getEntityTranslucent : RenderLayer::getEntityCutoutNoCull;
+    }
     public WildModel(Species species) {
+        super(material(species));
         s=species;rig=s.data.rig();
         ModelData data=new ModelData();
         Sculptor a=new Sculptor(data.getRoot());
@@ -50,6 +56,9 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         else if(one("orbpiercer"))a.quills();
         else if(one("carrion"))a.scavenger();
         else if(one("lurefin"))a.lurefin();
+        else if(one("turbinid"))a.turbinid();
+        else if(one("crimsonjaw"))a.crimsonjaw();
+        else if(one("mist"))a.mist();
         else if(arthropod)a.insect();
         else if(one("bird","owl","bat","moth","bee","heron"))a.flight();
         else if(one("eel","whale","fish","ray","shark"))a.ocean();
@@ -65,6 +74,13 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         for(int i=0;i<a.ornaments;i++)extras.add(head.getChild("ornament"+i));
         ModelPart part=torso;
         for(int i=0;i<a.links;i++){part=part.getChild("link"+i);tail.add(part);}
+        if(rig.equals("mist")){
+            stalks=new ModelPart[a.wings];threads=new ModelPart[a.wings];
+            for(int i=0;i<a.wings;i++){
+                stalks[i]=torso.getChild("strand"+i);
+                threads[i]=stalks[i].getChild("thread");
+            }
+        }else stalks=threads=null;
     }
     private boolean one(String... names){for(String n:names)if(rig.equals(n))return true;return false;}
     private static ModelPartBuilder shape(){return ModelPartBuilder.create();}
@@ -155,6 +171,201 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
                 var paw=cub(shape(),0,0,2,0,3,4,4);
                 cub(paw,2,0,3,-1,4,2,6);
                 foot(paw,u*3,20,0,0,-u*.13f,0);
+            }
+        }
+        /** A six-legged pelagic shellfish. A sloped collar leads into nested
+         * abdominal shields, with flexible golden filaments just behind its jaws. */
+        void turbinid(){
+            var thorax=box(2,13,10,15);
+            cub(thorax,1,0,3.4f,-1,11,5,14);
+            for(int i=0;i<4;i++)cub(thorax,4,0,5.5f,-6+3*i,8,2,2);
+            frame(thorax,11,-3);
+            for(int i=0;i<3;i++){
+                // The rear lip of each shield overlaps a dark hinge on the next.
+                var shell=cub(shape(),7,0,0,1,15-i,5,6);
+                cub(shell,0,0,-2.2f,1.5f,13-i,4,6);
+                cub(shell,1,0,-3.8f,2.4f,8-i,2,5);
+                cub(shell,3,0,-4.9f,3.5f,4,1,4);
+                cub(shell,4,0,-4.9f,5,2,1,5);
+                for(int u:new int[]{-1,1}){
+                    cub(shell,0,u*(7-i*.5f),2,1.4f,3,6,6);
+                    cub(shell,3,u*(8.1f-i*.5f),3,2.8f,2,5,5);
+                    cub(shell,7,u*(8.2f-i*.5f),1.3f,4.4f,2,3,4);
+                    cub(shell,6,u*(8.65f-i*.5f),1.3f,4.5f,2,2,2);
+                }
+                node(body,"shield"+i,shell,0,-3.9f+i*.6f,-6+4.85f*i,.22f,0,0);
+            }
+            var skull=box(7,10,8,8);
+            cub(skull,0,0,-2.2f,-1.2f,11,6,8);
+            cub(skull,1,0,-3.6f,-3.7f,7,4,7);
+            cub(skull,3,0,-5.6f,-2,3,2,8);
+            cub(skull,2,0,1,-5,8,5,3);
+            cub(skull,5,0,2,-6.1f,6,3,2);
+            cub(skull,4,0,-.5f,-6.6f,3,2,3);
+            for(int u:new int[]{-1,1}){
+                cub(skull,5,u*4.2f,-1.7f,-4.95f,3,3,2);
+                cub(skull,6,u*4.35f,-1.9f,-5.85f,2,1,1);
+                cub(skull,0,u*5,-3.3f,-4,3,2,4);
+                cub(skull,4,u*2,1,-7,1,2,1);
+            }
+            face(skull,.1f,-9);
+            for(int u:new int[]{-1,1}){
+                // The mandibles pivot apart around the cheek, not the tooth.
+                var fang=cub(shape(),7,u*.5f,0,-2.3f,3,4,6);
+                cub(fang,4,u*.45f,.3f,-6,2,3,4);
+                cub(fang,4,-u*.7f,0,-8,3,2,2);
+                cub(fang,6,-u*1.75f,-1,-8.1f,1,2,1);
+                ear(fang,u*3.6f,2.6f,-2.3f,.12f,u*.08f,0);
+            }
+            for(int u:new int[]{-1,1}){
+                var feeler=cub(shape(),4,0,0,-3.8f,1,1,9);
+                cub(feeler,3,u*.5f,-.55f,-9.5f,1,1,4);
+                cub(feeler,6,u*.5f,-.55f,-11.5f,1,1,1);
+                ear(feeler,u*4,-3,-3,-.35f,-u*.48f,0);
+            }
+            for(int i=0;i<3;i++)for(int u:new int[]{-1,1}){
+                var limb=cub(shape(),2,u*2,1,0,5,3,3);
+                cub(limb,0,u*4.4f,2.4f,0,3,5,4);
+                cub(limb,7,u*4.6f,5,-1,2,4,3);
+                cub(limb,4,u*4.2f,7,-3,2,2,5);
+                cub(limb,4,u*3.35f,6.25f,-5.5f,1,2,2);
+                if(i==0){
+                    cub(limb,0,u*4.6f,5,-4,3,3,6);
+                    cub(limb,4,u*5.3f,4,-8,2,2,4);
+                    cub(limb,4,u*3.4f,5,-7.75f,1,1,3);
+                }
+                wing(limb,u*(6.6f-i*.45f),2.5f,-5+i*4.9f,-.17f+i*.23f,u*(.13f-i*.1f),-u*.35f);
+            }
+            for(int i=0;i<4;i++)for(int u:new int[]{-1,1}){
+                // A fan of differently sized mane strands, streaming aft.
+                int length=10+2*i;
+                var lock=cub(shape(),i%2==0?4:3,0,0,length*.5f,2,2,length);
+                cub(lock,i%2==0?3:4,u*.5f,-.65f,length+1,1,1,5);
+                wing(lock,u*(2.6f+i*1.32f),-6.25f+i*.95f,-9-i*.28f,
+                        .55f-i*.21f,u*(.16f+i*.12f),u*.33f);
+            }
+            for(int i=0;i<6;i++){
+                int w=12-i*2,h=9-i;
+                var scute=cub(shape(),2,0,0,2,w,h,5);
+                cub(scute,1,0,1.4f,2.5f,w-1,h-1,6);
+                cub(scute,0,0,-1.15f,3,w+1,h-1,6);
+                cub(scute,3,0,-h*.5f-.5f,3,Math.max(2,w-3),2,5);
+                for(int u:new int[]{-1,1}){
+                    cub(scute,7,u*w*.5f,-1,4,2,3,5);
+                    cub(scute,i%2==0?6:4,u*(w*.5f+.45f),-1,5.7f,2,2,2);
+                }
+                link(scute,0,i==0?6:4.7f,i==0?-.13f:.045f);
+            }
+            for(int u:new int[]{-1,1}){
+                var blade=cub(shape(),7,0,0,3,4,2,7);
+                cub(blade,3,0,0,7,2,2,4);
+                cub(blade,4,0,-.5f,10,1,1,4);
+                node(tip,"rudder"+u,blade,0,0,4,.2f,u*.58f,u*.36f);
+            }
+        }
+        /** A gliding snake with an underslung lower jaw, two mobile upper jaws
+         * and a pair of pleated skin sails behind the sensory pits. */
+        void crimsonjaw(){
+            var neck=box(0,8,7,10);
+            cub(neck,1,0,2.5f,-1,6,3,9);
+            cub(neck,7,0,-3.5f,0,4,2,9);
+            frame(neck,15,-6.5f);
+            var skull=box(0,10,8,7);
+            cub(skull,7,0,-2.6f,0,8,4,7);
+            cub(skull,5,0,.9f,-3.5f,8,5,2);
+            cub(skull,2,0,1,-4.15f,6,4,2);
+            for(int u:new int[]{-1,1}){
+                // Three black sensory pits on each cheek. Only a tiny eye remains.
+                cub(skull,5,u*4.8f,-2.2f,-2.4f,1,1,1);
+                for(int j=0;j<3;j++){
+                    cub(skull,1,u*4.95f,1.35f-j%2,-2+2.25f*j,2,2,2);
+                    cub(skull,5,u*5.87f,1.35f-j%2,-2+2.25f*j,1,1,1);
+                }
+            }
+            face(skull,-.25f,-6);
+            for(int u:new int[]{-1,1}){
+                var jaw=cub(shape(),0,0,0,-3.25f,4,3,7);
+                cub(jaw,3,0,-.65f,-6.2f,3,2,5);
+                cub(jaw,2,-u*.55f,1,-3.6f,3,2,7);
+                for(int j=0;j<3;j++)cub(jaw,4,-u*.8f,2,-2.75f-j*2,1,j==2?3:2,1);
+                ear(jaw,u*2.15f,-1.5f,-2.5f,-.08f,-u*.13f,0);
+            }
+            var lower=cub(shape(),1,0,0,-3.5f,7,2,8);
+            cub(lower,7,0,-.7f,-3.8f,5,1,7);
+            cub(lower,3,0,.75f,-4,4,1,6);
+            for(int u:new int[]{-1,1}){
+                for(int j=0;j<3;j++)cub(lower,4,u*2.7f,-1.5f,-1.7f-j*2.3f,1,2,1);
+                for(int j=0;j<4;j++)cub(lower,1,u*3.2f,1.2f,-1-j*1.7f,1,2+j%2,1);
+            }
+            ear(lower,0,2.45f,-2.2f,.09f,0,0);
+            for(int u:new int[]{-1,1}){
+                var sail=cub(shape(),7,u*3.6f,0,1,8,1,9);
+                cub(sail,3,u*2,-.3f,4,5,1,10);
+                cub(sail,0,u*6.7f,-.6f,-1,2,1,10);
+                cub(sail,1,u*4.6f,-.6f,1,1,1,10);
+                cub(sail,1,u*1.6f,-.9f,4,1,1,8);
+                wing(sail,u*2,-2.4f,0,-.09f,-u*.52f,-u*.37f);
+            }
+            for(int i=0;i<12;i++){
+                int w=Math.max(2,8-(i+1)/2),h=Math.max(2,7-i/2);
+                var coil=cub(shape(),i%3==2?7:0,0,0,2.4f,w,h,6);
+                cub(coil,1,0,h*.5f-.25f,2.3f,w-1,2,5);
+                cub(coil,3,0,-h*.5f,3.1f,Math.max(1,w-4),2,5);
+                if(i<7)for(int u:new int[]{-1,1}){
+                    cub(coil,7,u*w*.5f,-1,2.2f,1,2,4);
+                    cub(coil,1,u*w*.5f,.75f,3,1,1,3);
+                }
+                if(i==11)cub(coil,3,0,0,7.5f,1,1,7);
+                link(coil,0,i==0?4.3f:4.55f,0);
+                if(i<5)for(int u:new int[]{-1,1}){
+                    int span=6-i;
+                    var web=cub(shape(),3,u*span*.5f,0,2,span,1,6);
+                    cub(web,7,u*(span-.55f),-.4f,3.4f,1,1,7);
+                    node(tip,"pleat"+u,web,u*(w*.5f-1),-h*.35f,0,0,-u*.31f,-u*.54f);
+                }
+            }
+        }
+        /** A colony suspended inside two floating veils. Fine tendrils are
+         * jointed below the bell; the little solid feeding bodies move inside. */
+        void mist(){
+            var bell=box(0,16,7,15);
+            cub(bell,1,0,-3.7f,.3f,12,4,12);
+            cub(bell,7,.8f,-5.75f,0,7,2,8);
+            cub(bell,1,0,-.35f,0,11,6,10);
+            cub(bell,3,0,1.8f,0,7,4,7);
+            frame(bell,6.7f,0);
+            var swarm=box(2,4,4,4);
+            cub(swarm,6,0,.2f,-2,3,2,1);
+            face(swarm,-.3f,-2);
+            for(int i=0;i<7;i++){
+                float angle=i*.897598f;
+                float distance=3+i%3;
+                var mote=box(i%2==0?5:2,2,3,2);
+                cub(mote,6,0,-.2f,-1.05f,1,1,1);
+                cub(mote,4,0,1.75f,0,1,2,1);
+                ear(mote,MathHelper.sin(angle)*distance,i%3*1.5f-1,MathHelper.cos(angle)*distance+1.7f,0,-angle,0);
+            }
+            for(int i=0;i<10;i++){
+                float angle=i*.62831855f,dx=MathHelper.sin(angle),dz=MathHelper.cos(angle);
+                // Each skirting lobe is a separate translucent part with an opaque seed inside.
+                var petal=cub(shape(),i%2==0?0:1,0,.5f,2.2f,6,6,6);
+                cub(petal,7,0,3.3f,3.4f,5,5,5);
+                cub(petal,3,0,5.75f,3.7f,4,2,4);
+                cub(petal,i%3==0?6:4,.25f,4.6f,4.1f,1,2,1);
+                wing(petal,dx*6.7f,-1.75f,dz*6.7f,.28f,angle,0);
+                int length=6+i%4;
+                var swathe=cub(shape(),i%2==0?1:7,0,length*.5f,0,i%3==0?3:2,length,2);
+                cub(swathe,3,0,1,0,1,2,1);
+                var stem=node(body,"strand"+i,swathe,dx*7,2,dz*7,.37f,angle,0);
+                var fringe=cub(shape(),i%3==0?3:0,0,3,0,1,7,1);
+                cub(fringe,i%3==0?6:1,0,6.6f,0,2,2,2);
+                node(stem,"thread",fringe,0,length-.2f,0,-.5f,0,.21f);
+            }
+            // An off-centre internal streamer makes the drifting mass asymmetric.
+            for(int i=0;i<4;i++){
+                var gut=cub(shape(),3,0,2,0,4-i%3,5,3);
+                cub(gut,i==3?6:4,.5f,1.9f,0,1,3,1);
+                link(gut,i==0?2:3.85f,i==0?1.5f:0,i%2==0?-.12f:.2f);
             }
         }
         void scavenger(){
@@ -565,6 +776,95 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             if(snake)for(int i=0;i<4;i++)link(cub(shape(),i%2==0?7:0,0,0,1.6f,5-i,3,4),0,i==0?4:3.6f,0);
         }
     }
+    private void glide(float age,float speed,boolean attack,boolean stun,float bite){
+        float phase=age*(.11f+speed*.06f);
+        torso.pitch+=(stun?.3f:attack?-.12f:MathHelper.cos(phase)*.06f);
+        torso.roll+=MathHelper.sin(phase*.63f)*.09f;
+        head.yaw*=.63f;
+        head.pitch*=.7f;
+        for(int i=0;i<fins.size();i++){
+            ModelPart limb=fins.get(i);limb.resetTransform();
+            int side=(i&1)==0?-1:1;
+            if(i<6){
+                // The foreclaws come forward first. The two rear pairs stroke in sequence.
+                float stroke=MathHelper.sin(phase*1.75f-i/2f);
+                limb.pitch+=(attack && i<2?-.78f:stun?.47f:.23f*stroke);
+                limb.roll+=side*(attack && i<2?-.34f:.12f*stroke);
+            }else{
+                float ripple=MathHelper.sin(phase*1.4f-i/2f);
+                limb.pitch+=ripple*.12f;
+                limb.yaw+=side*(attack?-.19f:stun?.27f:.08f*ripple);
+            }
+        }
+        for(int i=0;i<extras.size();i++){
+            ModelPart part=extras.get(i);part.resetTransform();
+            int side=(i&1)==0?-1:1;
+            if(i<2)part.yaw+=side*(bite*.37f-(attack?.52f:.11f+.05f*MathHelper.sin(phase)));
+            else part.pitch+=.13f*MathHelper.cos(phase+i)+(attack?.22f:0);
+        }
+        for(int i=0;i<tail.size();i++){
+            ModelPart plate=tail.get(i);plate.resetTransform();
+            plate.yaw+=MathHelper.sin(phase-i*.61f)*(attack?.06f:.17f);
+            plate.pitch+=MathHelper.cos(phase*.83f-i*.65f)*.074f;
+        }
+    }
+    private void slither(float age,float speed,boolean attack,boolean stun,float bite){
+        float phase=age*(.14f+speed*.065f);
+        head.yaw*=.57f;
+        head.pitch*=.54f;
+        torso.yaw+=MathHelper.sin(phase)*.09f;
+        torso.roll+=MathHelper.cos(phase)*.12f;
+        float gape=(attack?.93f:.15f+.11f*MathHelper.sin(phase))*(1-bite);
+        for(int i=0;i<extras.size();i++){
+            ModelPart jaw=extras.get(i);jaw.resetTransform();
+            if(i==2)jaw.pitch+=gape*.61f;
+            else{
+                jaw.pitch-=gape*.14f;
+                jaw.yaw+=(i==0?1:-1)*gape*.54f;
+            }
+        }
+        for(int i=0;i<fins.size();i++){
+            ModelPart sail=fins.get(i);sail.resetTransform();
+            sail.roll+=(i==0?-1:1)*(stun?-.8f:attack?-.58f:.15f*MathHelper.sin(phase*1.3f));
+        }
+        // Joints store relative angles. Differencing the sine wave prevents drift
+        // from accumulating down a twelve-link chain, even in a tight bank.
+        float lastYaw=0,lastPitch=0;
+        for(int i=0;i<tail.size();i++){
+            ModelPart coil=tail.get(i);coil.resetTransform();
+            float azimuth=MathHelper.sin(phase-.72f*i)*(attack?.27f:.98f);
+            float lift=MathHelper.cos(phase*.72f-.69f*i)*.23f;
+            coil.yaw+=azimuth-lastYaw;coil.pitch+=lift-lastPitch;
+            lastYaw=azimuth;lastPitch=lift;
+        }
+    }
+    private void drift(float age,boolean attack,boolean stun){
+        float phase=age*.106f, pulse=MathHelper.sin(phase);
+        torso.pivotY+=.88f*pulse;
+        torso.roll+=.08f*MathHelper.cos(phase*.63f);
+        torso.yaw+=age*.009f;
+        head.pitch*=.1f;head.yaw*=.14f;
+        for(int i=0;i<extras.size();i++){
+            ModelPart mote=extras.get(i);mote.resetTransform();
+            mote.pivotY+=MathHelper.cos(phase*1.2f+i)*1.2f;
+            mote.roll+=MathHelper.sin(phase*.92f+i)*.49f;
+        }
+        for(int i=0;i<fins.size();i++){
+            ModelPart flap=fins.get(i),stem=stalks[i],tip=threads[i];
+            flap.resetTransform();stem.resetTransform();tip.resetTransform();
+            float wave=MathHelper.sin(phase+i*.62831855f);
+            flap.pitch+=attack?.48f:stun?-.68f:.21f*pulse+.087f*wave;
+            flap.roll+=.11f*wave;
+            stem.pitch+=attack?.73f:stun?-.6f:.22f*MathHelper.cos(phase+i);
+            stem.roll+=.16f*wave;
+            tip.pitch+=MathHelper.sin(phase-.67f+i)*.39f-(attack?.4f:0);
+            tip.roll+=MathHelper.cos(phase*.8f+i)*.23f;
+        }
+        for(int i=0;i<tail.size();i++){
+            ModelPart core=tail.get(i);core.resetTransform();
+            core.roll+=MathHelper.sin(phase-i*.91f)*.23f;
+        }
+    }
     @Override public ModelPart getPart(){return root;}
     @Override public void setAngles(T mob,float stride,float amplitude,float age,float yaw,float pitch){
         final boolean attack=mob instanceof Hunter h&&h.charging(), stun=mob instanceof Hunter h&&h.staggered();
@@ -576,6 +876,9 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         if(stun)torso.roll=.18f;
         head.yaw=MathHelper.clamp(yaw,-60,60)*.014f;
         head.pitch=MathHelper.clamp(pitch,-50,50)*.012f+(stun?.54f:attack?-.18f:0);
+        if(rig.equals("turbinid")){glide(age,step,attack,stun,handSwingProgress);return;}
+        if(rig.equals("crimsonjaw")){slither(age,step,attack,stun,handSwingProgress);return;}
+        if(rig.equals("mist")){drift(age,attack,stun);return;}
         for(int i=0;i<legs.size();i++){
             var part=legs.get(i);part.resetTransform();
             if(rig.equals("jelly")||rig.equals("bud")){

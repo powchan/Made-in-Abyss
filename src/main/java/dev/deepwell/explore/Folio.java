@@ -21,6 +21,8 @@ public final class Folio extends PersistentState {
 
     private static final class Record {
         private int visited, known;
+        private int ascentPass;
+        private boolean hollow;
         private final java.util.BitSet sightings=new java.util.BitSet(),studies=new java.util.BitSet();
         private final List<Parcel> mail = new ArrayList<>();
     }
@@ -64,6 +66,22 @@ public final class Folio extends PersistentState {
         return true;
     }
 
+    /** A pass is paid for in one specific stratum. Zero means no protection. */
+    public int pass(UUID id) { return page(id).ascentPass; }
+    public void pass(UUID id,int layer) {
+        var entry=page(id);
+        if (entry.ascentPass==layer) return;
+        entry.ascentPass=layer;
+        markDirty();
+    }
+    public boolean hollow(UUID id) { return page(id).hollow; }
+    public void hollow(UUID id,boolean value) {
+        var entry=page(id);
+        if (entry.hollow==value) return;
+        entry.hollow=value;
+        markDirty();
+    }
+
     public int pending(UUID id) { return page(id).mail.size(); }
 
     public boolean post(UUID id, ItemStack cargo, long arrival) {
@@ -96,6 +114,9 @@ public final class Folio extends PersistentState {
             var entry = book.page(id);
             entry.known = tag.getInt("Known");
             entry.visited = tag.getInt("Visited");
+            int pass=tag.getInt("AscentPass");
+            entry.ascentPass=(pass==6||pass==7)?pass:0;
+            entry.hollow=tag.getBoolean("Hollow");
             entry.studies.or(java.util.BitSet.valueOf(tag.getLongArray("Studies")).get(0,FieldJournal.COUNT));
             entry.sightings.or(java.util.BitSet.valueOf(tag.getLongArray("Sightings")).get(0,FieldJournal.COUNT));
             entry.sightings.or(entry.studies);
@@ -112,11 +133,14 @@ public final class Folio extends PersistentState {
     @Override public NbtCompound writeNbt(NbtCompound root) {
         NbtList pages = new NbtList();
         records.forEach((id, entry) -> {
-            if (entry.known == 0 && entry.visited == 0 && entry.mail.isEmpty() && entry.sightings.isEmpty()) return;
+            if (entry.known == 0 && entry.visited == 0 && entry.mail.isEmpty() && entry.sightings.isEmpty()
+                    && !entry.hollow && entry.ascentPass==0) return;
             var tag = new NbtCompound();
             tag.putUuid("Explorer", id);
             tag.putInt("Known", entry.known);
             tag.putInt("Visited", entry.visited);
+            if(entry.hollow) tag.putBoolean("Hollow",true);
+            if(entry.ascentPass!=0) tag.putInt("AscentPass",entry.ascentPass);
             tag.putLongArray("Sightings",entry.sightings.toLongArray());
             tag.putLongArray("Studies",entry.studies.toLongArray());
             var mail = new NbtList();

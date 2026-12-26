@@ -61,6 +61,56 @@
         check(vendor instanceof dev.deepwell.wild.Resident && vendor.isAlive(),"Cannot spawn stall vendor at "+spot);
         return (dev.deepwell.wild.Resident)vendor;
     }
+    // Called at the end of each round. The two UUIDs survive a full JVM restart,
+    // but the Visitor objects and their inventories do not.
+    private static void verifyAscentRecords(ServerWorld w,int run,Visitor a,Visitor b) {
+        var journal=Folio.get(w);
+        UUID first=a.player.getUuid(),second=b.player.getUuid();
+        check(!first.equals(second),"Duplicate visitor identity");
+        var payment=Catalog.relic(dev.deepwell.explore.Relic.LIFE_STONE);
+        a.near(new BlockPos(4,Stratum.CITY.bottom()+48,4));
+        b.near(new BlockPos(4,Stratum.VORTEX.bottom()+48,4));
+        if(run==1) {
+            check(!journal.hollow(first) && !journal.hollow(second)
+                    && journal.pass(first)==0 && journal.pass(second)==0,"New ascent records not empty");
+            // Seed the irreversible change directly. Pay both passes through
+            // the normal main-hand action and check each debit independently.
+            journal.hollow(first,true);
+            a.pay(payment,1);
+            check(dev.deepwell.field.Expeditions.offer(a.player,a.player.getMainHandStack())
+                    && a.count(payment)==0 && journal.pass(first)==6 && journal.pass(second)==0
+                    && !journal.hollow(second),"Layer VI payment crossed player records");
+            b.pay(payment,1);
+            check(dev.deepwell.field.Expeditions.offer(b.player,b.player.getMainHandStack())
+                    && b.count(payment)==0,"Layer VII payment not debited");
+        }
+        try {
+            check(journal.hollow(first) && !journal.hollow(second)
+                    && journal.pass(first)==6 && journal.pass(second)==7,"Hollow or pass not isolated on round "+run);
+            if(run==2) {
+                // Repeat payment in the *same* layer must not consume an item.
+                a.pay(payment,1);b.pay(payment,1);
+                check(dev.deepwell.field.Expeditions.offer(a.player,a.player.getMainHandStack())
+                        && dev.deepwell.field.Expeditions.offer(b.player,b.player.getMainHandStack())
+                        && a.count(payment)==1 && b.count(payment)==1,"Reload lost duplicate payment guard");
+                journal.pass(first,0);
+                check(journal.pass(first)==0 && journal.hollow(first)
+                        && journal.pass(second)==7 && !journal.hollow(second),"Clearing VI changed other saved flags");
+                journal.hollow(first,false);
+                check(!journal.hollow(first) && journal.pass(second)==7,"Hollow reset lost VII pass");
+            }
+        } finally {
+            if(run==2) {
+                journal.hollow(first,false);journal.hollow(second,false);
+                journal.pass(first,0);journal.pass(second,0);
+            }
+        }
+        if(run==2)check(!journal.hollow(first) && !journal.hollow(second)
+                && journal.pass(first)==0 && journal.pass(second)==0,"Ascent fixture not restored");
+        Deepwell.LOG.info("MATRIX ascent round={} players=2 hollow=1+0 pass=6+7 {}",run,
+                run==1?"paid+saved-flags":"reload+duplicate+clear");
+    }
+
     private static void verifySettlement(ServerWorld w,int run) {
         var city=settlementSite(w,Stratum.CITY);
         var scale=city.marker();
@@ -79,7 +129,7 @@
                     a.pay(Catalog.SALT,2);a.talk(cook);
                     check(a.count(Catalog.SALT)==0&&a.count(Catalog.PEARL)==1,"Cook did not buy salt");
                     check(journal.studies(pa.getUuid()).get(71)&&journal.sightings(pa.getUuid()).get(71),
-                            "Cook not added to last journal slot");
+                            "Cook not added to legacy journal slot 71");
                     a.pay(Catalog.SALT,2);a.talk(cook);
                     check(a.count(Catalog.SALT)==2&&a.count(Catalog.PEARL)==0,"Merchant cooldown bypass");
 
@@ -141,6 +191,7 @@
                     b.pay(Catalog.FLUFF,4);b.talk(weaver);
                     check(b.count(Catalog.FLUFF)==0&&b.count(Catalog.PEARL)==1,"Weaver did not buy fluff");
                 }
+                verifyAscentRecords(w,run,a,b);
                 Deepwell.LOG.info("MATRIX village round={} vendors=2 journal=70+71 {}",run,
                         run==1?"trade+clinic+whistle+debt":"debt-reload+reparation+trade");
             } finally {

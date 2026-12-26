@@ -44,6 +44,7 @@ public final class RecipeTests implements FabricGameTest {
                 input.setStack((i/width)*3+i%width, sample(t,ingredients.get(i),entry.id()));
             }
             var expected = r.getResult(w.getRegistryManager());
+            t.assertTrue(!dev.deepwell.explore.LegacyRituals.hidden(expected.getItem()),"Retired recipe output "+entry.id());
             var matches = manager.getAllMatches(RecipeType.CRAFTING,input,w);
             if (expected.isEmpty() || matches.stream().noneMatch(e->e.id().equals(entry.id()))) {
                 errors.add("Unavailable " + entry.id());
@@ -54,7 +55,7 @@ public final class RecipeTests implements FabricGameTest {
             }
         }
         t.assertTrue(errors.isEmpty(), "Unusable crafts: " + errors);
-        t.assertTrue(shaped==427 && shapeless==114, "Craft coverage "+shaped+" / "+shapeless);
+        t.assertTrue(shaped==404 && shapeless==99, "Craft coverage "+shaped+" / "+shapeless);
         t.complete();
     }
 

@@ -9,8 +9,7 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkSection;
 
 import static dev.deepwell.explore.Catalog.*;
-import static dev.deepwell.explore.Catalog.BELL;
-import static dev.deepwell.explore.Catalog.BRICKS;
+import static dev.deepwell.explore.Catalog.BRICKS; // Avoid the vanilla name collision.
 import static net.minecraft.block.Blocks.*;
 
 /** Small, hand-built landmarks. All writes stay in the locked chunk's 16x16 footprint. */
@@ -135,7 +134,7 @@ final class DigSites {
                 for (int i=-4;i<=4;i++) {
                     put(i,0,0,INLAY); put(0,0,i,INLAY);
                 }
-                put(0,1,0,BELL);
+                put(0,1,0,INLAY);
             }
         }
         put(-2,0,1,bed(layer).getDefaultState());

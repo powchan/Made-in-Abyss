@@ -23,50 +23,7 @@
     }
   },
   "spawners": {
-    "monster": [
-      {
-        "type": "minecraft:zombie",
-        "weight": 65,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:spider",
-        "weight": 45,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "minecraft:skeleton",
-        "weight": 12,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:rim_charge",
-        "weight": 34,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:rim_dive",
-        "weight": 26,
-        "minCount": 1,
-        "maxCount": 2
-      },
-      {
-        "type": "deepwell:rim_leech",
-        "weight": 22,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:rim_curl",
-        "weight": 16,
-        "minCount": 1,
-        "maxCount": 1
-      }
-    ],
+    "monster": [],
     "ambient": [
       {
         "type": "minecraft:bat",
@@ -97,12 +54,6 @@
       {
         "type": "deepwell:rim_dig",
         "weight": 18,
-        "minCount": 1,
-        "maxCount": 1
-      },
-      {
-        "type": "deepwell:rim_ward",
-        "weight": 12,
         "minCount": 1,
         "maxCount": 1
       }

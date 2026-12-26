@@ -1,6 +1,5 @@
 package dev.deepwell.fauna;
 
-import dev.deepwell.Content;
 import dev.deepwell.Deepwell;
 import dev.deepwell.explore.BalloonEntity;
 import dev.deepwell.explore.Catalog;
@@ -19,11 +18,9 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Direction;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.Heightmap;
 
@@ -55,7 +52,8 @@ public final class Fauna {
                 .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE,type == EMPEROR ? .85 : .18)
                 .add(EntityAttributes.GENERIC_FOLLOW_RANGE,type == EMPEROR ? 32 : 22));
         if (type != EMPEROR) SpawnRestriction.register(type,SpawnRestriction.Location.ON_GROUND, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
-                (t,w,r,p,rng) -> Deepwell.inside(w.toServerWorld()) && HostileEntity.canSpawnIgnoreLightLevel(t,w,r,p,rng)
+                (t,w,r,p,rng) -> r!=SpawnReason.NATURAL && r!=SpawnReason.CHUNK_GENERATION
+                        && Deepwell.inside(w.toServerWorld()) && HostileEntity.canSpawnIgnoreLightLevel(t,w,r,p,rng)
                         && w.getLightLevel(net.minecraft.world.LightType.BLOCK,p) < 9);
     }
     public static void init() {
@@ -99,27 +97,5 @@ public final class Fauna {
             if(rank>=3 && mob instanceof dev.deepwell.wild.Hunter hunter && hunter.squaredDistanceTo(player)<256 && player.canSee(hunter))
                 hunter.interrupt(rank==4);
         }
-    }
-
-    public static boolean summon(ServerPlayerEntity player, BlockPos pos) {
-        ServerWorld world=player.getServerWorld();
-        var stack=player.getMainHandStack();
-        String reason;
-        if (!Deepwell.inside(world) || Stratum.at(pos.getY()) != Stratum.VORTEX) reason="depth";
-        else if (world.getDifficulty()==Difficulty.PEACEFUL) reason="peace";
-        else if (!stack.isOf(Content.STAR)) reason="star";
-        else if (!world.getEntitiesByType(EMPEROR,new Box(pos).expand(72),Entity::isAlive).isEmpty()) reason="alive";
-        else if (!world.isSpaceEmpty(EMPEROR.createSimpleBoundingBox(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5))) reason="room";
-        else {
-            CarapaceEntity boss = EMPEROR.create(world);
-            if (boss == null) return false;
-            boss.refreshPositionAndAngles(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,player.getYaw()+180,0);
-            boss.setPersistent();
-            if (!world.spawnEntity(boss)) return false;
-            if (!player.isCreative()) stack.decrement(1);
-            return true;
-        }
-        player.sendMessage(Text.translatable("deepwell.bell."+reason),true);
-        return false;
     }
 }

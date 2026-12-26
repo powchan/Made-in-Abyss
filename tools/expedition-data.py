@@ -48,7 +48,6 @@ recipe('beacon_lamp','lantern_berry @glowstone_dust @glass echo_flake','lantern_
 recipe('inverted_planks','inverted_log','inverted_log',4)
 recipe('relic_stand',dict(E='echo_flake',P='prayer_stone',C='@copper_ingot'),'pottery_shard',pattern=[' E ','CPC','PPP'])
 recipe('value_scale',dict(G='@gold_ingot',C='value_pearl',S='sun_tile'),'value_pearl',pattern=['GCG',' G ','SSS'])
-recipe('calling_bell',dict(G='gold_inlay',B='@bell',S='wellstar',P='prism'),'wellstar',pattern=[' P ','GBG','GSG'])
 recipe('spine_arrows','venom_spine @flint @stick @feather','venom_spine',8,'@spectral_arrow')
 recipe('brush_kit','cliff_silk @copper_ingot @stick','cliff_silk',1,'@brush')
 
@@ -77,14 +76,13 @@ for idx,layer in enumerate(LAYERS):
         b['spawners'][k]=[p for p in spawns if not p['type'].startswith('deepwell:')]
     if idx in (0,1,3):
         b['spawners'].setdefault('creature',[]).append(dict(type=dw('leafear'),weight=35,minCount=1,maxCount=2))
-    if idx in (2,3,4,5,6):
-        species='spineback' if idx<4 else 'lantern_claw'
-        b['spawners']['monster'].append(dict(type=dw(species),weight=44 if idx<6 else 23,minCount=1,maxCount=1))
+    # The biome table is passive. Habitat supplies the layer-specific hunters.
+    b['spawners']['monster']=[]
     save(path,b)
 
 table('entities/spineback','entity',[('venom_spine',(1,3)),('cliff_silk',(1,2))])
 table('entities/lantern_claw','entity',[('lantern_shell',(1,2)),('sea_salt',(1,2))])
-table('entities/abyss_emperor','entity',[('primal_heart',1),('lantern_shell',(2,4)),('value_pearl',(3,6))])
+table('entities/abyss_emperor','entity',[])
 table('entities/leafear','entity',[])
 def tag(name,ids,kind='blocks'):
     file=ROOT/'minecraft/tags'/kind/name

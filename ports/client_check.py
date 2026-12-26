@@ -14,6 +14,18 @@ def main_jar(v,loader):
     path=devdir(v,loader)
     return Path((path/'latest.txt').read_text())/'named.jar'
 
+def check_ascent(events):
+    """A real climb must lose health once and keep that health at the foot of the ladder."""
+    def sample(pattern):
+        found=[m.groups() for line in events if (m:=re.search(r'\[PLAYTEST\] '+pattern,line))]
+        if len(found)!=1:
+            raise ValueError('Expected exactly one ascent sample for '+pattern)
+        return tuple(float(item) for item in found[0])
+    rise,injury=sample(r'natural ascent ([0-9.]+) health ([0-9.]+)')
+    rest,=sample(r'descent and rest health ([0-9.]+)')
+    if not (3.5<rise<22 and 0<injury<20 and rest==injury):
+        raise ValueError(f'Unexpected natural ascent: rise={rise}, injury={injury}, rest={rest}')
+
 def probe(v,loader):
     text=(ROOT/'src/probe/java/dev/deepwell/probe/ClientProbe.java').read_text('utf8')
     text=text.replace('package dev.deepwell.probe;','package dev.matrix;')
@@ -227,4 +239,5 @@ if __name__=='__main__':
     jar=driver(v,loader,'ClientProbe',probe(v,loader))
     print('Driver',jar,flush=True)
     if '--compile' not in sys.argv:
-        play(v,loader,jar)
+        wd=play(v,loader,jar)
+        check_ascent((wd/'output.txt').read_text('utf8',errors='replace').splitlines())

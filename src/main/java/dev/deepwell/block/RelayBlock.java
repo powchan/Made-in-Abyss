@@ -64,18 +64,7 @@ public final class RelayBlock extends HorizontalFacingBlock implements BlockEnti
 
     @Override public BlockState getPlacementState(ItemPlacementContext ctx) {
         return getDefaultState().with(FACING,ctx.getHorizontalPlayerFacing())
-                .with(POWERED,ctx.getWorld().isReceivingRedstonePower(ctx.getBlockPos()));
-    }
-
-    @Override public void onPlaced(World world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-        super.onPlaced(world, pos, state, placer, stack);
-        if (placer instanceof ServerPlayerEntity player) Survey.outline(player,pos,state);
-    }
-
-    @Override public void neighborUpdate(BlockState state, World world, BlockPos pos, Block block, BlockPos from, boolean notify) {
-        if (world.isClient) return;
-        boolean powered = world.isReceivingRedstonePower(pos);
-        if (powered != state.get(POWERED)) world.setBlockState(pos, state.with(POWERED, powered), Block.NOTIFY_ALL);
+                .with(POWERED,false);
     }
 
     @Override public BlockState rotate(BlockState state, BlockRotation rotation) {
@@ -86,21 +75,7 @@ public final class RelayBlock extends HorizontalFacingBlock implements BlockEnti
         return rotate(state, mirror.getRotation(state.get(FACING)));
     }
 
-    @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity user, Hand hand, BlockHitResult hit) {
-        if (user.getStackInHand(hand).isOf(Content.METER)) return ActionResult.PASS;
-        if (!user.getStackInHand(hand).isEmpty()) return ActionResult.PASS;
-        if (world.isClient) return ActionResult.SUCCESS;
-        if (!(user instanceof ServerPlayerEntity player) || !player.canModifyBlocks() || !player.canModifyAt(world,pos))
-            return ActionResult.FAIL;
-        BlockState rotated = rotate(state, BlockRotation.CLOCKWISE_90);
-        world.setBlockState(pos,rotated,Block.NOTIFY_ALL);
-        world.playSound(null,pos,SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.BLOCKS,.85f,1.15f);
-        Survey.outline(player,pos,rotated);
-        return ActionResult.CONSUME;
-    }
-
     @Override public void appendTooltip(ItemStack stack, BlockView view, List<Text> tip, TooltipContext context) {
         tip.add(Text.translatable(getTranslationKey()+".tip").formatted(Formatting.AQUA));
-        tip.add(Text.translatable("deepwell.relay.tip").formatted(Formatting.GRAY));
     }
 }

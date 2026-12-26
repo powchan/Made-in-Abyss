@@ -192,10 +192,9 @@ public final class SiteUse {
                 } else {tell(p,"site.city");return;}
             }
             case VORTEX -> {
-                if(!WhistleItem.recognizes(hand,p)){tell(p,"site.vortex");return;}
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION,1800));
-                p.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,600));
-                tell(p,"abysslight");cooldown=1800;
+                if(!hand.isOf(Band.CHART)){tell(p,"site.vortex");return;}
+                locate(p,Stratum.CITY,false,true);
+                cooldown=40;
             }
         }
         p.getItemCooldownManager().set(machine,cooldown);

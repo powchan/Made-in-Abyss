@@ -20,7 +20,7 @@ import org.lwjgl.glfw.GLFW;
 public final class Notebook extends Screen {
     private static final int W = 306, H = 216, PAGES = 19;
     private static final int[] CHAPTERS={0,5,9,13,15};
-    private static final String[] LANDMARK_ICONS={"rune","workshop","prize","token","wild_heart","arm","trophy"};
+    private static final String[] LANDMARK_ICONS={"rune","workshop","prize","guide","vault","landmark","imprint"};
     private static final int PAPER = 0xFFEAE1C6, INK = 0x182B30, TEAL = 0x145C5F, GOLD = 0xA45D30;
     private final float grace, limit, seconds;
     private final int known, visited, mail;
@@ -109,19 +109,12 @@ public final class Notebook extends Screen {
                 paragraph(d,151,Text.translatable("deepwell.book.rest"),GOLD);
             }
             case 2 -> {
-                recipe(d,mx,my,13,37,Content.RELAY.asItem(),3,
-                        null,Content.ECHO,null,Items.COPPER_INGOT,Items.REDSTONE,Items.COPPER_INGOT,null,Content.ECHO,null);
-                ring(d,x+185,y+63,0xFF227678);
-                ring(d,x+264,y+63,0xFFB04437);
-                d.fill(x+201,y+62,x+245,y+64,0xFF725C40);
-                for (int i=0;i<6;i++) d.fill(x+241+i,y+58+i,x+242+i,y+69-i,0xFF725C40);
-                centered(d,"deepwell.book.safe",185,87,TEAL);
-                centered(d,"deepwell.book.spill",264,87,GOLD);
-                paragraph(d,111,Text.translatable("deepwell.book.relay"),INK);
+                note(d,mx,my,39,Content.METER,"route");
+                note(d,mx,my,86,Band.at(3).item("imprint"),"refuge");
+                note(d,mx,my,133,Band.at(5).item("imprint"),"village");
             }
             case 3 -> {
-                recipe(d,mx,my,13,37,Content.DEEP_RELAY.asItem(),1, null,null,null,
-                        Content.RELAY.asItem(),Content.PRISM,Items.GOLD_INGOT,null,null,null);
+                recipe(d,mx,my,13,37,Catalog.ROPE.asItem(),8, null,Items.STRING,null,null,Items.STRING,null,null,Items.STRING,null);
                 recipe(d,mx,my,163,37,Content.CHIME,1, null,Content.STAR,null,
                         Items.GOLD_INGOT,Content.PRISM,Items.GOLD_INGOT, null,Items.FEATHER,null);
                 paragraph(d,111,Text.translatable("deepwell.book.advanced"),INK);
@@ -183,9 +176,9 @@ public final class Notebook extends Screen {
                 paragraph(d,151,Text.translatable("deepwell.book.cleanse"),TEAL);
             }
             case 12 -> {
-                note(d,mx,my,39,Catalog.BELL.asItem(),"summon");
-                note(d,mx,my,86,Catalog.WHISTLES.get(3),"combat");
-                note(d,mx,my,133,Catalog.HEART,"reward");
+                note(d,mx,my,39,Band.CHART,"cities");
+                note(d,mx,my,86,Items.SHIELD,"ambush");
+                note(d,mx,my,133,Items.PAPER,"depth");
             }
             case 13,14 -> catalogue(d,mx,my,page==13 ? 0 : 8);
             case 15 -> {
@@ -203,7 +196,7 @@ public final class Notebook extends Screen {
             case 17 -> {
                 note(d,mx,my,39,Band.at(0).item("guide"),"runestone");
                 note(d,mx,my,86,Band.at(0).item("vault"),"chest");
-                note(d,mx,my,133,Band.at(0).item("token"),"call");
+                note(d,mx,my,133,Band.at(0).item("imprint"),"map");
             }
             case 18 -> {
                 for (var layer : Stratum.values()) {
@@ -239,15 +232,16 @@ public final class Notebook extends Screen {
 
     private void catalogue(DrawContext d,int mx,int my,int start) {
         var all=Relic.values();
-        paragraph(d,38,Text.translatable("deepwell.book.index",Integer.bitCount(known),Integer.bitCount(visited)),TEAL);
+        paragraph(d,38,Text.translatable("deepwell.book.index",Integer.bitCount(known & ~Relic.ABYSS_CROWN.bit),Integer.bitCount(visited)),TEAL);
         for (int i=start; i<Math.min(all.length,start+8); i++) {
             var relic=all[i];
+            if (relic==Relic.ABYSS_CROWN) continue;
             boolean found=(known & relic.bit)!=0;
             int xx=x+13+(i%2)*142, yy=y+60+((i-start)/2)*26;
             d.fill(xx,yy,xx+138,yy+21,found ? 0xFFC9D8BB:0xFFE2D6B8);
             slot(d,mx,my,xx+2,yy+2,Catalog.relic(relic));
             d.drawText(textRenderer,Catalog.relic(relic).getName(),xx+23,yy+7,found ? TEAL:INK,false);
-            d.drawText(textRenderer,i==14 ? "*" : Stratum.values()[i/2].numeral,xx+116,yy+7,GOLD,false);
+            d.drawText(textRenderer,Stratum.values()[i/2].numeral,xx+116,yy+7,GOLD,false);
         }
         paragraph(d,167,Text.translatable("deepwell.book.hover"),GOLD);
     }

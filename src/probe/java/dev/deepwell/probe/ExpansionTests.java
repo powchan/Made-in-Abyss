@@ -59,8 +59,7 @@ public final class ExpansionTests implements FabricGameTest {
                 Catalog.PRAYER.asItem(),Catalog.PRAYER.asItem(),Catalog.PRAYER.asItem());
         craft(ctx,grid,Catalog.SCALE.asItem(),1,Items.GOLD_INGOT,Catalog.PEARL,Items.GOLD_INGOT,null,Items.GOLD_INGOT,null,
                 Catalog.TILE.asItem(),Catalog.TILE.asItem(),Catalog.TILE.asItem());
-        craft(ctx,grid,Catalog.BELL.asItem(),1,null,Content.PRISM,null,Catalog.INLAY.asItem(),Items.BELL,Catalog.INLAY.asItem(),
-                Catalog.INLAY.asItem(),Content.STAR,Catalog.INLAY.asItem());
+        ctx.assertTrue(ctx.getWorld().getRecipeManager().get(Deepwell.id("calling_bell")).isEmpty(),"Retired bell recipe");
         ctx.assertTrue(ctx.getWorld().getRecipeManager().get(Deepwell.id("white_whistle")).isEmpty(),"Unbound white whistle craft");
         ctx.complete();
     }
@@ -135,7 +134,9 @@ public final class ExpansionTests implements FabricGameTest {
             ctx.assertTrue(p.getOffHandStack().isEmpty(),"Black whistle duplication");
             e.hands(Catalog.HEART,Content.STAR);
             e.click(pos.east());
-            ctx.assertTrue(p.getMainHandStack().isOf(Catalog.relic(Relic.ABYSS_CROWN)) && book.known(p.getUuid())==32767,"Crown not recorded");
+            ctx.assertTrue(e.count(Catalog.HEART)==1 && e.count(Content.STAR)==1
+                    && e.count(Catalog.relic(Relic.ABYSS_CROWN))==0 && book.known(p.getUuid())==16383,
+                    "Old heart was spent or a retired crown was discovered");
         }
         ctx.complete();
     }

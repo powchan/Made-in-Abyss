@@ -1,7 +1,6 @@
 package dev.deepwell.item;
 
 import dev.deepwell.Deepwell;
-import dev.deepwell.block.RelayBlock;
 import dev.deepwell.field.Survey;
 import dev.deepwell.field.Expeditions;
 import dev.deepwell.explore.Folio;
@@ -44,7 +43,7 @@ public final class MeterItem extends ExplorerItem {
             buf.writeInt(folio.known(player.getUuid()));
             buf.writeInt(folio.visited(player.getUuid()));
             buf.writeInt(folio.pending(player.getUuid()));
-            buf.writeBoolean(cfg.strictLastDive);
+            buf.writeBoolean(true);
             ServerPlayNetworking.send(player, Deepwell.GUIDE, buf);
             return;
         }
@@ -53,9 +52,6 @@ public final class MeterItem extends ExplorerItem {
             return;
         }
         player.getItemCooldownManager().set(this, 8);
-        var world = player.getServerWorld();
-        if (pos != null && world.getBlockState(pos).getBlock() instanceof RelayBlock)
-            Survey.outline(player, pos, world.getBlockState(pos));
-        else Survey.scan(player, sample == null ? player.getBlockPos() : sample);
+        Survey.scan(player, sample == null ? player.getBlockPos() : sample);
     }
 }

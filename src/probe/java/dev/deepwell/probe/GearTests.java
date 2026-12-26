@@ -54,9 +54,8 @@ public final class GearTests implements FabricGameTest {
                     &&manager.getFirstMatch(RecipeType.SMOKING,inv,w).isPresent()&&manager.getFirstMatch(RecipeType.SMELTING,inv,w).isPresent(),"Cook methods "+layer);
             c.assertTrue(b.stack("sword",1).isIn(ItemTags.SWORDS)&&b.stack("helmet",1).isIn(ItemTags.TRIMMABLE_ARMOR)
                     &&b.stack("pickaxe",1).isSuitableFor(b.state("ore")),"Wrong tool tags or mining level "+layer);
-            craft(c,grid,b.item("token"),1,b.item("wild_coat"),b.item("wild_nectar"),b.item("wild_vane"),b.item("wild_plate"),ing);
-            craft(c,grid,b.item("token"),1,b.item("wild_fang"),b.item("wild_shell"),b.item("wild_gland"),b.item("wild_pearl"),ing);
-            craft(c,grid,b.item("arm"),1,b.item("wild_heart"),null,null,ing,null,null,b.item("fiber"));
+            for(String recipe:List.of("token_forage","token_hunt","altar","arm","trophy"))
+                c.assertTrue(manager.get(Deepwell.id(layer.id+"_"+recipe)).isEmpty(),"Legacy craft "+layer+"/"+recipe);
             craft(c,grid,b.item("ward"),1,null,b.item("lamp"),null,Items.REDSTONE,Items.REDSTONE,Items.REDSTONE,null,b.item("glyph"));
         }
         craft(c,grid,Band.CHART,1,null,Items.PAPER,null,Catalog.SHARD,Items.COMPASS,Catalog.SHARD,null,Content.ECHO);

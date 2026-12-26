@@ -34,7 +34,7 @@ public class Mechanism extends Block {
                 .strength(2.1f,6).sounds(BlockSoundGroup.COPPER);
         return switch(type){
             case "rune" -> new Rune(band,k,s.luminance(v->13));
-            case "switch"-> new Switch(band,k,s.luminance(v->v.get(LIT)?15:0));
+            case "switch"-> new Switch(band,k,s.luminance(v->k.equals("ward")&&v.get(LIT)?15:0));
             default-> new Mechanism(band,k,s.luminance(v->k.equals("trap")?2:8));
         };
     }
@@ -43,12 +43,13 @@ public class Mechanism extends Block {
         @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){b.add(MARK);}
     }
     private static final class Switch extends Mechanism {
-        Switch(Band b,String k,Settings s){super(b,k,s);setDefaultState(getDefaultState().with(LIT,false));}
+        private final boolean alarm;
+        Switch(Band b,String k,Settings s){super(b,k,s);alarm=k.equals("ward");setDefaultState(getDefaultState().with(LIT,false));}
         @Override protected void appendProperties(StateManager.Builder<Block,BlockState> b){b.add(LIT);}
-        @Override public boolean emitsRedstonePower(BlockState s){return true;}
-        @Override public int getWeakRedstonePower(BlockState s,BlockView w,BlockPos p,Direction d){return s.get(LIT)?15:0;}
+        @Override public boolean emitsRedstonePower(BlockState s){return alarm;}
+        @Override public int getWeakRedstonePower(BlockState s,BlockView w,BlockPos p,Direction d){return alarm&&s.get(LIT)?15:0;}
         @Override public void scheduledTick(BlockState s,ServerWorld w,BlockPos p,Random r){
-            if(s.get(LIT))w.setBlockState(p,s.with(LIT,false),NOTIFY_ALL);
+            if(alarm&&s.get(LIT))w.setBlockState(p,s.with(LIT,false),NOTIFY_ALL);
         }
     }
     public static void tell(ServerPlayerEntity p,String key,Object... args){
@@ -60,7 +61,7 @@ public class Mechanism extends Block {
         if(!(level instanceof ServerWorld w)||!(user instanceof ServerPlayerEntity p)||!w.canPlayerModifyAt(p,pos))return ActionResult.FAIL;
         switch(form){
             case "guide","rune","vault" -> Trial.use(b,form,s,w,pos,p);
-            case "altar" -> summon(w,pos,p);
+            case "altar","trophy" -> { /* Legacy blocks retain their saved state only. */ }
             case "cache" -> {
                 if(!p.getMainHandStack().isEmpty()){tell(p,"free");break;}
                 if(w.setBlockState(pos,b.state("glyph"),NOTIFY_ALL)){
@@ -74,7 +75,6 @@ public class Mechanism extends Block {
             case "landmark" -> SiteUse.visit(b,w,pos,p);
             case "atlas" -> SiteUse.atlas(p);
             case "workshop" -> Workshop.use(b,w,pos,p);
-            case "trophy" -> w.setBlockState(pos,s.cycle(LIT),NOTIFY_ALL);
             case "ward" -> {
                 int count=w.getEntitiesByClass(HostileEntity.class,new Box(pos).expand(16),
                         e->e.isAlive()&&e.squaredDistanceTo(pos.toCenterPos())<=256).size();
@@ -84,21 +84,6 @@ public class Mechanism extends Block {
             }
         }
         return ActionResult.CONSUME;
-    }
-    private void summon(ServerWorld w,BlockPos pos,ServerPlayerEntity p){
-        var hand=p.getMainHandStack();
-        if(!hand.isOf(b.item("token"))){tell(p,"need",b.item("token").getName());return;}
-        if(!Deepwell.inside(w)||Stratum.at(pos.getY())!=b.layer||Stratum.at(pos.getY()+1)!=b.layer||w.getDifficulty()==Difficulty.PEACEFUL){
-            tell(p,"room");return;
-        }
-        var s=Species.get(b,8);
-        if(!w.getEntitiesByClass(Hunter.class,new Box(pos).expand(64),e->e.isAlive()&&e.kind()==s).isEmpty()){
-            tell(p,"near");return;
-        }
-        var boss=s.spawn(w,pos.up(),SpawnReason.EVENT);
-        if(boss==null){tell(p,"room");return;}
-        if(!p.isCreative()){hand.decrement(1);boss.setTarget(p);}
-        w.playSound(null,pos,SoundEvents.BLOCK_BELL_USE,SoundCategory.HOSTILE,2f,.55f);
     }
     static boolean alert(ServerWorld w,ServerPlayerEntity p,BlockPos pos,Band b) {
         if(w.getDifficulty()==Difficulty.PEACEFUL||!w.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)

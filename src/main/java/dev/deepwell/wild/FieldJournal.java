@@ -26,7 +26,7 @@ import net.minecraft.util.*;
 import net.minecraft.world.*;
 
 /** Stable indices 0..62 for the seven bands, 63..66 for the older cavern creatures,
- * 67..71 for the expedition species. New observations never shift existing bits.
+ * 67..74 for the expedition species. New observations never shift existing bits.
  * The book has no ownership tag. Every copy reads the holder's own server ledger.
  */
 public final class FieldJournal extends ExplorerItem {

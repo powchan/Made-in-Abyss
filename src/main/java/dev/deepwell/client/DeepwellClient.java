@@ -26,7 +26,7 @@ public final class DeepwellClient implements ClientModInitializer {
             this(field, strain, rise, gate, age,
                     Text.translatable(field.clear() ? "deepwell.hud.clear" : "deepwell.hud.field",Survey.number(field.strength())),
                     Text.translatable("deepwell.hud.rise",(int)rise),
-                    Survey.number(field.natural())+"  -"+Survey.number(field.exported())+"  +"+Survey.number(field.imported()),
+                    Text.translatable(field.clear()?"deepwell.hud.sheltered":"deepwell.hud.exposed").getString(),
                     gate==null ? null : Text.translatable("deepwell.hud.home",gate.getX(),gate.getY(),gate.getZ()));
         }
     }
@@ -75,7 +75,7 @@ public final class DeepwellClient implements ClientModInitializer {
         var font = mc.textRenderer;
         var band = Stratum.at(player.getBlockY());
         double value = d.field.strength();
-        int color = d.field.clear() ? 0x6AF8D1 : d.field.imported() > 0 || value >= 2 ? 0xFF8570
+        int color = d.field.clear() ? 0x6AF8D1 : value >= 2 ? 0xFF8570
                 : value >= 1.2 ? 0xFFCD73 : 0xC0ED89;
         Text heading = Text.literal(band.numeral + "  ").append(Text.translatable(band.key()));
         String altitude = "Y " + player.getBlockY();

@@ -5,8 +5,8 @@ import net.minecraft.block.BlockState;
 import static net.minecraft.block.Blocks.*;
 import static java.lang.Math.*;
 
-/** The pilgrim shelf, hanging observatory, stranded vessel and an imagined
- * seventh-layer ruin. Nothing here opens a gate or forces a player route. */
+/** The pilgrim shelf, hanging observatory, stranded vessel and a survey ledge
+ * above the final maelstrom. Nothing here opens a gate or forces a player route. */
 final class Outposts {
     private Outposts(){}
     private static final BlockState AIR=net.minecraft.block.Blocks.AIR.getDefaultState();
@@ -146,31 +146,36 @@ final class Outposts {
         altar(b);
     }
     static void eye(SiteBuilder b) {
-        var dark=POLISHED_BLACKSTONE.getDefaultState();var iris=AMETHYST_BLOCK.getDefaultState();
-        var glass=TINTED_GLASS.getDefaultState();var glow=b.mat("lamp");
-        foot(b,22,dark);
-        for(int y=-8;y<=0;y++)b.disc(0,y,0,22+y,y==0?dark:b.mat("crag"));
-        for(int r=19;r>3;r-=3) {
-            b.disc(0,0,0,r,b.mat("mosaic"));b.disc(0,0,0,r-1,glass);
-            b.disc(0,-1,0,r,iris);b.disc(0,-1,0,r-1,glow);
-        }
-        b.disc(0,0,0,4,b.mat("tiles"));
-        b.fill(-1,0,-23,1,0,4,b.mat("tiles"));
-        for(int ring=0;ring<3;ring++){
-            int radius=10-ring*3,z=9+ring*3;
-            for(int a=0;a<160;a++) {
-                double theta=a*PI/80;
-                int x=(int)round(cos(theta)*radius),y=11+(int)round(sin(theta)*radius);
-                b.fill(x,y,z,x,y,z+1,ring==1?iris:dark);
-                if(a%10==0)b.set(x,y,z-1,glow);
+        // A field sketch of the rim. The fall below the path is open to view.
+        var rock=BLACKSTONE.getDefaultState();
+        var ledge=POLISHED_BASALT.getDefaultState();
+        foot(b,21,rock);
+        for(int x=max(-24,b.left);x<=min(24,b.right);x++)
+            for(int z=max(-21,b.front);z<=min(24,b.back);z++) {
+                double d=hypot(x,z-6),a=atan2(z-6,x);
+                double rim=d+sin(a*5)*1.3+cos(a*3);
+                if(rim>20 || rim<8)continue;
+                int h=(int)floor(2.8*sin(a*2)+d*.24-3);
+                int top=abs(x)<5 && z<6?0:h;
+                b.fill(x,-9,z,x,top,z,rock);
+                if((x+3*z)%7==0)b.set(x,top,z,ledge);
+                if(rim<9.5 && (x*x+z*z)%7==0)b.set(x,top,z,b.mat("lamp"));
+            }
+        for(int step=0;step<4;step++) {
+            int r=9+step*3;
+            for(int i=0;i<57;i++) {
+                double a=i*.045+step*1.57;
+                int x=(int)round(cos(a)*r),z=6+(int)round(sin(a)*r);
+                if(abs(x)<5 && z<5)continue;
+                int h=2+step*2-i/8;
+                b.fill(x,-9,z,x,h,z,ledge);
+                if(i%12==0)b.set(x,h+1,z,b.mat("lamp"));
             }
         }
-        b.disc(0,11,14,1,glow);
-        for(int s:new int[]{-1,1})for(int k=0;k<4;k++){
-            int x=s*(12+k%2*4),z=-11+k*6,h=5+k*3;
-            b.fill(x-1,1,z-1,x+1,h,z+1,dark);
-            b.fill(x,h+1,z,x,h+3,z,iris);
-            b.set(x-s,h,z,glow);
+        b.fill(-2,-3,-18,2,0,4,b.mat("tiles"));
+        b.fill(-2,1,-18,2,4,4,AIR);
+        for(int side:new int[]{-1,1})for(int z=-13;z<4;z+=5) {
+            b.set(side*2,1,z,b.mat("pillar")); b.set(side*2,2,z,b.mat("lamp"));
         }
         altar(b);
     }

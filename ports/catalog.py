@@ -5,6 +5,7 @@ from pathlib import Path
 from bundle import ROOT, OUT, MOD_VERSION, jar_name, encode
 from fetch import CACHE, configs, digest
 from prepare import version
+from port_data import RETIRED_BOSSES,RETIRED_RECIPES,site_profiles
 
 REPORTS=CACHE/'reports'
 INDEX=ROOT/'wiki-src/distributions.json'
@@ -36,9 +37,12 @@ def proofs(row,kinds=BOTH):
         if kind in ('server','load'):
             if sum('MATRIX PASS round=' in s for s in events)!=2:continue
             old=version(row['game'])<(1,20,0)
-            if sum(f'MATRIX recipes={871 if old else 870} biomes=7' in s for s in events)!=2:continue
+            if sum(f'MATRIX recipes={833 if old else 832} biomes=7' in s for s in events)!=2:continue
             if old and sum('MATRIX brush=feather+copper+stick' in s for s in events)!=2:continue
-            if sum('eggs=64 mobs=72 other=2' in s for s in events)!=2:continue
+            counts=f'MATRIX blocks=496 items={829 if old else 828} eggs=67 mobs=75 other=2'
+            if sum(counts in s for s in events)!=2:continue
+            if not all(any(f'MATRIX journal round={n} profiles=75 eggs=67 slots=72+73+74' in s for s in events)
+                       for n in (1,2)):continue
         if kind=='client':
             if not test.get('screenshots') or not any('PASS. Returned' in s for s in events):continue
         result[kind]=test
@@ -79,7 +83,16 @@ def inspect(row):
                 assert mixin in keys
         def files(directory):
             return {k for k in keys if k.startswith(directory+'/') and k.endswith('.json')}
-        assert len(files('data/deepwell/recipe'+('s' if mc<(1,21,0) else '')))==(871 if mc<(1,20,0) else 870)
+        suffix='s' if mc<(1,21,0) else ''
+        recipes=files('data/deepwell/recipe'+suffix)
+        unlocks=files('data/deepwell/advancement'+suffix+'/recipes')
+        assert len(recipes)==len(unlocks)==(833 if mc<(1,20,0) else 832)
+        ids={Path(k).stem for k in recipes}
+        assert ids=={Path(k).stem for k in unlocks} and ids.isdisjoint(RETIRED_RECIPES)
+        assert 'star_compass' in ids and 'bedrock_drill' not in ids
+        for boss in RETIRED_BOSSES:
+            loot=json.loads(z.read(f'data/deepwell/loot_table{suffix}/entities/{boss}.json'))
+            assert loot['type']=='minecraft:entity' and loot['pools']==[],boss
         if mc<(1,20,0):
             for lang in ('zh_cn','en_us'):
                 messages=json.loads(z.read('assets/deepwell/lang/'+lang+'.json'))
@@ -94,13 +107,38 @@ def inspect(row):
                 assert json.loads(z.read('data/deepwell/recipes/'+recipe+'.json'))['result']=={'item':'deepwell:brush','count':1}
         assert len(files('data/deepwell/worldgen/biome'))==7
         assert len(files('assets/deepwell/blockstates'))==496
-        item_count=826 if mc<(1,20,0) else 825
+        item_count=829 if mc<(1,20,0) else 828
         models=files('assets/deepwell/models/item')
         assert len(models)==item_count
+        eggs={k for k in models if k.endswith('_spawn_egg.json')}
+        assert len(eggs)==67 and len(models-eggs)==(762 if mc<(1,20,0) else 761)
+        for model in eggs:
+            assert json.loads(z.read(model))['parent']=='minecraft:item/template_spawn_egg',model
+        sites=site_profiles(z.read('deepwell-site-fauna.json'))
+        for animal in sites:
+            name=animal['id']
+            assert f'assets/deepwell/models/item/{name}_spawn_egg.json' in eggs
+            assert f'assets/deepwell/textures/entity/{name}.png' in keys
+        for lang in ('zh_cn','en_us'):
+            names=json.loads(z.read('assets/deepwell/lang/'+lang+'.json'))
+            assert '67' in names['deepwell.journal.progress'] and '75' not in names['deepwell.journal.progress']
+            for animal in sites:
+                name=animal['id']
+                assert all(names[k].strip() for k in ('entity.deepwell.'+name,'item.deepwell.'+name+'_spawn_egg',
+                                                       'deepwell.journal.note.'+name))
         if mc>=(1,21,4):
             definitions=files('assets/deepwell/items')
             assert {m.replace('/models/item/','/items/') for m in models}==definitions
-            assert sum(len(json.loads(z.read(k))['model'].get('tints',[]))==2 for k in definitions)==64
+            for key in definitions:
+                model=json.loads(z.read(key))['model']
+                if key.endswith('_spawn_egg.json'):
+                    assert model['model']=='deepwell:item/'+Path(key).stem
+                    tints=model['tints']
+                    assert len(tints)==2 and all(t['type']=='minecraft:constant' for t in tints)
+                else:assert 'tints' not in model
+            for animal in sites:
+                key=f"assets/deepwell/items/{animal['id']}_spawn_egg.json"
+                assert json.loads(z.read(key))['model']['tints'][0]['value']==int(animal['tint'],16)-0x1000000
         if mc>=(1,21,2):
             for k in files('data/deepwell/worldgen/biome'):
                 assert json.loads(z.read(k))['carvers']==[]

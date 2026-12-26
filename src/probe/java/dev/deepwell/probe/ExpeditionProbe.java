@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Packaged integration check. The separate driver never ships with the playable mod. */
 public final class ExpeditionProbe extends ClientProbe {
-    private BlockPos dig, bench, stand, post, bell;
+    private BlockPos dig, bench, stand, post, vortex;
     private Prospect rim;
     private int page;
     private static final Item FIND=Catalog.relic(Relic.STAR_COMPASS);
@@ -205,40 +205,31 @@ public final class ExpeditionProbe extends ClientProbe {
                 photo(mc,"05-collection");
                 server(mc,p->{
                     Prospect site=nearest(p.getServerWorld(),Stratum.VORTEX,gate);
-                    bell=at(site,0,1,0);
-                    require(p.getWorld().getBlockState(bell).isOf(Catalog.BELL),"Missing natural bell");
-                    face(p,feet(at(site,0,1,3)),bell.toCenterPos());
-                    hands(p,Content.STAR,null);
+                    vortex=at(site,0,1,0);
+                    require(!p.getWorld().getBlockState(vortex).isOf(Catalog.BELL),"Natural calling bell survived");
+                    face(p,feet(at(site,0,1,4)),at(site,-2,0,1).toCenterPos());
+                    hands(p,Catalog.WHISTLES.get(3),null);
                 });
                 next(65);
             }
             case 36 -> {
-                if(!level.getBlockState(bell).isOf(Catalog.BELL))return;
-                photo(mc,"06-bell");
-                use(mc,bell);
+                if(!user.getMainHandStack().isOf(Catalog.WHISTLES.get(3)))return;
+                photo(mc,"06-vortex");
+                mc.options.hudHidden=false;
+                mc.interactionManager.interactItem(user,Hand.MAIN_HAND);
                 next(13);
             }
             case 37 -> {
+                require(user.getItemCooldownManager().isCoolingDown(Catalog.WHISTLES.get(3)),"Whistle did not activate");
+                photo(mc,"07-vortex-echo");
                 server(mc,p->{
-                    var list=p.getServerWorld().getEntitiesByType(Fauna.EMPEROR,new net.minecraft.util.math.Box(bell).expand(12),CarapaceEntity::isAlive);
-                    require(list.size()==1,"Emperor failed to answer");
-                    var boss=list.get(0);
-                    boss.setAiDisabled(true);
-                    Vec3d back=p.getPos().subtract(boss.getPos()).multiply(1,0,1).normalize();
-                    float facing=(float)Math.toDegrees(Math.atan2(-back.x,back.z));
-                    boss.setYaw(facing);
-                    boss.setHeadYaw(facing);
-                    boss.setBodyYaw(facing);
-                    face(p,boss.getPos().add(back.multiply(5.7)).add(0,1.65,0),boss.getPos().add(0,1.1,0));
-                    p.getAbilities().flying=true;
-                    p.sendAbilitiesUpdate();
-                    hands(p,Catalog.WHISTLES.get(3),null);
+                    var w=p.getServerWorld();
+                    require(w.getEntitiesByType(Fauna.EMPEROR,new net.minecraft.util.math.Box(vortex).expand(12),
+                            CarapaceEntity::isAlive).isEmpty(),"Unexpected emperor at VII");
                 });
-                mc.options.hudHidden=false;
-                next(104);
+                next(15);
             }
             case 38 -> {
-                photo(mc,"07-emperor");
                 server(mc,p->{
                     var w=p.getServerWorld();
                     p.teleport(w,gate.getX()+.5,gate.getY()+1,gate.getZ()+.5,0,89);
@@ -260,7 +251,7 @@ public final class ExpeditionProbe extends ClientProbe {
                     require(w.getBlockEntity(gate) instanceof AnchorEntity link && link.compass() && link.partner()==null
                             && bed.up().equals(ReturnLedger.get(w).origin(p.getUuid()))
                             && gate.equals(ReturnLedger.get(w).arrival(p.getUuid())),"Gate lost after restart");
-                    w.getChunk(bell);
+                    require(!w.getBlockState(vortex).isOf(Catalog.BELL),"Retired bell appeared on reload");
                 });
                 next(20);
             }
@@ -293,7 +284,7 @@ public final class ExpeditionProbe extends ClientProbe {
             case 24 -> {
                 Files.writeString(results.resolve("PASS.txt"),"Packaged survival Star Compass, first-layer natural site, whistle, three brush clicks, " +
                     "appraisal, synced stand, mailed two shards, all nineteen handbook pages, fauna and relic displays, " +
-                    "natural VII bell and emperor, disk reload, collection, stand, gate, Overworld delivery.\n");
+                    "natural VII dig and whistle, disk reload, collection, stand, gate, Overworld delivery.\n");
                 Deepwell.LOG.info("[PLAYTEST] EXPEDITION PASS");
                 stop=true;mc.scheduleStop();
             }
@@ -327,7 +318,7 @@ public final class ExpeditionProbe extends ClientProbe {
     }
     private void collection(ServerPlayerEntity player) {
         var w=player.getServerWorld();
-        for (int i=0;i<15;i++) {
+        for (int i=0;i<14;i++) {
             var p=new BlockPos((i%5)*2-4,263+i/5,6-(i/5)*2);
             for(int dy=i/5;dy>0;dy--) w.setBlockState(p.down(dy),Catalog.TILE.getDefaultState());
             w.setBlockState(p,Catalog.STAND.getDefaultState());

@@ -188,11 +188,11 @@ def old_tab(name,s,loader):
         icon='new net.minecraft.item.ItemStack(METER)' if name=='Content' else 'stack("ingot",1)'
         label=('Text.translatable("group.deepwell.tools")' if name=='Content' else
                'Text.literal(layer.numeral+"  ").append(Text.translatable(layer.key()))')
-        body=('for (var value:items.values()) dest.add(value.getDefaultStack());' if name=='Band' else
+        body=('for (var value:items.values()) if (!dev.deepwell.explore.LegacyRituals.hidden(value)) dest.add(value.getDefaultStack());' if name=='Band' else
             '''for (net.minecraft.item.ItemConvertible value:new net.minecraft.item.ItemConvertible[]{
-                    BRUSH,METER,RELAY,DEEP_RELAY,CHIME,ECHO,PRISM,STAR,ECHO_ORE,PRISM_ORE,STAR_ORE})
+                    BRUSH,METER,CHIME,ECHO,PRISM,STAR,ECHO_ORE,PRISM_ORE,STAR_ORE})
                 dest.add(value.asItem().getDefaultStack());
-            for (var value:Catalog.entries()) dest.add(value.asItem().getDefaultStack());''')
+            for (var value:Catalog.entries()) if (!dev.deepwell.explore.LegacyRituals.hidden(value.asItem())) dest.add(value.asItem().getDefaultStack());''')
         if loader=='fabric':
             return f'''net.fabricmc.fabric.api.client.itemgroup.FabricItemGroupBuilder.create({key})
             .icon(()->{icon}).appendItems(dest->{{ {body} }}).build();'''

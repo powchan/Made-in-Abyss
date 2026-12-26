@@ -74,14 +74,17 @@ def probe(v,loader,dense=False,target=MOD_VERSION):
     if target!=MOD_VERSION:
         # The archived comparison server has the original paired gates.
         code=code.replace('            verifyCompass(w,run);','')
+        code=code.replace('            verifyJournal(w,run);','')
         if target=='2.0.0' and dense and v=='1.20.4' and loader=='fabric':
             # Match the archived benchmark's catalog, without changing any
             # checks on the current release (or adding content to the old jar).
+            from port_data import RETIRED_RECIPES
+            names.extend(RETIRED_RECIPES)
             names.remove('vortex_atlas')
             names[names.index('star_compass')]='bedrock_drill'
-            code=code.replace('blocks==496 && items==825 && eggs==64 && mobs==72',
+            code=code.replace('blocks==496 && items==828 && eggs==67 && mobs==75',
                               'blocks==488 && items==805 && eggs==59 && mobs==67')
-            code=code.replace('RECIPES.length==870','RECIPES.length==869')
+            code=code.replace('RECIPES.length==832','RECIPES.length==869')
     if version(v)<(1,20,0):names.append('field_brush')
     code=code.replace('RECIPE_PATHS',' '.join(names))
     entry='public final class ServerProbe {'
@@ -103,7 +106,7 @@ public final class ServerProbe {
         brush=Path(__file__).with_name('checks').joinpath('BrushScenario.inc').read_text('utf8')
         if version(v)<(1,19,3):brush=brush.replace('quickMove(','transferSlot(')
         if version(v)>=(1,19,4):brush=brush.replace('recipe.craft(grid)','recipe.craft(grid,w.getRegistryManager())')
-        code=code.replace('items==825','items==826').replace('RECIPES.length==870','RECIPES.length==871')
+        code=code.replace('items==828','items==829').replace('RECIPES.length==832','RECIPES.length==833')
         code=code.replace('verifyDefinitions(w);','verifyDefinitions(w); verifyBrush(w);')
         code=code[:code.rfind('}')]+brush+'}\n'
     if version(v)<(1,19,3):code=code.replace('net.minecraft.registry.Registries','net.minecraft.util.registry.Registry').replace('Registries.','Registry.')

@@ -81,11 +81,17 @@ bulk={
 'ray':(1.42,.66),'frog':(.97,.78),'heron':(.88,1.66),'ox':(1.12,1.25),'snake':(.92,.93),'scorpion':(1.15,.85),'bud':(1.04,1.31),
 'drake':(1.17,1.21),'otter':(.85,.72),'fish':(.77,.66),'jelly':(.95,1.23),'turtle':(1.08,.68),'shark':(1.2,.87),'eel':(1.07,.63),
 'seal':(1.11,.87),'whale':(1.44,1.17),'hound':(.92,1.04),'ape':(1.18,1.34),'golem':(1.18,1.69),'armadillo':(.95,.75)}
+# New predators are placed by Habitat in suitable loaded terrain. The biome
+# list supplies ordinary animals and never recreates the old hostile pools.
+background=set('''rim_bloom rim_glow rim_dig forest_quiet forest_honey forest_feather forest_reveal
+    fault_twine fault_leap fault_find goblets_cleanse goblets_mend goblets_nectar
+    sea_air sea_swim sea_night sea_warm city_lucky vortex_light vortex_survey'''.split())
 def populate(i,band):
     k=B.keys[i]
     file=D/f'worldgen/biome/{k}.json'
     biome=j(file)
     groups=biome['spawners']
+    groups['monster']=[]
     for group in groups.values():group[:]=[e for e in group if not e['type'].startswith(dw(k+'_'))]
     for ix,row in enumerate(rows[i*9:i*9+9]):
         cn,enname,rig,skill,tint,drop,endrop,hp,armor,dmg,scale,tell=row
@@ -111,13 +117,13 @@ def populate(i,band):
             asset('models/item/'+egg,dict(parent='minecraft:item/template_spawn_egg'))
             group='water_creature' if kind=='swimmer' and ix<4 else 'creature' if ix<4 else 'monster'
             entry=dict(type=dw(form),weight=[35,26,18,12,34,26,22,16][ix],minCount=1,maxCount=2 if ix in [0,1,5] else 1)
-            groups.setdefault(group,[]).append(entry)
+            if form in background:groups.setdefault(group,[]).append(entry)
         pools=[]
         if ix>=4:
             item=dict(type='minecraft:item',name=dw(reward))
             if ix<8:item['functions']=[dict(function='minecraft:set_count',count=dict(type='minecraft:uniform',min=1,max=2))]
             pools.append(dict(rolls=1,entries=[item]))
-            if ix==8:pools.append(dict(rolls=1,entries=[dict(type='minecraft:item',name=dw(k+'_ingot'),functions=[dict(function='minecraft:set_count',count=4)])]))
+            if ix==8:pools=[]  # Registered only to read old entity data.
         data('loot_tables/entities/'+form,dict(type='minecraft:entity',pools=pools))
     put(file,biome,True)
 

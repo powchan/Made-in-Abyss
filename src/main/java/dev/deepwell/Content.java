@@ -57,10 +57,10 @@ public final class Content {
                 .icon(() -> new ItemStack(METER))
                 .displayName(Text.translatable("group.deepwell.tools"))
                 .entries((context, out) -> {
-                    out.add(METER); out.add(RELAY); out.add(DEEP_RELAY); out.add(CHIME);
+                    out.add(METER); out.add(CHIME);
                     out.add(ECHO); out.add(PRISM); out.add(STAR);
                     out.add(ECHO_ORE); out.add(PRISM_ORE); out.add(STAR_ORE);
-                    Catalog.entries().forEach(out::add);
+                    Catalog.entries().stream().filter(item -> !dev.deepwell.explore.LegacyRituals.hidden(item)).forEach(out::add);
                 }).build());
     }
 

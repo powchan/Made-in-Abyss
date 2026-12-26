@@ -16,6 +16,6 @@ summary=inspect_run(wd,'client',v,loader)
 print('Screenshot count:',summary['screenshots'])
 (wd/'landmarks.json').write_text(json.dumps(summary,ensure_ascii=False,indent=1),'utf8')
 if summary['diagnostics']: raise RuntimeError(summary['diagnostics'])
-for event in ('fauna passed','atlas crafted and used','all seven sites checked again'):
+for event in ('aerial fauna passed','fauna passed','atlas crafted and used','all seven sites checked again'):
     if not any(event in entry for entry in summary['events']): raise RuntimeError(event)
 print('QA',wd,flush=True)

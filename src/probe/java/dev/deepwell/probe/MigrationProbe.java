@@ -26,7 +26,13 @@ import net.minecraft.world.World;
 public final class MigrationProbe extends ClientProbe {
     private static final Path META=Path.of("legacy-meta.txt");
     private static final String PREVIOUS=System.getProperty("deepwell.previous","1.1.0");
-    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.2");
+    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.3");
+    // The first release line had no bestiary. Do not resolve its classes when seeding those jars.
+    private static final int PREVIOUS_COUNT=switch(PREVIOUS) {
+        case "2.0.0","2.1.0" -> 67;
+        case "2.2.0-beta.1" -> 72;
+        default -> 0;
+    };
     private BlockPos compassGate;
     private static final BlockPos RELAY=new BlockPos(24,240,6);
     private static final BlockPos MARKER=new BlockPos(27,191,5);
@@ -51,6 +57,11 @@ public final class MigrationProbe extends ClientProbe {
                     p.getInventory().setStack(7,new ItemStack(Content.PRISM,2));
                     p.getInventory().markDirty();
                     require(gate.equals(ReturnLedger.get(w).arrival(p.getUuid())),"Missing legacy link");
+                    if(PREVIOUS_COUNT>0) {
+                        var old=dev.deepwell.explore.Folio.get(w);
+                        old.observe(p.getUuid(),63,false);
+                        old.observe(p.getUuid(),PREVIOUS_COUNT-1,true);
+                    }
                     var worn=p.getInventory().getStack(5);
                     require(worn.isOf(entryItem()) && worn.getDamage()==1,"Missing worn legacy tool");
                 });
@@ -83,11 +94,28 @@ public final class MigrationProbe extends ClientProbe {
                 require(gate.equals(ReturnLedger.get(w).arrival(p.getUuid())) && ReturnLedger.get(w).origin(p.getUuid())==null,"Legacy waypoint");
                 var relay=w.getBlockState(RELAY);
                 require(relay.isOf(Content.DEEP_RELAY) && relay.get(RelayBlock.FACING)==Direction.EAST,"Legacy block state");
-                require(new Survey(w,RELAY,0).read(RELAY).clear(),"Legacy diversion stopped");
+                require(w.getBlockEntity(RELAY) instanceof dev.deepwell.block.RelayEntity,"Missing legacy block entity");
+                var oldSite=new Survey(w,RELAY,12);
+                var rock=new dev.deepwell.field.FieldModel(w.getSeed(),dev.deepwell.field.Expeditions.config().stratumStrength);
+                for(var pos:java.util.List.of(RELAY,RELAY.east(12))){
+                    var reading=oldSite.read(pos);
+                    require(reading.imported()==0 && reading.exported()==0 &&
+                            Math.abs(reading.strength()-rock.natural(pos.getX(),pos.getY(),pos.getZ()))<1e-9,
+                            "Old saved block affected the field at "+pos);
+                }
                 for(int i=-3;i<=3;i++)require(w.getBlockState(MARKER.up(i)).isOf(Blocks.CYAN_STAINED_GLASS),"Layer boundary changed");
                 require(Stratum.at(MARKER.getY())!=Stratum.at(MARKER.getY()+1),"Boundary fixture");
                 require(p.getInventory().count(Content.ECHO)==13 && p.getInventory().count(Content.PRISM)==2,"Legacy inventory");
                 require(p.getInventory().getStack(5).isOf(Content.LEGACY_COMPASS),"Lost retired item ID");
+                if(PREVIOUS_COUNT>0) {
+                    var book=dev.deepwell.explore.Folio.get(w);
+                    var known=new java.util.BitSet();
+                    known.set(PREVIOUS_COUNT-1);
+                    require(book.studies(p.getUuid()).equals(known),"Lost old bestiary study");
+                    known.set(63);
+                    require(book.sightings(p.getUuid()).equals(known),"Lost or shifted old bestiary sightings");
+                    Deepwell.LOG.info("[PLAYTEST] retained journal entries 63 and {} across upgrade",PREVIOUS_COUNT-1);
+                }
                 ExpeditionProbe.verifyFreshChunk(w);
                 p.teleport(w,gate.getX()+.5,gate.getY()+1,gate.getZ()+.5,0,86);
                 p.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
@@ -143,7 +171,7 @@ public final class MigrationProbe extends ClientProbe {
         } else if (phase==10) {
             photo(mc,"sealed");
             Files.writeString(results.resolve("PASS.txt"),PREVIOUS+" to "+CURRENT+", legacy link and return, retired tool converted, separate compass landing,"+
-                    " owner sealed old pair, deep relay, cross-boundary glass, inventory, fresh chunk discoveries.\n");
+                    " owner sealed old pair, inert legacy deep relay, cross-boundary glass, inventory, fresh chunk discoveries.\n");
             Deepwell.LOG.info("[PLAYTEST] MIGRATION PASS");
             stop=true;mc.scheduleStop();
         }

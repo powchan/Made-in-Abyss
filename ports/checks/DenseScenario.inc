@@ -9,22 +9,23 @@
     private static volatile double checksum;
 
     private static void setupLoad(ServerWorld w,int run) {
-        var expected=new java.util.ArrayList<dev.deepwell.field.FieldModel.Relay>();
+        int historical=0;
         for (int cx=4;cx<=5;cx++) for(int cz=4;cz<=5;cz++) {
             w.setChunkForced(cx,cz,true);
             w.getChunk(cx,cz);
         }
         Direction[] directions={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
-        var bearings=dev.deepwell.field.FieldModel.Bearing.values();
         for (int y=270;y<=273;y++) for (int x=64;x<96;x++) for(int z=64;z<96;z++) {
             int facing=(x+y+z*3)&3;
             boolean tall=((x+y)&1)==1;
             var pos=new BlockPos(x,y,z);
-            var state=(tall?Content.DEEP_RELAY:Content.RELAY).getDefaultState().with(RelayBlock.FACING,directions[facing]);
+            var state=(tall?Content.DEEP_RELAY:Content.RELAY).getDefaultState()
+                    .with(RelayBlock.FACING,directions[facing]).with(RelayBlock.POWERED,(z&2)!=0);
             if (run==1) w.setBlockState(pos,state,net.minecraft.block.Block.NOTIFY_LISTENERS);
             check(w.getBlockState(pos)==state && w.getBlockEntity(pos) instanceof RelayEntity,"Missing relay "+pos);
-            expected.add(new dev.deepwell.field.FieldModel.Relay(x,y,z,bearings[facing],tall));
+            historical++;
         }
+        check(historical==4096,"Incomplete historical relay fixture");
         long t=System.nanoTime();
         var survey=new Survey(w,CENTER,Survey.RANGE);
         long cold=System.nanoTime()-t;
@@ -32,12 +33,13 @@
         double sum=0;
         for(int z=-12;z<=12;z+=2)for(int x=-12;x<=12;x+=2) {
             var p=CENTER.add(x,0,z);
-            var direct=ref.sample(p.getX(),p.getY(),p.getZ(),expected);
+            double direct=ref.natural(p.getX(),p.getY(),p.getZ());
             var sample=survey.read(p);
-            check(Math.abs(sample.strength()-direct.strength())<1e-9,"Grid after chunk reload "+p);
+            check(sample.imported()==0 && sample.exported()==0 && Math.abs(sample.strength()-direct)<1e-9,
+                    "Legacy block affected natural field on run "+run+" at "+p);
             sum+=sample.strength();
         }
-        Deepwell.LOG.info("MATRIX dense round={} relays={} firstScanNs={} referenceSum={}",run,expected.size(),cold,sum);
+        Deepwell.LOG.info("MATRIX dense round={} relays={} firstScanNs={} referenceSum={}",run,historical,cold,sum);
         cycle=run;
         measured=w;
     }

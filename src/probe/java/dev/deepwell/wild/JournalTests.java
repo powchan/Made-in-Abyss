@@ -10,12 +10,42 @@ import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.block.*;
 import net.minecraft.entity.*;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.test.*;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
 import net.minecraft.world.Difficulty;
 
 public final class JournalTests implements FabricGameTest {
+    /** Read an old, full journal directly instead of asking the current writer to build it. */
+    private static void checkOldJournal(TestContext c,UUID reader) {
+        var tag=new NbtCompound();
+        tag.putUuid("Explorer",reader);
+        tag.putLongArray("Sightings",new long[]{-1L,0xffL}); // exactly bits 0..71
+        tag.putLongArray("Studies",new long[]{Long.MIN_VALUE,0x84L}); // 63, 66 and 71
+        var pages=new NbtList();
+        pages.add(tag);
+        var root=new NbtCompound();
+        root.put("Pages",pages);
+        var book=Folio.read(root);
+        var seen=new BitSet();
+        seen.set(0,72);
+        var studied=new BitSet();
+        for(int bit:new int[]{63,66,71})studied.set(bit);
+        c.assertTrue(seen.equals(book.sightings(reader)) && studied.equals(book.studies(reader)),
+                "Lost old journal bits or discovered a new species while upgrading");
+        for(int bit=72;bit<75;bit++) {
+            c.assertTrue(book.observe(reader,bit,false) && !book.observe(reader,bit,true),
+                    "New observation or repeat study failed at "+bit);
+            seen.set(bit);
+            studied.set(bit);
+        }
+        c.assertTrue(!book.observe(reader,75,true),"Accepted an out-of-range journal entry");
+        var restored=Folio.read(book.writeNbt(new NbtCompound()));
+        c.assertTrue(seen.equals(restored.sightings(reader)) && studied.equals(restored.studies(reader)),
+                "New studies displaced existing entries");
+    }
+
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=450)
     public void lookThroughAirNotWalls(TestContext c) {
         var w=c.getWorld().getServer().getWorld(Deepwell.ABYSS);
@@ -53,19 +83,25 @@ public final class JournalTests implements FabricGameTest {
                 c.assertTrue(f.studies(id).get(4),"Kill not recorded");
                 var bId=b.player.getUuid();
                 c.assertTrue(f.sightings(bId).isEmpty(),"Cross-player discovery leak");
+                c.assertTrue(FieldJournal.COUNT==75 && Species.SITE_COUNT==8,"Expected 75 journal entries");
+                checkOldJournal(c,bId);
                 var types=new HashSet<EntityType<?>>();
                 for(int i=0;i<FieldJournal.COUNT;i++){
                     var v=FieldJournal.page(i);types.add(v.type());
                     c.assertTrue(v.index()==i&&v.product()!=null,"Missing profile "+i);
+                    if(i<63)c.assertTrue(v.type()==Species.get(Band.at(i/9),i%9).type,"Changed band entry "+i);
                     f.observe(bId,i,i%2==0);
                 }
                 c.assertTrue(types.size()==FieldJournal.COUNT,"Duplicate book entry");
                 c.assertTrue(FieldJournal.page(63).type()==Fauna.LEAFEAR && FieldJournal.page(64).type()==Fauna.SPINEBACK
                         &&FieldJournal.page(65).type()==Fauna.LANTERN_CLAW && FieldJournal.page(66).type()==Fauna.EMPEROR,
                         "Pre-expansion entries must keep their saved bit positions");
+                var ids=List.of("forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook",
+                        "city_turbinid","rim_crimsonjaw","city_mist");
                 for(int i=0;i<Species.SITE_COUNT;i++) {
                     var entry=FieldJournal.page(67+i);
                     var kind=Species.site(i);
+                    c.assertTrue(kind.data.id().equals(ids.get(i)) && kind.data.slot()==i+9,"Changed site entry "+(67+i));
                     c.assertTrue(entry.type()==kind.type&&entry.product()==kind.reward()
                             &&entry.role().equals(kind.trader?"trader":"hostile"),"Wrong site profile "+i);
                 }

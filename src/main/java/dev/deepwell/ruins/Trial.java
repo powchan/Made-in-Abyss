@@ -77,7 +77,7 @@ public final class Trial {
         if(guide) {
             p.sendMessage(Text.translatable("deepwell.rule."+b.layer.id).formatted(Formatting.GOLD),false);
             tell(p,"where",Text.translatable("deepwell.hall."+b.layer.id),h.node(0).toShortString(),h.node(1).toShortString(),h.node(2).toShortString());
-            tell(p,"end",h.vault().toShortString(),h.altar().toShortString());
+            tell(p,"end",h.vault().toShortString());
             if(!e.solved()){show(p,h,e,now);return;}
         }
         if(e.claimed()){tell(p,"taken");return;}
@@ -85,7 +85,6 @@ public final class Trial {
             if(!e.solved()){tell(p,"retry");return;}
             book.put(player,site,e.reward());
             p.getInventory().offerOrDrop(b.stack("prize",1));
-            p.getInventory().offerOrDrop(b.stack("token",1));
             tell(p,"obtained",b.item("prize").getName());
             w.playSound(null,pos,SoundEvents.ENTITY_PLAYER_LEVELUP,SoundCategory.BLOCKS,1f,.85f);
             w.spawnParticles(ParticleTypes.FIREWORK,pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,23,.35,.2,.35,.05);

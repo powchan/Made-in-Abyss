@@ -21,13 +21,14 @@ public final class RegistryTests implements FabricGameTest {
     public void loadedRegistries(TestContext t) {
         var world=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
         long blocks=Registries.BLOCK.getIds().stream().filter(RegistryTests::ours).count();
-        int items=0,blockItems=0,eggs=0;
+        int items=0,blockItems=0,eggs=0,retired=0;
         for(var id:Registries.ITEM.getIds()) {
             if(!ours(id))continue;
             items++;
             var item=Registries.ITEM.get(id);
             if(item instanceof BlockItem)blockItems++;
             if(item instanceof SpawnEggItem)eggs++;
+            if(dev.deepwell.explore.LegacyRituals.hidden(item))retired++;
         }
         var living=new TreeSet<Identifier>();
         for(var id:Registries.ENTITY_TYPE.getIds()) {
@@ -38,11 +39,19 @@ public final class RegistryTests implements FabricGameTest {
         }
         Deepwell.LOG.info("[REGISTRY] blocks={} items={} block_items={} eggs={} other_items={} living={}",
                 blocks,items,blockItems,eggs,items-blockItems-eggs,living.size());
-        t.assertTrue(blocks==496 && items==825 && eggs==64 && living.size()==72,
+        t.assertTrue(blocks==496 && items==828 && eggs==67 && living.size()==75 && FieldJournal.COUNT==75,
                 "Registry counts "+blocks+" / "+items+" / "+eggs+" / "+living.size());
+        t.assertTrue(retired==40,"Unexpected number of compatibility items "+retired);
         var book=new TreeSet<Identifier>();
-        for(int i=0;i<FieldJournal.COUNT;i++)
-            book.add(Registries.ENTITY_TYPE.getId(FieldJournal.page(i).type()));
+        for(int i=0;i<FieldJournal.COUNT;i++) {
+            var page=FieldJournal.page(i);
+            var id=Registries.ENTITY_TYPE.getId(page.type());
+            t.assertTrue(book.add(id),"Duplicate journal entry "+id);
+            var egg=SpawnEggItem.forEntity(page.type());
+            if(page.elder()) t.assertTrue(egg==null,"Unexpected boss egg "+id);
+            else t.assertTrue(egg!=null && Deepwell.id(id.getPath()+"_spawn_egg").equals(Registries.ITEM.getId(egg)),
+                    "Missing egg or egg bound to the wrong species "+id);
+        }
         t.assertTrue(book.equals(living),"Field guide and registered living entities differ");
         t.complete();
     }

@@ -88,8 +88,9 @@ public final class PowerTests implements FabricGameTest {
             t.assertTrue(p.hasStatusEffect(StatusEffects.NIGHT_VISION) && p.hasStatusEffect(StatusEffects.WATER_BREATHING),"Diving");
             cast(t,e,Relic.LIFE_STONE);
             t.assertTrue(ally.player.hasStatusEffect(StatusEffects.REGENERATION),"Group heal missing");
-            cast(t,e,Relic.ABYSS_CROWN);
-            t.assertTrue(ally.player.hasStatusEffect(Catalog.BLESSING) && p.hasStatusEffect(Catalog.BLESSING),"Group blessing missing");
+            e.hands(Catalog.relic(Relic.ABYSS_CROWN),null);
+            t.assertTrue(!e.use() && !ally.player.hasStatusEffect(Catalog.BLESSING) && !p.hasStatusEffect(Catalog.BLESSING)
+                    && e.count(Catalog.relic(Relic.ABYSS_CROWN))==1,"A retired crown activated or disappeared");
             var white=WhistleItem.attune(p);
             ally.player.setStackInHand(Hand.MAIN_HAND,white.copy());
             t.assertTrue(!ally.use(),"Unowned whistle");
@@ -182,24 +183,19 @@ public final class PowerTests implements FabricGameTest {
             t.assertTrue(e.count(Content.STAR)==1,"Consumed offering with obstructed bell");
             w.removeBlock(bell.up(),false);
             e.click(bell);
-            t.assertTrue(e.count(Content.STAR)==0,"Offering was not consumed");
-            var list=w.getEntitiesByType(Fauna.EMPEROR,new Box(bell).expand(15),HostileEntity::isAlive);
-            t.assertTrue(list.size()==1,"Wrong count of emperors");
-            var boss=list.get(0);
-            t.assertTrue(boss.isPersistent() && !boss.interrupt(false),"Emperor should be immune outside telegraph");
-            e.hands(Content.STAR,null);
-            e.click(bell);
-            t.assertTrue(e.count(Content.STAR)==1,"Duplicate summon");
+            t.assertTrue(e.count(Content.STAR)==1,"An old bell consumed a wellstar");
+            t.assertTrue(w.getEntitiesByType(Fauna.EMPEROR,new Box(bell).expand(15),HostileEntity::isAlive).isEmpty(),
+                    "An old bell summoned a retired boss");
             claw.discard();
             pet.discard();
-            boss.setTarget(e.player);
+            // Retain the entity type for loading previously saved mobs; no new heart can drop.
+            var boss=Fauna.EMPEROR.create(w);
             boss.setPosition(Vec3d.ofBottomCenter(bell.up()));
-            for(int tick=0;tick<48 && !boss.charging();tick++) boss.tick();
-            t.assertTrue(boss.charging() && boss.interrupt(false) && boss.exposed(),"No boss wind-up or interrupt");
+            t.assertTrue(w.spawnEntity(boss),"Could not load a legacy entity");
             boss.damage(e.player.getDamageSources().playerAttack(e.player),1000);
-            t.assertTrue(!boss.isAlive(),"Emperor immune to lethal blow");
+            t.assertTrue(!boss.isAlive(),"Failed legacy drop fixture");
             var items=w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,new Box(bell).expand(13),it->it.getStack().isOf(Catalog.HEART));
-            t.assertTrue(items.size()==1,"Expected one resonant heart");
+            t.assertTrue(items.isEmpty(),"Legacy heart dropped");
             boss.discard();
         } finally {
             w.getServer().setDifficulty(old,true);

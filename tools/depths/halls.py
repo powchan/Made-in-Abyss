@@ -81,15 +81,11 @@ def add(i,band):
             ('token',lbl(ep,'唤兽印','Call Seal'),('右键本层唤兽台。首次可从宝匣领取。','Use on the local summoning dais. First found in a vault.'))]:
         generated(key(k),*what,hint)
         band['items'][k]='treasure' if k!='token' else 'tip'
+    # Old altar, trophy, seal and elder weapons retain models but no crafting unlocks.
     def make(k,count,src,pt=None,tag=''):
         recipe(key(k)+tag,key(k),count,[v if v.startswith('minecraft:') else key(v) for v in src.split()],pt)
-    make('arm',1,'wild_heart ingot fiber',[' A ',' B ',' C '])
-    make('altar',1,'glyph ingot bricks',['ABA','CCC'])
     make('workshop',1,'planks ingot lamp bricks',['ABA','BCB','DDD'])
     make('ward',1,'lamp minecraft:redstone glyph',[' A ','BBB',' C '])
-    make('trophy',1,'wild_heart metal glyph',[' A ','CBC'])
-    make('token',1,'wild_coat wild_nectar wild_vane wild_plate ingot',tag='_forage')
-    make('token',1,'wild_fang wild_shell wild_gland wild_pearl ingot',tag='_hunt')
 
 def intro():
     generated('ruin_chart','探窟测线盘','Ruin Surveyor',('右键寻找本层大遗迹，潜行改找野外工坊。','Locate a grand ruin on this layer. Sneak to find a workshop.'))

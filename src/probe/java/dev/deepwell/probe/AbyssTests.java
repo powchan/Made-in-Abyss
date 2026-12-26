@@ -60,20 +60,26 @@ public final class AbyssTests implements FabricGameTest {
         BlockPos spill = shaft.east(12);
         world.getChunk(spill);
         world.setBlockState(pos.up(),Blocks.AIR.getDefaultState());
+        var baseline=new Survey(world,shaft,12);
         world.setBlockState(pos,Content.RELAY.getDefaultState().with(RelayBlock.FACING, Direction.EAST));
         var original = new Survey(world,shaft,12);
         var r = original.read(shaft);
-        ctx.assertTrue(r.clear(),"No safe shaft");
-        ctx.assertTrue(Math.abs(original.read(spill).imported()-r.natural()) < 1e-6, "Incorrect spill strength");
+        ctx.assertTrue(r.equals(baseline.read(shaft)) && r.exported()==0 && r.imported()==0,"Legacy block changed shaft pressure");
+        ctx.assertTrue(original.read(spill).equals(baseline.read(spill)),"Legacy spill crossed a chunk boundary");
+        var legacy=world.getBlockState(pos);
+        var player=ctx.createMockSurvivalPlayer();
+        ctx.assertTrue(!legacy.onUse(world,player,Hand.MAIN_HAND,hit(pos)).isAccepted()
+                && world.getBlockState(pos)==legacy,"Retired block still rotates on use");
         world.setBlockState(pos.up(),Blocks.REDSTONE_BLOCK.getDefaultState());
-        ctx.assertTrue(world.getBlockState(pos).get(RelayBlock.POWERED), "No redstone response");
-        ctx.assertTrue(new Survey(world,shaft,0).read(shaft).exported() == 0, "Disabled relay still works");
+        ctx.assertTrue(world.getBlockState(pos)==legacy,"Redstone still changes a retired relay");
+        ctx.assertTrue(new Survey(world,shaft,0).read(shaft).equals(r), "Power altered natural strength");
         world.removeBlock(pos.up(),false);
-        ctx.assertTrue(new Survey(world,shaft,0).read(shaft).clear(),"Power removal did not restart relay");
+        ctx.assertTrue(world.getBlockState(pos)==legacy && new Survey(world,shaft,0).read(shaft).equals(r),
+                "Power removal reactivated a retired block");
         world.setBlockState(pos,world.getBlockState(pos).with(RelayBlock.FACING,Direction.SOUTH));
         var rotated = new Survey(world,shaft,12);
-        ctx.assertTrue(rotated.read(spill).imported() == 0 && rotated.read(shaft.south(12)).imported() > 0,
-                "Rotation left stale state");
+        ctx.assertTrue(rotated.read(spill).equals(baseline.read(spill))
+                && rotated.read(shaft.south(12)).equals(baseline.read(shaft.south(12))),"Old orientation still has an effect");
         world.breakBlock(pos,true);
         ctx.assertTrue(new Survey(world,shaft,0).read(shaft).exported() == 0, "Ghost field after removal");
         ctx.complete();
@@ -82,7 +88,7 @@ public final class AbyssTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void allCraftingRecipes(TestContext ctx) {
         var world = ctx.getWorld();
-        for (String path : List.of("star_compass","field_meter","relay","deep_relay","star_chime")) {
+        for (String path : List.of("star_compass","field_meter","star_chime")) {
             ctx.assertTrue(world.getRecipeManager().get(Deepwell.id(path)).isPresent(), "Missing recipe: "+path);
         }
         var player = ctx.createMockSurvivalPlayer();
@@ -97,9 +103,8 @@ public final class AbyssTests implements FabricGameTest {
                 null,Items.REDSTONE,null);
         craft(ctx,grid,Content.METER,1, null,Items.GLASS,null, Items.COPPER_INGOT,Items.COMPASS,Items.COPPER_INGOT,
                 null,Items.REDSTONE,null);
-        craft(ctx,grid,Content.RELAY.asItem(),3,null,Content.ECHO,null, Items.COPPER_INGOT,Items.REDSTONE,Items.COPPER_INGOT,
-                null,Content.ECHO,null);
-        craft(ctx,grid,Content.DEEP_RELAY.asItem(),1,Items.GOLD_INGOT,null,Content.PRISM,null,null,null,null,null,Content.RELAY.asItem());
+        for (String retired : List.of("relay","deep_relay"))
+            ctx.assertTrue(world.getRecipeManager().get(Deepwell.id(retired)).isEmpty(),"Retired recipe "+retired);
         craft(ctx,grid,Content.CHIME,1,null,Content.STAR,null,Items.GOLD_INGOT,Content.PRISM,Items.GOLD_INGOT,null,Items.FEATHER,null);
         ctx.complete();
     }
@@ -135,8 +140,8 @@ public final class AbyssTests implements FabricGameTest {
         var scan=new Survey(w,a,12);
         var left=scan.read(a);
         var right=scan.read(b);
-        ctx.assertTrue(Math.abs(left.natural()-right.strength())<1e-6,"Received field incorrectly re-exported");
-        ctx.assertTrue(Math.abs(right.natural()-left.strength())<1e-6,"Feedback loop");
+        ctx.assertTrue(left.imported()==0 && left.exported()==0 && left.strength()==left.natural(),"Left legacy block active");
+        ctx.assertTrue(right.imported()==0 && right.exported()==0 && right.strength()==right.natural(),"Right legacy block active");
         w.removeBlock(a,false);
         w.removeBlock(b,false);
         ctx.complete();
@@ -151,7 +156,8 @@ public final class AbyssTests implements FabricGameTest {
             world.setBlockState(pos, block.getDefaultState());
             var loot = Block.getDroppedStacks(block.getDefaultState(),world,pos,world.getBlockEntity(pos),null,pick);
             ctx.assertTrue(!loot.isEmpty(), "Missing loot for " + block);
-            if (block instanceof RelayBlock) ctx.assertTrue(loot.get(0).isOf(block.asItem()), "Relay cannot be reclaimed");
+            if (block instanceof RelayBlock) ctx.assertTrue(loot.stream().allMatch(s->s.isOf(Items.COPPER_INGOT)),
+                    "Legacy blocks should only return ordinary copper ingots");
             else ctx.assertTrue(pick.isSuitableFor(block.getDefaultState()), "Wrong mining tags for " + block);
         }
         ctx.assertTrue(Block.getDroppedStacks(Content.GATE.getDefaultState(),world,pos,null,null,pick).isEmpty(), "Gate dropped loot");

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "deepwell:relay",
+          "name": "minecraft:copper_ingot",
           "conditions": [
             {
               "condition": "minecraft:survives_explosion"
