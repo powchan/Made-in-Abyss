@@ -89,6 +89,18 @@ public final class ExpansionTests implements FabricGameTest {
             ctx.assertTrue(right.equals(WhistleItem.nearest(world,left.up(),7)),"False echo after excavation in "+layer);
             world.setBlockState(right,Blocks.STONE.getDefaultState());
             ctx.assertTrue(WhistleItem.nearest(world,left.up(),4)==null,"Found excavated bed in "+layer);
+            Prospect remote=null;
+            for(int a=30;a<32;a++)for(int b=30;b<32;b++){
+                var pair=Prospect.columns(seed,a,b,layer,2);
+                if(pair!=null)remote=pair;
+            }
+            var legacy=new BlockPos(remote.bedX(false),layer.bottom()+39,remote.bedZ(false));
+            world.getChunk(legacy);
+            var oldState=world.getBlockState(legacy);
+            world.setBlockState(legacy,Catalog.bed(layer).getDefaultState());
+            ctx.assertTrue(legacy.equals(WhistleItem.nearest(world,legacy.up(),3)),"No legacy echo "+layer);
+            world.setBlockState(legacy,oldState);
+            ctx.assertTrue(WhistleItem.nearest(world,legacy.up(),3)==null,"Stale legacy echo "+layer);
             System.out.println("NATURAL "+layer+" "+left.toShortString());
         }
         ctx.complete();

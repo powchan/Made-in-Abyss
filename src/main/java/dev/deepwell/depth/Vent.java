@@ -26,7 +26,7 @@ public final class Vent extends Block {
         if(w.isClient || !(entity instanceof LivingEntity e)||e.isSneaking()||e.isSpectator()||e instanceof PlayerEntity user&&user.isCreative())return;
         if(thorn) {
             switch(band.layer) {
-                case RIM -> {if(e.timeUntilRegen<=10)e.damage(w.getDamageSources().cactus(),1);}
+            case RIM -> apply(e,StatusEffects.SLOWNESS,10,0);
                 case FOREST -> apply(e,StatusEffects.SLOWNESS,55,2);
                 case FAULT -> {if(e.timeUntilRegen<=10)e.damage(w.getDamageSources().stalagmite(),3);}
                 case GOBLETS -> apply(e,StatusEffects.POISON,80,0);
@@ -37,11 +37,18 @@ public final class Vent extends Block {
             return;
         }
         switch(band.layer) {
-            case RIM,FAULT -> {
+            case RIM -> {
+                // A small hop clears one block without pushing a stationary
+                // explorer off the ledge or causing fall damage on level ground.
                 if(e.getVelocity().y>.1||!e.isOnGround())return;
-                boolean across=band.index()==2;
-                var v=e.getRotationVector().multiply(1,0,1).normalize().multiply(across?1.05:.1);
-                e.setVelocity(v.x,across?.59:.92,v.z);
+                var v=e.getVelocity();
+                e.setVelocity(v.x,.48,v.z);
+                e.velocityModified=true;
+            }
+            case FAULT -> {
+                if(e.getVelocity().y>.1||!e.isOnGround())return;
+                var v=e.getRotationVector().multiply(1,0,1).normalize().multiply(1.05);
+                e.setVelocity(v.x,.59,v.z);
                 e.velocityModified=true;
             }
             case FOREST -> apply(e,StatusEffects.SLOW_FALLING,100,0);

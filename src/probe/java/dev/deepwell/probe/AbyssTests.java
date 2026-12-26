@@ -225,7 +225,7 @@ public final class AbyssTests implements FabricGameTest {
             visitor.click(dest);
             player.onTeleportationDone();
             ctx.assertTrue(player.getServerWorld()==world && second.east().equals(player.getBlockPos()),"Ignored safe fallback");
-            ctx.assertTrue(!ledger.inUse(dest) && ledger.origin(id)==null && world.isAir(second.down())
+            ctx.assertTrue(ledger.arrival(id)==null && ledger.origin(id)==null && world.isAir(second.down())
                     && world.getBlockState(bottom).isOf(Blocks.BEDROCK),"Unexpected block or reservation after fallback");
         }
         ctx.complete();

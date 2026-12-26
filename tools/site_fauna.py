@@ -18,7 +18,7 @@ ASSETS = RES / "assets/deepwell"
 # The eight panels are coat, belly, shadow, ornament, bone, iris rim, highlight
 # and mantle. Each model uses local material coordinates, never imported art.
 SPECIES = [
-    ("forest_carrion", "泣尸鸟", "Corpse-Weeper", "flier", 36, 3, 6, 1.47, 1.45, 1.23,
+    ("forest_carrion", "泣尸鸟", "Corpse-Weeper", "flier", 18, 1, 3, 1.47, 1.45, 1.23,
      "feather", "a64938 c68962 472c39 d76142 fce6ad 21172b ffc756 88394c",
      "二层。树上有人喊救命？先抬头看。叫声会引来同类，脚边冒羽灰就往旁边躲。",
      "II. A cry for help can draw other birds. Check the canopy and sidestep the cloud of down."),

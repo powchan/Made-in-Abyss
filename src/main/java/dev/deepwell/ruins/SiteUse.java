@@ -32,7 +32,7 @@ public final class SiteUse {
     private SiteUse(){}
     // A packed position below the height limits, distinct from every reachable vault.
     private static final long DEBT=new BlockPos(0,-1500,0).asLong();
-    private static boolean intact(ServerWorld world,BlockPos pos,Stratum layer) {
+    public static boolean intact(ServerWorld world,BlockPos pos,Stratum layer) {
         var loaded=world.getChunkManager().getWorldChunk(pos.getX()>>4,pos.getZ()>>4);
         return loaded!=null && loaded.getBlockState(pos).isOf(Band.of(layer).block("landmark"));
     }
@@ -50,35 +50,22 @@ public final class SiteUse {
         var list=new ArrayList<FieldModel.Shelter>(1);
         for(int i=land.cellX(x-range);i<=land.cellX(x+range);i++)
             for(int j=land.cellZ(z-range);j<=land.cellZ(z+range);j++){
-                Landmark site=Landmark.forCell(seed,land,i,j,layer);
+                Landmark site=Landmark.historical(seed,land,i,j,layer);
                 if(!site.present() || Math.abs(site.cx()-x)>range || Math.abs(site.cz()-z)>range)continue;
                 if(intact(world,site.marker(),layer))
                     list.add(new FieldModel.Shelter(site.cx(),site.y(),site.cz(),r,hut?12:17,hut?3:4));
             }
         return list;
     }
-    /** Look through the closest districts without loading the destination.
-     * The second result lets explorers skip a legacy area even at its boundary. */
+    /** Paper and imprints always refer to the one central landmark. Keep the
+     * old signature for callers that send the sneak flag. No chunk tickets. */
     public static Landmark closest(ServerWorld w,BlockPos from,Stratum layer,boolean next) {
         long seed=Surveyor.seed(w);
         Landform land=new Landform(seed);
-        int x=land.cellX(from.getX()),z=land.cellZ(from.getZ());
-        Landmark first=null,second=null;
-        double best=Double.MAX_VALUE,other=Double.MAX_VALUE;
-        for(int i=x-4;i<=x+4;i++)for(int j=z-4;j<=z+4;j++) {
-            Landmark site=Landmark.forCell(seed,land,i,j,layer);
-            if(!site.present())continue;
-            BlockPos pos=site.threshold();
-            if(!w.getWorldBorder().contains(pos) || !w.getWorldBorder().contains(site.marker()))continue;
-            double dist=pos.getSquaredDistance(from);
-            if(dist>=other)continue;
-            var mid=site.marker();
-            if(w.isChunkLoaded(mid) && !intact(w,mid,layer))continue;
-            if(dist<best) {
-                second=first;other=best;first=site;best=dist;
-            } else {second=site;other=dist;}
-        }
-        return next?second:first;
+        Landmark site=Landmark.forCell(seed,land,0,0,layer);
+        if(!site.present() || !w.getWorldBorder().contains(site.threshold())
+                || !w.getWorldBorder().contains(site.marker()))return null;
+        return w.isChunkLoaded(site.marker()) && !intact(w,site.marker(),layer) ? null : site;
     }
     private static void locate(ServerPlayerEntity p,Stratum layer,boolean next,boolean trace) {
         var w=p.getServerWorld();

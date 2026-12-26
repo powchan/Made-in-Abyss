@@ -1,5 +1,6 @@
 package dev.deepwell.fauna;
 
+import dev.deepwell.wild.Shallows;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -51,10 +52,13 @@ public final class CarapaceEntity extends HostileEntity {
         goalSelector.add(6,new LookAroundGoal(this));
         targetSelector.add(1,new RevengeGoal(this));
         targetSelector.add(2,new ActiveTargetGoal<>(this,PlayerEntity.class,true,
-                target -> !spined() || !target.isSneaking() || target.squaredDistanceTo(this)<25));
+                target -> !Shallows.protectedExplorer(target)&&(!spined() || !target.isSneaking() || target.squaredDistanceTo(this)<25)));
+    }
+    @Override public void setTarget(LivingEntity target) {
+        if(!Shallows.protectedExplorer(target))super.setTarget(target);
     }
     @Override public boolean tryAttack(Entity target) {
-        return stunned <= 0 && windup <= 0 && super.tryAttack(target);
+        return stunned <= 0 && windup <= 0 && !Shallows.protectedExplorer(target) && super.tryAttack(target);
     }
     @Override public boolean damage(DamageSource source, float amount) {
         if (source.getAttacker() instanceof LivingEntity && !spined()) amount *= exposed() ? 1.45f : .72f;
@@ -92,6 +96,12 @@ public final class CarapaceEntity extends HostileEntity {
         if (bar!=null) bar.setPercent(Math.min(1,getHealth()/getMaxHealth()));
         if (refractory>0) refractory--;
         if (cooldown>0) cooldown--;
+        if (Shallows.protectedExplorer(getTarget())) {
+            setTarget(null);
+            getNavigation().stop();
+            windup=0;
+            if(stunned==0)dataTracker.set(POSTURE,(byte)0);
+        }
         if (stunned>0) {
             getNavigation().stop();
             if (--stunned==0) dataTracker.set(POSTURE,(byte)0);
@@ -139,7 +149,7 @@ public final class CarapaceEntity extends HostileEntity {
         circle(world,r*.5,.4,true);
         playSound(SoundEvents.ENTITY_GENERIC_EXPLODE,1f,.52f);
         for (PlayerEntity p : world.getPlayers()) {
-            if (p.isCreative() || p.isSpectator() || !p.isOnGround() || Math.abs(p.getY()-getY())>2.5
+            if (p.isCreative() || p.isSpectator() || Shallows.protectedExplorer(p) || !p.isOnGround() || Math.abs(p.getY()-getY())>2.5
                     || p.squaredDistanceTo(this)>r*r || !canSee(p)) continue;
             if (p.damage(getDamageSources().mobAttack(this),emperor()? 11:6)) {
                 p.takeKnockback(.94,getX()-p.getX(),getZ()-p.getZ());

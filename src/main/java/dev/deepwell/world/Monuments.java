@@ -28,9 +28,9 @@ final class Monuments {
     }
     static void generate(Chunk chunk,Landform land,long seed) {
         int x=chunk.getPos().getStartX(),z=chunk.getPos().getStartZ();
-        for(int i=land.cellX(x);i<=land.cellX(x+15);i++)for(int j=land.cellZ(z);j<=land.cellZ(z+15);j++)
-            for(Stratum layer:Stratum.values()) {
-                Hall p=Hall.forCell(seed,land,i,j,layer);
+        if(!land.containsLandmarks(x,z))return;
+        for(Stratum layer:Stratum.values()) {
+                Hall p=Hall.forCell(seed,land,0,0,layer);
                 int a=p.u(x,z),c=p.u(x+15,z+15),d=p.v(x,z),e=p.v(x+15,z+15);
                 int u1=min(a,c),u2=max(a,c),v1=min(d,e),v2=max(d,e);
                 if(u1>22||u2<-22)continue;

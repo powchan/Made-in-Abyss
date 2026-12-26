@@ -4,7 +4,6 @@ import dev.deepwell.Deepwell;
 import dev.deepwell.fauna.Fauna;
 import dev.deepwell.item.ExplorerItem;
 import dev.deepwell.world.AbyssGenerator;
-import dev.deepwell.world.Landform;
 import dev.deepwell.world.Prospect;
 import dev.deepwell.world.Stratum;
 import java.util.List;
@@ -56,22 +55,34 @@ public final class WhistleItem extends ExplorerItem {
     /** Consult the live bed blocks to exclude excavated sites and chunks from earlier releases. */
     public static BlockPos nearest(ServerWorld world, BlockPos from, int radius) {
         long seed = AbyssGenerator.seed(world.getChunkManager().getNoiseConfig());
-        var land = new Landform(seed);
         Stratum layer = Stratum.at(from.getY());
+        var cursor=new BlockPos.Mutable();
+        var wanted=Catalog.bed(layer);
         BlockPos result = null;
         double best = (double)radius * radius;
         for (int cx=(from.getX()-radius)>>4; cx<=(from.getX()+radius)>>4; cx++) {
             for (int cz=(from.getZ()-radius)>>4; cz<=(from.getZ()+radius)>>4; cz++) {
                 var chunk = world.getChunkManager().getWorldChunk(cx,cz);
                 if (chunk == null) continue;
-                Prospect plan = Prospect.previous(seed,land,cx,cz,layer);
-                if (plan == null) continue;
-                for (int n=0; n<2; n++) {
-                    var pos = new BlockPos(plan.bedX(n==1),plan.y(),plan.bedZ(n==1));
-                    double distance = pos.getSquaredDistance(from);
-                    if (distance <= best && chunk.getBlockState(pos).isOf(Catalog.bed(layer))) {
-                        result = pos;
-                        best = distance;
+                // The old terrain chose from these same three column pairs.
+                // Read live blocks at their original heights without generating
+                // absent chunks or relying on a second, repeating terrain model.
+                for(int i=0;i<3;i++){
+                    var plan=Prospect.columns(seed,cx,cz,layer,i);
+                    if(plan==null)break;
+                    for(int n=0;n<2;n++){
+                        int x=plan.bedX(n==1), z=plan.bedZ(n==1);
+                        int dx=x-from.getX(), dz=z-from.getZ(), h=dx*dx+dz*dz;
+                        if(h>best)continue;
+                        int limit=(int)Math.sqrt(best-h);
+                        int lo=Math.max(layer.bottom()+3,from.getY()-limit);
+                        int hi=Math.min(layer.top()-8,from.getY()+limit);
+                        for(int y=lo;y<=hi;y++){
+                            int dy=y-from.getY(), dist=h+dy*dy;
+                            if(dist>best || !chunk.getBlockState(cursor.set(x,y,z)).isOf(wanted))continue;
+                            best=dist;
+                            result=cursor.toImmutable();
+                        }
                     }
                 }
             }

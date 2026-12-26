@@ -41,7 +41,7 @@ final class Understory {
                 int x=tree?2+(int)((h>>>8)%12):(int)(h&15);
                 int z=tree?2+(int)((h>>>16)%12):(int)((h>>>4)&15);
                 Landform.Column col=columns[z*16+x];
-                if(col.radius<17||col.radius>92)continue;
+                if(col.radius<17||col.radius>214)continue;
                 int t=(int)((h>>>24)%100);
                 if(region==Stratum.SEA&&col.basin()&&!tree&&t<17) {
                     for(int y=Landform.SEA_Y-2;y>Landform.SEA_Y-10;y--) {

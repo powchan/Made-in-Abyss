@@ -111,15 +111,16 @@ public final class Species {
                 FabricEntityTypeBuilder.create(group,Hunter::new).dimensions(dims).trackRangeChunks(boss?10:6).build());
         else type=Registry.register(Registries.ENTITY_TYPE,id,
                 FabricEntityTypeBuilder.create(group,Resident::new).dimensions(dims).trackRangeChunks(6).build());
-        double speed=boss?.23:Math.max(.18,.305-.008*d.armor);
+        boolean bird=skill.equals("carrion");
+        double speed=bird?.22:boss?.23:Math.max(.18,.305-.008*d.armor);
         var attributes=MobEntity.createMobAttributes()
                 .add(EntityAttributes.GENERIC_ATTACK_DAMAGE,Math.max(1,d.damage))
                 .add(EntityAttributes.GENERIC_MAX_HEALTH,d.health)
                 .add(EntityAttributes.GENERIC_ARMOR,d.armor)
                 .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE,boss?.8:Math.min(.42,d.armor*.035))
-                .add(EntityAttributes.GENERIC_FOLLOW_RANGE,boss||aerial?36:hunter?21:15)
+                .add(EntityAttributes.GENERIC_FOLLOW_RANGE,bird?Shallows.BIRD_RANGE:boss||aerial?36:hunter?21:15)
                 .add(EntityAttributes.GENERIC_MOVEMENT_SPEED,speed)
-                .add(EntityAttributes.GENERIC_FLYING_SPEED,boss?.33:.39);
+                .add(EntityAttributes.GENERIC_FLYING_SPEED,bird?.30:boss?.33:.39);
         FabricDefaultAttributeRegistry.register(type,attributes);
         if(boss)return;
         int tint=Integer.parseInt(d.tint,16);
@@ -170,6 +171,15 @@ public final class Species {
     }
     public PathAwareEntity spawn(ServerWorld w,BlockPos p,SpawnReason why) {
         if(why==SpawnReason.NATURAL&&!background&&data.slot()<9)return null;
+        if(hunter&&Deepwell.inside(w)&&p.getY()>=Stratum.FOREST.bottom()){
+            if(why==SpawnReason.TRIGGERED)return null;
+            if(why==SpawnReason.NATURAL){
+                boolean rim=p.getY()>=Stratum.RIM.bottom();
+                if(rim?!skill.equals("crimsonjaw")||!Shallows.clearOfLanding(w,p):!skill.equals("carrion"))return null;
+                if(w.isPlayerInRange(p.getX()+.5,p.getY(),p.getZ()+.5,rim?30:24))return null;
+                if(!w.getEntitiesByType(type,new net.minecraft.util.math.Box(p).expand(64,48,64),Entity::isAlive).isEmpty())return null;
+            }
+        }
         if(boss||(hunter&&w.getDifficulty()==Difficulty.PEACEFUL)||!fits(w,p))return null;
         var entity=type.create(w);
         if(entity==null)return null;

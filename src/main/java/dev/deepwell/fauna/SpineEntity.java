@@ -18,7 +18,8 @@ public final class SpineEntity extends ThrownItemEntity {
     @Override protected Item getDefaultItem() { return Catalog.SPINE; }
     @Override protected float getGravity() { return .016f; }
     @Override protected void onEntityHit(EntityHitResult hit) {
-        if (getWorld().isClient || hit.getEntity() instanceof CarapaceEntity) return;
+        if (getWorld().isClient || hit.getEntity() instanceof CarapaceEntity
+                || dev.deepwell.wild.Shallows.protectedExplorer(hit.getEntity())) return;
         if (hit.getEntity() instanceof LivingEntity target && target.damage(getDamageSources().thrown(this,getOwner()),4))
             target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80));
     }

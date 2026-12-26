@@ -23,10 +23,9 @@ final class SiteBuilder {
     }
     static void generate(Chunk chunk,Landform land,long seed) {
         int x=chunk.getPos().getStartX(),z=chunk.getPos().getStartZ();
-        int x1=land.cellX(x+15),z1=land.cellZ(z+15);
-        for(int i=land.cellX(x);i<=x1;i++)for(int j=land.cellZ(z);j<=z1;j++)
-            for(Stratum layer:Stratum.values()) {
-                Landmark s=Landmark.forCell(seed,land,i,j,layer);
+        if(!land.containsLandmarks(x,z))return;
+        for(Stratum layer:Stratum.values()) {
+                Landmark s=Landmark.forCell(seed,land,0,0,layer);
                 if(!s.present())continue;
                 SiteBuilder b=new SiteBuilder(chunk,s,x,z);
                 if(b.intersects(-31,-31,31,31))b.raise();

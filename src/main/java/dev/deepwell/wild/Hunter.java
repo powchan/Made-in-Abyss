@@ -58,7 +58,7 @@ public final class Hunter extends HostileEntity {
         if(pos!=null)getNavigation().startMovingTo(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,1d);
     }
     @Override public void setTarget(LivingEntity target){
-        if(target==null||distracted==0)super.setTarget(target);
+        if(target==null||distracted==0&&Shallows.allows(this,target))super.setTarget(target);
     }
     public boolean enraged() {return getHealth()<=.5f*getMaxHealth();}
     @Override public boolean handleFallDamage(float f,float m,DamageSource s) {return !kind().flier&&super.handleFallDamage(f,m,s);}
@@ -87,16 +87,20 @@ public final class Hunter extends HostileEntity {
         goalSelector.add(2,new MeleeAttackGoal(this,1.03,false));
         targetSelector.add(1,new RevengeGoal(this));
         if(s.skill.equals("toll"))
-            targetSelector.add(2,new ActiveTargetGoal<>(this,PlayerEntity.class,true,t->t.isHolding(Items.GOLD_INGOT)));
+            targetSelector.add(2,new ActiveTargetGoal<>(this,PlayerEntity.class,true,t->Shallows.allows(this,t)&&t.isHolding(Items.GOLD_INGOT)));
         targetSelector.add(3,new ActiveTargetGoal<>(this,PlayerEntity.class,true,t->
-            (!s.swimmer||t.isTouchingWater())&&(s.boss||!t.isSneaking()||squaredDistanceTo(t)<
-                (dev.deepwell.depth.Gear.worn(t)==dev.deepwell.world.Stratum.FOREST?9:49))));
+            Shallows.allows(this,t)&&(!s.swimmer||t.isTouchingWater())&&(s.boss||!t.isSneaking()||squaredDistanceTo(t)<
+                (dev.deepwell.depth.Gear.worn(t)==dev.deepwell.world.Stratum.FOREST?9:s.skill.equals("carrion")?16:49))));
         // Only hunt unbonded wildlife. A named or fed animal is never selected by this goal.
         if(s.skill.equals("ambush")||s.skill.equals("dive")||s.skill.equals("harpoon")||s.skill.equals("rend"))
             targetSelector.add(4,new ActiveTargetGoal<>(this,Resident.class,70,true,false,t->
                     t instanceof Resident r&&!r.isPersistent()&&!r.hasCustomName()&&r.kind().data.damage()==0&&squaredDistanceTo(r)<64));
     }
-    @Override public boolean tryAttack(Entity t){return dazed==0&&windup==0&&super.tryAttack(t);}
+    // A bird's marked dive is its entire attack. MeleeAttackGoal can still
+    // steer it, but must not add a second bite between warnings.
+    @Override public boolean tryAttack(Entity t){
+        return dazed==0&&windup==0&&!kind().skill.equals("carrion")&&Shallows.allows(this,t)&&super.tryAttack(t);
+    }
     @Override public boolean damage(DamageSource src,float amount) {
         if(src.getAttacker() instanceof LivingEntity a&&a!=this){
             if(charging()&&move==Move.MIRROR&&src.getSource()==a&&a instanceof PlayerEntity
@@ -141,7 +145,7 @@ public final class Hunter extends HostileEntity {
         MARK(Shape.LINE,17,27), LIFT(Shape.CIRCLE,12,25), COLLAPSE(Shape.CIRCLE,14,32), SILENCE(Shape.RING,9,24),
         CHIMES(Shape.RING,9,30), CHOIR(Shape.RING,12,32), CYCLONE(Shape.RING,12,34), BLOOMSTORM(Shape.SELF,20,44),
         UNDERTOW(Shape.CONE,13,32), BALANCE(Shape.CONE,9,29), ORBIT(Shape.RING,11,36),
-        CARRION(Shape.CIRCLE,16,26), ORBPIERCER(Shape.CIRCLE,17,22), LUREFIN(Shape.LINE,11,24),
+        CARRION(Shape.CIRCLE,12,34), ORBPIERCER(Shape.CIRCLE,17,22), LUREFIN(Shape.LINE,11,24),
         TURBINID(Shape.LINE,17,23), PINCER(Shape.CONE,6,17),
         CRIMSONJAW(Shape.LINE,14,19), MIST(Shape.CIRCLE,12,29);
         final Shape shape;
@@ -175,6 +179,12 @@ public final class Hunter extends HostileEntity {
         }
         if(resist>0)resist--;
         if(pause>0)pause--;
+        if(getTarget()!=null&&!Shallows.allows(this,getTarget())){
+            setTarget(null);
+            getNavigation().stop();
+            windup=0;secondHit=false;
+            if(dazed==0)dataTracker.set(POSE,(byte)0);
+        }
         if(flight!=null)flight.update(w,distracted>0||dazed>0||windup>0,
                 kind().skill.equals("turbinid")&&sequence%2==1);
         if(distracted>0) {
@@ -197,7 +207,8 @@ public final class Hunter extends HostileEntity {
                 dataTracker.set(POSE,(byte)0);
                 pause=kind().boss?(enraged?34:54):68;
                 if(move==Move.TURBINID)pause=27;
-                if(move==Move.PINCER||move==Move.CRIMSONJAW)pause=46;
+                if(move==Move.PINCER||move==Move.CRIMSONJAW)pause=Shallows.rimJaw(this)?120:46;
+                if(move==Move.CARRION)pause=96;
                 if(move==Move.REND&&!secondHit){pause=4;secondHit=true;}
                 else secondHit=false;
             }
@@ -207,7 +218,8 @@ public final class Hunter extends HostileEntity {
         if(kind().skill.equals("orbpiercer"))trackQuarry(target);
         if(kind().skill.equals("carrion")&&target==null&&(age+getId())%220==0){
             boolean heard=false;
-            for(var p:w.getPlayers())if(!p.isCreative()&&!p.isSpectator()&&squaredDistanceTo(p)<32*32){
+            for(var p:w.getPlayers())if(!p.isCreative()&&!p.isSpectator()&&squaredDistanceTo(p)<32*32
+                    &&p.getBlockY()<dev.deepwell.world.Stratum.RIM.bottom()){
                 p.sendMessage(Text.translatable("deepwell.wild.carrion"),true);
                 heard=true;
             }
@@ -256,13 +268,20 @@ public final class Hunter extends HostileEntity {
         move=next;origin=getPos();aim=target.getPos();
         if(move==Move.ORBPIERCER)aim=aim.add(lead);
         windup=secondHit?12:next.delay+(kind().boss?4:0);
+        if(Shallows.rimJaw(this))windup=36;
         dataTracker.set(POSE,(byte)1);
         getNavigation().stop();
         getLookControl().lookAt(target);
         if(move==Move.CARRION){
             playSound(SoundEvents.ENTITY_PLAYER_HURT,1.5f,1.14f);
-            for(var bird:w.getEntitiesByType(kind().type,getBoundingBox().expand(14),Entity::isAlive))
-                if(bird!=this&&bird.getTarget()==null&&bird.canSee(target))bird.setTarget(target);
+            for(var ally:w.getEntitiesByType(kind().type,getBoundingBox().expand(10),Entity::isAlive)){
+                if(!(ally instanceof Hunter bird)||bird==this||bird.getTarget()!=null||!bird.canSee(target))continue;
+                bird.setTarget(target);
+                if(bird.getTarget()==target){
+                    bird.pause=Math.max(90,bird.pause);
+                    break;
+                }
+            }
         }else if(move==Move.MIMIC) {
             w.playSound(null,getBlockPos(),SoundEvents.GOAT_HORN_SOUNDS.get(2).value(),SoundCategory.HOSTILE,.54f,1.44f);
             if(target instanceof PlayerEntity p)p.sendMessage(Text.translatable("deepwell.wild.echo"),true);
@@ -271,7 +290,7 @@ public final class Hunter extends HostileEntity {
         warn(w,false);
     }
 
-    private double radius(){return (move==Move.COLLAPSE?3.25:move==Move.HAMMER||move==Move.MIST?2.75:2.15)+(kind().boss?.6:0);}
+    private double radius(){return (move==Move.CARRION?1.5:move==Move.COLLAPSE?3.25:move==Move.HAMMER||move==Move.MIST?2.75:2.15)+(kind().boss?.6:0);}
     private double reach(){return Math.max(move.reach,move.shape==Shape.LINE?aim.distanceTo(origin)+.1:0);}
     private Vec3d forward(){
         Vec3d f=aim.subtract(origin).multiply(1,0,1);
@@ -351,7 +370,7 @@ public final class Hunter extends HostileEntity {
     }
     private void release(ServerWorld w) {
         warn(w,true);
-        if(flight!=null&&(move==Move.TURBINID||move==Move.CRIMSONJAW))flight.launch(aim);
+        if(flight!=null&&(move==Move.TURBINID||move==Move.CRIMSONJAW)&&!Shallows.rimJaw(this))flight.launch(aim);
         if(move==Move.BLOOMSTORM) {heal(enraged?15:10);return;}
         if(move==Move.SIPHON) {
             for(var ally:w.getEntitiesByClass(Hunter.class,getBoundingBox().expand(7),e->e!=this&&!e.kind().boss&&e.getHealth()>4&&canSee(e))) {
@@ -371,12 +390,13 @@ public final class Hunter extends HostileEntity {
         if(getTarget()!=null&&!(getTarget() instanceof PlayerEntity))strike(w,getTarget());
     }
     private void strike(ServerWorld w,LivingEntity victim) {
-        if(!victim.isAlive()||victim.getWorld()!=w||!touches(victim.getPos()))return;
+        if(!victim.isAlive()||victim.getWorld()!=w||!touches(victim.getPos())||!Shallows.allows(this,victim))return;
         if(!(flight==null?canSee(victim):flight.canReach(w,victim)))return;
         if(move==Move.LUREFIN&&!victim.isTouchingWater())return;
         if(victim.isSneaking()&&(move==Move.GUST||move==Move.CYCLONE||move==Move.CHOIR))return;
         if(!victim.isOnGround()&&(move==Move.HAMMER||move==Move.CHIMES||move==Move.SURF&&!victim.isTouchingWater()))return;
         float amount=kind().data.damage()+(enraged?2:0);
+        if(Shallows.rimJaw(this))amount=2;
         if(move==Move.MIMIC||move==Move.SNARE||move==Move.LIFT||move==Move.MARK)amount*=.5f;
         if(!victim.damage(getDamageSources().mobAttack(this),amount))return;
         switch(move){
@@ -392,7 +412,7 @@ public final class Hunter extends HostileEntity {
             case ORBPIERCER -> give(victim,StatusEffects.POISON,140,1);
             case LUREFIN -> give(victim,StatusEffects.DARKNESS,54,0);
             case TURBINID -> impulse(victim,.73,.15);
-            case CRIMSONJAW -> impulse(victim,.45,.11);
+            case CRIMSONJAW -> {if(!Shallows.rimJaw(this))impulse(victim,.45,.11);}
             case PINCER -> give(victim,StatusEffects.SLOWNESS,34,3);
             case MIST -> {
                 give(victim,StatusEffects.SLOWNESS,56,4);

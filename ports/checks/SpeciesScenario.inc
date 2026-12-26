@@ -77,8 +77,11 @@
             require(idle.getTarget()==target&&busy.getTarget()==oldPrey,
                     "Carrion call missed idle ally or replaced an existing target");
             float before=target.getHealth();
+            require(bird.getMaxHealth()==18&&bird.getArmor()==1,"Unexpected canopy bird attributes");
+            require(!bird.touches(target.getPos().add(1.8,0,0)),"Carrion dive escaped the warning circle");
             release(bird);
-            require(target.getHealth()<before&&bird.getVelocity().x>0,"Carrion dive did not connect");
+            require(target.getHealth()==before-3&&bird.getVelocity().x>0,"Carrion dive damage changed");
+            require(!bird.tryAttack(target),"Unmarked melee hit between dives");
         }
         private void pursuit(Vec3d origin){
             var dragon=hunter(5,origin);

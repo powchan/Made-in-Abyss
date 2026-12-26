@@ -13,10 +13,10 @@ from parity import verify
 from bundle import OUT, ROOT, MOD_VERSION
 from fetch import CACHE, digest
 
-DEST=ROOT/'review'/'还原篇'
+DEST=ROOT/'review'/'大穴'
 PACK=DEST/'安装包'
 SITES=('rim','forest','fault','goblets','sea','city','vortex')
-VER='2.2.0-beta.3'
+VER='2.2.0-beta.4'
 
 def save(name,obj):
     (DEST/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n','utf8')
@@ -27,9 +27,14 @@ def package(rows):
         inspect(row)
         with ZipFile(OUT/row['filename']) as archive:
             keys=set(archive.namelist())
-            for file in ('world/Landmark','world/FossilCity','wild/AerialHunt','world/HollowVillage','world/LastDive','world/CliffRefuge','ruins/SiteUse'):
+            for file in ('wild/Shallows','world/Landmark','world/FossilCity','wild/AerialHunt','world/HollowVillage','world/LastDive','world/CliffRefuge','ruins/SiteUse'):
                 assert f'dev/deepwell/{file}.class' in keys
             assert 'deepwell-site-fauna.json' in keys
+            assert b'containsLandmarks' in archive.read('dev/deepwell/world/Landform.class')
+            assert b'historical' in archive.read('dev/deepwell/wild/HuntingGround.class')
+            assert b'columns' in archive.read('dev/deepwell/explore/WhistleItem.class')
+            assert b'expose' in archive.read('dev/deepwell/world/DigSites.class')
+            assert b'hypot' in archive.read('dev/deepwell/block/AnchorBlock.class')
             assert 'dev/deepwell/item/DrillItem.class' not in keys
             assert 'dev/deepwell/item/LegacyCompassItem.class' in keys
             assert not any(k.endswith('/bedrock_drill.json') and k.startswith('data/') for k in keys)
@@ -94,7 +99,7 @@ def report(rows):
                 failures=[el.tag for el in case if el.tag in ('error','failure','skipped')]
                 assert not failures,(case.attrib,failures)
                 suites[kind].append(case.get('classname')+' '+case.get('name'))
-    assert len(suites['unit'])>=33 and len(suites['gameTest'])>=38
+    assert len(suites['unit'])>=34 and len(suites['gameTest'])>=40
     tested=[]
     clients=[]
     for row in rows:
@@ -117,19 +122,19 @@ def report(rows):
     names='、'.join(f"{s['game']} {s['loader'].title()}" for s in tested)
     extra='、'.join(f"{c['game']} {c['loader'].title()}" for c in clients)
     round_trip=f"另用 {extra} 客户端复测了七层连通、自然力场、读档和返回主世界。\n" if extra else ""
-    (DEST/'先读我.txt').write_text(f"""来自深渊   {VER}   还原篇
+    (DEST/'先读我.txt').write_text(f"""来自深渊   {VER}   大穴
 
 先双击《七层地标手记.html》。手记可以离线看，里面有七层实拍、主副手对照和选包入口。下载时请保留旁边的“安装包”文件夹，也可以直接在文件夹里取包。
 
 第一次试建议用 Minecraft Java 1.20.4 Fabric，并在对应的游戏实例里安装 Fabric API。喜欢 Forge 也可以用 1.20.1 Forge。请按游戏小版本和加载器各自匹配，mods 目录只留一份来自深渊。多人联机时，客户端和服务端用相同的模组包。
 
-重要变更。新旧存档里的导流锚均已失效。七到六、六到五，上升前都要主手拿一件一级或特级遗物，潜行朝空气右键消耗。每件只保护当前层。未受保护时触发上升诅咒，或直接上穿层界，七层会死亡，六层会成骸。回到主世界后再用同样方法消耗一件才能复原。\n\n用新世界，或者先备份再用存档副本。旧区块不会补建。新旧区块的交界处可能只有半座地标。升级后请勿把同一个存档交回旧版打开。
+这一版把每隔 176 格重复的井口合为一座大穴。一层警戒石只会响，二层最多引来附近已有的一只泣尸鸟。\n打开《设定对照.html》查名称、玩法和出处。原始资料在 canon-review.md 和 registry-audit.tsv。\n\n新旧存档里的导流锚均已失效。七到六、六到五，上升前都要主手拿一件一级或特级遗物，潜行朝空气右键消耗。每件只保护当前层。未受保护时触发上升诅咒，或直接上穿层界，七层会死亡，六层会成骸。回到主世界后再用同样方法消耗一件才能复原。\n\n用新世界，或者先备份再用存档副本。旧区块不会补建。新旧区块的交界处可能只有半座地标。升级后请勿把同一个存档交回旧版打开。
 在工作台正中放指南针，正上方放钻石，正下方放红石粉，指南针两侧各放一块铜锭。主世界里站在安全地面上，拿星之罗盘朝空气右键就能进入第一层。主世界不会放置入口方块。记住深渊侧的返程锚门，右键它就能回到这次出发的位置。多人共用时各自返回。旧存档里的基岩钻首次朝空气使用会换成罗盘。
-进深渊后，主手测线盘，副手纸，朝空气右键。找不到桥就按住潜行再试。主手换成纸点地标台面能带走拓片。收齐七种，加一枚指南针，在工作台做七层立体地图。可以跳过收集，全程没有剧情锁。
+进深渊后，主手测线盘，副手纸，朝空气右键。每层只生成一处主地标，潜行也指向同一处。主手换成纸点地标台面能带走拓片。收齐七种，加一枚指南针，在工作台做七层立体地图。可以跳过收集，全程没有剧情锁。
 
 这个版本有 {versions} 个游戏版本，Fabric {counts['fabric']} 份、Forge {counts['forge']} 份。所有 JAR 都核对了内容、配方、战利品、双语资源和哈希值。文件名与详情见《安装包校验.json》。
 1.20.4 Fabric 开发环境通过 {len(suites['unit'])} 项单元测试和 {len(suites['gameTest'])} 项 GameTest。\n{round_trip}地标实拍用的是 1.20.4 Fabric 客户端。测试先在主世界使用星之罗盘，再用测试程序移到自然生成的地标，切换创造模式和夜视拍摄。野兽由测试程序摆位拍摄，广场两位居民由游戏生成。
-实际启动并重载独立服的组合有 {names}。其中 1.20.4 Fabric 以两名模拟玩家另测越层保护、成骸存档、诊疗、交易、刻名、欠账与还款。详细结果见《实测记录.json》。没有逐包进入游戏，也没有用纯生存从头走完七层。
+实际启动并重载独立服的组合有 {names}。其中 1.20.4 Fabric 以两名模拟玩家另测越层保护、成骸存档、诊疗、交易、刻名、欠账与还款。完整记录在发布页对应的 report.json 里。没有逐包进入游戏，也没有用纯生存从头走完七层。
 
 这是 2.2.0 预发布版。GitHub 正式包和在线攻略仍对应 2.1.0。
 """,'utf-8-sig')

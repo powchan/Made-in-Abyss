@@ -6,6 +6,24 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class LandformTest {
+    @Test void neverWrapBackIntoTheShaft() {
+        for (long seed=-128;seed<=127;seed++) {
+            Landform land=new Landform(seed);
+            var centre=land.axis(0,0);
+            assertTrue(land.column(centre.x(),centre.z()).radius<2);
+            for(int d:new int[]{-29999000,-528,-352,-176,176,352,528,29999000}) {
+                for(int i=0;i<3;i++) {
+                    int x=centre.x()+(i==0?0:d), z=centre.z()+(i==1?0:d);
+                    assertEquals(centre,land.axis(x,z));
+                    var c=land.column(x,z);
+                    assertTrue(c.radius>120);
+                    assertTrue(c.rock(227) && c.rock(93) && c.rock(-188) && c.rock(-288));
+                    assertFalse(land.containsLandmarks(x & ~15,z & ~15));
+                }
+            }
+        }
+    }
+
     @Test void everySeedHasUnsealedCrossingsAndBuildableLedges() {
         for (long seed : new long[]{0, -4, 51234, 23017000, Long.MIN_VALUE, Long.MAX_VALUE}) {
             Landform land = new Landform(seed);

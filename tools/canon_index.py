@@ -1,0 +1,396 @@
+"""Generate a self-contained Chinese field index. Use --check for a read-only comparison."""
+import argparse
+import csv
+from html import escape
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+TABLE = ROOT / "docs/registry-audit.tsv"
+REVIEW = ROOT / "docs/canon-review.md"
+OUT = ROOT / "review/大穴/设定对照.html"
+FIELDS = "分类 ID 中文名 英文名 适用层或来源层 是否停用 机制与取得条件 来源类别 原作对应置信度 原作依据或核对范围 原作差距与后续建议 项目证据 版本范围".split()
+DIGITS = "一二三四五六七"
+ROMAN = ("Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ")
+
+
+def layers(area):
+    """Index by provenance, without mistaking 深渊七层 (all) for the seventh layer."""
+    if area in ("深渊七层","主世界及七层","深渊至主世界"):
+        return "1234567*" + ("0" if "主世界" in area else "")
+    groups = set()
+    if "主世界" in area:
+        groups.add("0")
+    for i, num in enumerate(DIGITS, 1):
+        if num in area:
+            groups.add(str(i))
+            if num + "层起" in area or num + "至七层" in area:
+                groups.update(str(j) for j in range(i, 8))
+    if not groups or "通用" in area or "跨维度" in area:
+        groups.add("*")
+    return "".join(sorted(groups))
+
+
+def verdict(row):
+    status, source, certainty, gap = row[5], row[7], row[8], row[10]
+    if status in ("是","旧用途停用") or "旧版兼容" in source:
+        return "old"
+    if re.search(r"待核|待查|尚待确认|待正文|仍需核对", source + certainty + gap):
+        return "todo"
+    if "题材对应" in source or "有依据" in source or "原作对应" in source:
+        return "basis"
+    return "game"
+
+
+def inline(text):
+    def link(m):
+        title, url = m.groups()
+        if url.startswith("https://"):
+            return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{title}↗</a>'
+        return f'<a href="#index">{title}</a>'
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, escape(text))
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    return re.sub(r"\x60([^\x60]+)\x60", r"<code>\1</code>", s)
+
+
+def read_notes():
+    notes, levels, heading = [], [], "范围与来源"
+    code = False
+    for line in REVIEW.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if line.startswith("```"):
+            code = not code
+            continue
+        if code or line.startswith("要重跑") or not line or line.startswith("# "):
+            continue
+        if line.startswith("## "):
+            heading = line[3:]
+            continue
+        if line.startswith("### "):
+            heading = line[4:]
+            continue
+        label, text, scope = heading, line.removeprefix("- "), ""
+        if line.startswith("|"):
+            parts = [s.strip() for s in line.strip("|").split("|")]
+            if parts[0].strip("-: ") == "" or parts[0] in ("深界与原作深度","核对项","装备","对照"):
+                continue
+            if len(parts) == 3 and parts[0][0] in DIGITS:
+                num, name, depth = re.split(r"\s*·\s*|，", parts[0], maxsplit=2)
+                if num != DIGITS[len(levels)]:
+                    raise ValueError("Check layer order in canon-review.md")
+                levels.append([name,depth,inline(parts[1]),inline(parts[2])])
+                scope = str(len(levels))
+                label, text = name + " · " + depth, parts[1]+" "+parts[2]
+            elif len(parts) == 4 and parts[0].startswith("2.2.0-"):
+                label = parts[0]
+                text = f"每个种子查到 {parts[1]} 个井心。12,288 次外围查询中，{parts[2]} 次指向另一座井。中央缺井 {parts[3]} 次。"
+            elif len(parts) == 4:
+                scope = "1"
+                label = parts[0]
+                text = f"生命值从 {parts[1]} 降到 {parts[2]}，一次反击损失 {parts[3]} 点。"
+            else:
+                label, text = parts[0], " ".join(parts[1:])
+        if not scope and text[:2] in (ch+"层" for ch in DIGITS):
+            scope = str(DIGITS.index(text[0])+1)
+        if not scope and heading=="规则与冲突":
+            scope = "*"
+        notes.append([label, inline(text), scope, text,
+                      bool(re.search(r"待核|待查|未确认|需核|未给出|需要对照|还不能|不足以", text))])
+    if len(levels)!=7:
+        raise ValueError("Need one reference paragraph per layer")
+    return levels,notes
+
+
+def read_rows():
+    with TABLE.open(encoding="utf-8-sig",newline="") as f:
+        reader = csv.reader(f,delimiter="\t")
+        if next(reader)!=FIELDS:
+            raise ValueError("Unexpected audit columns")
+        rows = []
+        keys = set()
+        for n,row in enumerate(reader,2):
+            key = tuple(row[:2])
+            if len(row)!=len(FIELDS) or not all(row) or key in keys:
+                raise ValueError(f"Incomplete or duplicate record on line {n}")
+            keys.add(key)
+            rows.append(row+[layers(row[4]),verdict(row)])
+    if not rows:
+        raise ValueError("Empty registry ledger")
+    return rows
+
+
+PAGE = r"""<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>设定对照 · 来自深渊</title>
+<style>
+:root{--ink:#243b48;--grey:#48606a;--mist:#d7e4e8;--red:#933f38;--paper:#fffcf5;--edge:#c5d0d0;--serif:Georgia,"Songti SC",SimSun,serif}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ec;color:var(--ink);font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+main,header,footer{width:min(1100px,92%);margin:auto}
+a{color:var(--red);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+button,select,input{font:inherit;color:inherit;background:var(--paper);border:1px solid #afbec1;border-radius:7px;min-height:44px;padding:7px 12px;max-width:100%;min-width:0}
+button,select,summary{cursor:pointer;touch-action:manipulation}
+button:hover,summary:hover{background:#e8efef}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:disabled{opacity:.46;cursor:default}
+:focus-visible{outline:3px solid #a74139;outline-offset:3px}
+.morning{position:relative;background:linear-gradient(#b9d1dd 0%,#deeaec 62%,#fff4da 97%);border-bottom:1px solid #b8cace;isolation:isolate}
+.sky{position:absolute;inset:auto 0 0;width:100%;height:93%;z-index:-1}
+header{padding:21px 0 45px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.92rem;letter-spacing:.06em}
+.top a{background:var(--paper);padding:8px 13px;border-radius:30px;text-decoration:none;border:1px solid #b5c1c2}
+h1,h2,h3{font-family:var(--serif);line-height:1.25;margin:0}
+h1{margin:33px 0 12px;font-size:clamp(2.2rem,4.3vw,3.35rem);letter-spacing:.11em}
+h1:before{content:"";display:inline-block;width:.15em;height:.86em;background:var(--red);margin-right:.35em}
+p{margin:.5em 0}header p{max-width:63%;text-wrap:pretty}
+small,.small,label{font-size:.89rem;color:var(--grey)}
+h2{font-size:1.38rem;margin-bottom:14px}
+section{margin:29px 0}
+#choose{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+#choose button{display:flex;flex-direction:column;align-items:start;padding:10px 12px;font-weight:600}
+#choose b{font:600 1rem var(--serif);color:var(--red)}
+#choose button[aria-pressed=true] b{color:#ffcfb4}
+#summary{margin-top:13px}
+.note{background:#e7eff0;border-left:4px solid #6d8893;padding:14px 19px;border-radius:0 10px 10px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:8px}
+.note h3{font-size:1.13rem}.note strong{color:var(--red)}
+#inputs{display:grid;gap:12px;grid-template-columns:minmax(220px,1.8fr) 1fr 1fr 1fr auto;align-items:end}
+label{display:block}input,select{display:block;width:100%;font-size:1rem;color:var(--ink);margin-top:5px;height:47px}
+#clear{background:var(--red);color:white;border-color:var(--red);height:47px}
+#hits{scroll-margin-top:1rem}
+.bar,.pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:18px 0 9px}
+.bar strong{font-size:1.08rem}
+.pager{justify-content:center;gap:16px}
+#list{background:var(--paper);border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+details+details{border-top:1px solid var(--edge)}
+summary{list-style:none;display:grid;align-items:center;grid-template-columns:minmax(0,1.65fr) minmax(0,.85fr) minmax(0,.74fr) minmax(0,.64fr) 20px;gap:12px;padding:14px 17px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:var(--red);font-size:1.25rem}
+details[open] summary:after{content:"−"}
+details[open] summary{background:#e5edef}
+summary span,dd,code,.ref{overflow-wrap:anywhere;min-width:0}
+summary strong{display:block;line-height:1.4}
+code{font-size:.85rem;color:var(--grey)}
+.badge{background:#edf0ec;color:#40565b;font-size:.84rem;font-weight:600;padding:3px 9px;border-radius:6px;width:fit-content}
+.basis{background:#dcebf1;color:#234b60}
+.todo{color:#843931;background:#f5e2d8}
+.old{background:#e7e2df;color:#684c49}
+dl{padding:15px 19px 20px;display:grid;grid-template-columns:9rem minmax(0,1fr);gap:8px;margin:0}
+dd{margin:0}dt{color:var(--grey);font-size:.92rem}dt:last-of-type,dd:last-child{padding-bottom:2px}
+.ref{border-left:3px solid #afbec1;padding:3px 17px;margin:18px 0}
+.ref h3{font-size:1.05rem}.ref p{margin:.2em 0}
+#refs{margin-top:18px}#refs summary{display:flex;justify-content:space-between;background:#dfe9eb;font-weight:bold;border-radius:7px}
+footer{border-top:1px solid var(--edge);margin-top:36px;padding:21px 0 35px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+[hidden]{display:none!important}
+@media(max-width:900px){#inputs{grid-template-columns:1fr 1fr 1fr auto}#inputs label:first-child{grid-column:1/-1}
+#choose{grid-template-columns:repeat(4,1fr)}#choose button{flex-direction:row;align-items:center;gap:8px}header p{max-width:73%}}
+@media(max-width:620px){header{padding:14px 0 28px}header p{max-width:94%}.sky{opacity:.32}.top{font-size:.81rem;letter-spacing:0}
+h1{margin-top:22px}h2{font-size:1.23rem}#choose{grid-template-columns:1fr 1fr}#choose button{padding:8px 10px}
+#inputs{grid-template-columns:1fr 1fr;gap:8px}select{padding:5px}section{margin-top:23px}
+.pair{display:block}.pair>div+div{margin-top:10px}
+summary{grid-template-columns:minmax(0,1fr) auto auto;gap:5px 9px;padding:12px}
+summary span:first-child{grid-column:1/3}summary:after{grid-column:3;grid-row:1}
+summary .badge{grid-column:2/4}summary .area{grid-column:1/-1;grid-row:2}
+dl{grid-template-columns:1fr;padding:12px;gap:0}dt{font-weight:600}dd{margin-bottom:9px}
+.pager{gap:7px}.pager button{padding:6px 9px}}
+</style></head>
+<body id="top"><div class="morning">
+<svg class="sky" aria-hidden="true" viewBox="0 0 1200 310" preserveAspectRatio="xMaxYMax slice">
+<circle cx="996" cy="156" r="82" fill="#fdf9e8" opacity=".78"/>
+<path fill="#b4cbd1" d="M580 310L668 272 741 274 762 247 825 239 854 176 878 183 890 219 935 220 952 302 1020 310 1068 173 1096 180 1107 124 1141 127 1167 112 1200 119V310Z"/>
+<path fill="#839fa9" d="M702 310L746 290 801 282 820 241 849 247 853 214 885 222 913 287 965 310 1032 310 1071 264 1082 230 1103 231 1119 165 1144 171 1170 135 1200 138V310Z"/>
+<path d="M705 262Q884 180 1190 229M782 275Q955 205 1180 244" stroke="#eff2e8" opacity=".65" fill="none" stroke-width="5"/>
+<path fill="#536f7b" d="M788 310L837 284 885 279 889 297 909 310M1052 310L1089 288 1091 264 1143 261 1158 206 1191 198 1200 170V310Z"/>
+</svg>
+<header><div class="top"><strong>来自深渊　/　探窟资料</strong><a href="七层地标手记.html">返回七层地标手记</a></div>
+<h1>设定对照</h1>
+<p>从一层或一个名字查起，看看原作写到了哪里，游戏又改了哪些地方。</p>
+<small>含后续情节。正文可离线看，打开出处需要联网。</small></header></div>
+<main>
+<section aria-labelledby="layerTitle"><h2 id="layerTitle">按深界查阅</h2>
+<div id="choose"></div><div id="summary"></div></section>
+<section id="index"><h2>查找条目</h2>
+<div id="inputs">
+<label>全文或 ID<input type="search" id="term" placeholder="如 生骸村、city_mist" autocomplete="off"></label>
+<label>适用层或来源层<select id="zone"><option value="">全部层级</option></select></label>
+<label>资源种类<select id="kind"><option value="">全部种类</option></select></label>
+<label>核对结论<select id="state"><option value="">全部结论</option><option value="basis">原作有据</option><option value="game">游戏设计</option><option value="todo">细节待核</option><option value="old">旧档兼容</option><option value="rare">取得受限</option></select></label>
+<button id="clear">清空条件</button></div>
+<p class="small">“原作有据”只说明题材能找到出处。点开条目可看具体改编。未查到依据的部分仍有待核实。</p>
+<div id="hits" class="bar"><strong id="count" role="status"></strong><a id="jump" href="#refs">阅读核对笔记</a></div>
+<div id="list"></div>
+<div class="pager" id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+<details id="refs"><summary id="refTitle">核对笔记与出处</summary><div id="notes"></div></details>
+<p class="small" id="scope"></p>
+<noscript>请在浏览器中允许本地脚本，以便查看随页面保存的资料。</noscript>
+</section></main>
+<footer><a href="七层地标手记.html">七层地标手记</a><small>来自深渊 · 非官方同人模组</small><a href="#top">回到页首 ↑</a></footer>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const {rows,notes,levels,roman} = JSON.parse(el('data').textContent);
+const labels = {basis:'原作有据',game:'游戏设计',todo:'细节待核',old:'旧档兼容'};
+const stateText = {'是':'已停用','否':'未停用','限制取得':'取得受限','旧用途停用':'仅旧用途停用'};
+const norm = v => v.normalize('NFKC').toLowerCase();
+const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const corpus = rows.map(r=>norm([...r.slice(0,13),labels[r[14]],stateText[r[5]]].join(' ')));
+const referenceCorpus = notes.map(n=>norm(n[0]+' '+n[3]));
+const limit = 20;
+let page = 0, matches = [], matchesNotes = [];
+function collect(q,z,k,s){
+  const words = norm(q.trim()).split(/\s+/).filter(Boolean);
+  const full = norm(q.trim());
+  const docMatches = [], exact = [], others = [], named = [];
+  const accepts = text => words.every(w=>text.includes(w));
+  rows.forEach((r,i)=>{
+    if(z && !r[13].includes(z))return;
+    if(k && r[0]!==k)return;
+    if(s && (s==='rare' ? r[5]!=='限制取得' : s!==r[14]))return;
+    if(!accepts(corpus[i]))return;
+    if(full && [r[1],r[1].split(':').pop(),r[2],r[3]].some(v=>norm(v)===full))exact.push(i);
+    else if(full && accepts(norm(r[1]+' '+r[2]+' '+r[3])))named.push(i);
+    else others.push(i);
+  });
+  notes.forEach((r,i)=>{
+    if(z && r[2]!==z)return;
+    if(s==='todo'&&!r[4])return;
+    if(s==='old'&&!/旧|存档|兼容/.test(referenceCorpus[i]))return;
+    if(s==='basis'&&!r[1].includes('https://'))return;
+    if(s==='game'&&!/游戏|模组|改编|简化/.test(referenceCorpus[i]))return;
+    if(s==='rare'&&!/取得|材料|旧猎手/.test(referenceCorpus[i]))return;
+    if(accepts(referenceCorpus[i]))docMatches.push(i);
+  });
+  return [exact.concat(named,others),docMatches];
+}
+function sourceText(raw){
+  const urls = raw.match(/https:\/\/[a-zA-Z0-9./?_=&#%:-]+/g)||[];
+  if(!urls.length)return '见本页核对笔记。项目资料未列出可直接对应的原作出处。';
+  return urls.map(url=>{
+    const u = new URL(url);
+    const title = u.hostname.endsWith('takeshobo.co.jp') ? '竹书房' :
+                  u.hostname==='miabyss.com' ? '动画官网' : u.hostname;
+    return '<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+
+           esc(title+' · '+u.pathname.split('/').filter(Boolean).pop())+' ↗</a>';
+  }).join('　');
+}
+function record(i){
+  const r=rows[i];
+  const [type,id,name,en,zone,disabled,rule,source,confidence,refs,delta,file,version,,verdict]=r;
+  const label = labels[verdict];
+  const notes = [
+    ['游戏中的作用',esc(rule)],['与原作的差别',esc(delta)],
+    ['核对结论',esc(source)+' · '+esc(confidence)],
+    ['依据',sourceText(refs)],['使用状态',esc(stateText[disabled]||disabled)+' · '+esc(version)],
+    ['英文名',esc(en)],['项目文件','<code>'+esc(file)+'</code>']
+  ];
+  const restriction = disabled==='限制取得' ? ' · 取得受限' : '';
+  return '<details><summary><span><strong>'+esc(name)+'</strong><code>'+esc(id)+'</code></span>'+
+         '<span class="area small">'+esc(zone)+'</span><span class="small">'+esc(type+restriction)+'</span>'+
+         '<span class="badge '+verdict+'">'+label+'</span></summary><dl>'+
+         notes.map(([key,v])=>'<dt>'+key+'</dt><dd>'+v+'</dd>').join('')+'</dl></details>';
+}
+function draw(){
+  const pages = Math.ceil(matches.length/limit);
+  const subset = matches.slice(page*limit,(page+1)*limit);
+  el('count').textContent = '资源记录 '+matches.length.toLocaleString('zh-CN')+' 条';
+  el('list').innerHTML = subset.length ? subset.map(record).join('') :
+    '<div style="padding:16px">'+(matchesNotes.length ?
+       '登记表里没有匹配条目。下方核对笔记中有相关内容。' :
+       '没有匹配的记录。试试只输入名称的一部分，或清空筛选条件。')+'</div>';
+  el('pager').hidden = pages<=1;
+  el('prev').disabled = page===0;
+  el('next').disabled = page+1>=pages;
+  el('page').textContent = '第 '+(page+1)+' / '+pages+' 页';
+}
+function locationInfo(z){
+  Array.from(el('choose').children).forEach((btn,i)=>{
+    btn.setAttribute('aria-pressed',String(i+1===Number(z)));
+  });
+  const layer = levels[Number(z)-1];
+  el('summary').innerHTML = layer ?
+    '<div class="note"><h3>'+esc(layer[0])+' · '+esc(layer[1])+
+    '</h3><div class="pair"><div><strong>原作资料</strong><p>'+layer[2]+
+    '</p></div><div><strong>游戏里的取舍</strong><p>'+layer[3]+'</p></div></div></div>' :
+    '<div class="small">点一个深界看原作环境和模组差别，再点一次返回全部。原作深度以米计，游戏每层高 96 格。</div>';
+}
+function refresh(){
+  const z=el('zone').value;
+  [matches,matchesNotes] = collect(el('term').value,z,el('kind').value,el('state').value);
+  locationInfo(z);
+  page=0;
+  draw();
+  const noteCount = matchesNotes.length;
+  el('refTitle').textContent = '核对笔记与出处 · '+noteCount+' 条';
+  el('notes').innerHTML = '<p class="small">笔记按关键词、层级和结论查找，不受资源种类限制。</p>'+
+    matchesNotes.map(i=>'<article class="ref"><h3>'+esc(notes[i][0])+'</h3><p>'+notes[i][1]+'</p></article>').join('');
+  el('jump').hidden = el('refs').hidden = !noteCount;
+  el('jump').textContent = '核对笔记 '+noteCount+' 条 ↓';
+  if(!matches.length && noteCount)el('refs').open=true;
+}
+function turn(delta){
+  page=Math.max(0,Math.min(page+delta,Math.ceil(matches.length/limit)-1));
+  draw();
+  el('hits').scrollIntoView({block:'start'});
+  el('count').focus({preventScroll:true});
+}
+levels.forEach(([name],i)=>{
+  const n=String(i+1);
+  const b=document.createElement('button');
+  b.innerHTML='<b>'+roman[i]+'</b>'+esc(name);
+  b.setAttribute('aria-controls','summary list');
+  b.onclick=()=>{el('zone').value=el('zone').value===n?'':n; refresh();};
+  el('choose').append(b);
+  el('zone').add(new Option(roman[i]+' '+name,n));
+});
+el('zone').add(new Option('主世界','0'));
+el('zone').add(new Option('通用或未分层','*'));
+const categories=Array.from(new Set(rows.map(r=>r[0])));
+for(const kind of categories)el('kind').add(new Option(kind,kind));
+el('count').tabIndex=-1;
+el('scope').textContent='这份清单有 '+rows.length.toLocaleString('zh-CN')+
+  ' 条登记记录。方块、同名物品、配方、解锁和掉落分别列出，表内总数不能用来衡量玩法数量。';
+el('prev').onclick=()=>turn(-1);
+el('next').onclick=()=>turn(1);
+el('jump').onclick=()=>{el('refs').open=true;};
+el('clear').onclick=()=>{
+  for(const id of ['term','zone','kind','state'])el(id).value='';
+  el('refs').open=false;
+  refresh();
+  el('term').focus();
+};
+for(const id of ['zone','kind','state'])el(id).onchange=refresh;
+el('term').oninput=refresh;
+refresh();
+</script>
+</body></html>
+"""
+
+
+def build():
+    levels, notes = read_notes()
+    rows = read_rows()
+    payload = json.dumps(dict(levels=levels,notes=notes,rows=rows,roman=ROMAN),
+                         ensure_ascii=False,separators=(",",":")).replace("<",r"\u003c")
+    page = PAGE.replace("__PAYLOAD__",payload)
+    if page.count("</script>") != 2 or len(notes) < 7:
+        raise ValueError("Malformed offline index")
+    print(f"{len(levels)} layers, {len(notes)} notes, {len(rows)} resource records")
+    return page.encode("utf-8")
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check",action="store_true",help="compare existing HTML with current sources")
+    opts = parser.parse_args()
+    content = build()
+    if opts.check:
+        if not OUT.is_file() or OUT.read_bytes()!=content:
+            raise SystemExit("Index is stale. Regenerate with python -X utf8 tools/canon_index.py")
+    else:
+        OUT.parent.mkdir(parents=True,exist_ok=True)
+        OUT.write_bytes(content)

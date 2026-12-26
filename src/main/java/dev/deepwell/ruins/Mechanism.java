@@ -85,9 +85,32 @@ public class Mechanism extends Block {
         }
         return ActionResult.CONSUME;
     }
+    // A false call or alarm in the forest can attract one nearby bird. Repeated
+    // alarms must never create a flock or redirect an existing fight.
+    private static void alertBird(ServerWorld w,ServerPlayerEntity p) {
+        var bird=Species.site(0);
+        Hunter closest=null;
+        double best=100;
+        for(var h:w.getEntitiesByClass(Hunter.class,p.getBoundingBox().expand(10),
+                h->h.isAlive()&&h.kind()==bird&&h.squaredDistanceTo(p)<=100)){
+            if(h.getTarget()==p)return;
+            double distance=h.squaredDistanceTo(p);
+            if(h.getTarget()==null&&distance<=best&&h.canSee(p)){
+                closest=h;
+                best=distance;
+            }
+        }
+        if(closest!=null)closest.setTarget(p);
+    }
     static boolean alert(ServerWorld w,ServerPlayerEntity p,BlockPos pos,Band b) {
+        if(!Deepwell.inside(w)||Stratum.at(pos.getY())!=b.layer)return false;
+        // Keep previously generated alarms working without spawning legacy hunters.
+        if(b.layer==Stratum.RIM)return true;
+        if(b.layer==Stratum.FOREST){
+            if(w.getDifficulty()!=Difficulty.PEACEFUL&&!p.isCreative()&&!p.isSpectator())alertBird(w,p);
+            return true;
+        }
         if(w.getDifficulty()==Difficulty.PEACEFUL||!w.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)
-                ||!Deepwell.inside(w)||Stratum.at(pos.getY())!=b.layer
                 ||w.getEntitiesByClass(Hunter.class,new Box(pos).expand(14),Entity::isAlive).size()>=5)return false;
         int k=w.random.nextInt(4);
         for(int i=0;i<4;i++){

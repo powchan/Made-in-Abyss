@@ -9,11 +9,10 @@ from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEST = ROOT / "review" / "还原篇"
-EARLIER_PHOTOS = ROOT / "review" / "遗迹新篇" / "实拍"
+DEST = ROOT / "review" / "大穴"
 ART = ROOT / "src/main/resources/assets/deepwell"
 LANG = json.loads((ART / "lang/zh_cn.json").read_text(encoding="utf8"))
-VERSION = "2.2.0-beta.3"
+VERSION = "2.2.0-beta.4"
 IDS = ("rim", "forest", "fault", "goblets", "sea", "city", "vortex")
 NUM = ("Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ")
 HEIGHT = (224, 131, 51, -53, -153, -241, -333)
@@ -116,7 +115,7 @@ def photos(*keys, primary=False):
             note = "游戏内摆拍（测试生成，展示外观）"
         else:
             title = name(key) if primary else titles[key]
-            note = "此前测试实拍" if path.parent == EARLIER_PHOTOS else "游戏实拍"
+            note = "游戏实拍"
         # Reserve the right space before lazy images load, even on deep links.
         with path.open("rb") as stream:
             stream.seek(16)
@@ -139,13 +138,17 @@ def pages():
             """<p>先做一张拓片试试手。走过灯柱间的石桥，路两侧是一排排跪着的石像。顺着白色石路一直走到交叉口，再向前几步，两盏灯之间就是献花石。</p>"""
             + move("主手拿一根骨头", "右键献花石，带走两朵永恒香。")
             + """<p>别急着把花全种掉，留一朵装进井口的箱子。等你到了四层，带回一份巨杯露，就能用探窟锅煮汤。</p>"""
-            + note("想试试用拓片认路？", "拿一张纸点献花石。把新得的跪祷拓片换到副手，主手用测线盘点空气。先看看报出来的入口是不是你来时走过的桥头。"),
+            + note("想试试用拓片认路？", "拿一张纸点献花石。把新得的跪祷拓片换到副手，主手用测线盘点空气。下到二层再试，报出来的仍是一层这座石桥的入口。")
+            + """<h3>去二层之前，先试着爬回来</h3><p>在桥边搭一段短梯，把力场测绘仪拿在副手。下去五格，再往上爬，观察屏幕上的负荷。默认连续爬升超过 3.5 格才开始算，停在平台上约 1.5 秒就能清零。第一层负荷满了会反胃，等视野恢复再往崖边走。</p>
+            <p>第一层的机关不会召怪。踩上跳风苔会轻轻弹一下，刺籽蒺藜只会让你短暂减速。想从崖边贴墙挪过去，按住潜行就能踩稳。</p>
+            <p>越过 Y 192 再往下就是诱惑之森。临近层界、远离锚门的地方，极少会有赤红裂口蛇游上来。别先动手，让它过去。</p>""",
         ),
         "forest": (
             "听到呼救声，先别往树下跳。",
             "探窟测线盘或望远镜",
             """<p>从树根下方看，几只圆舱被铁链吊在半空。上桥后先进正中那间。测线盘拿在手里，准星对准台面，别朝着玻璃窗外点。</p>"""
             + move("主手拿测线盘或望远镜", "点逆树望台。32 格内的敌怪会亮起轮廓，持续 10 秒。等 12 秒可以再用。")
+            + """<p>二层的警报响了，先就近找棵树挡住视线。每次警报最多惊动附近一只泣尸鸟。去倒悬听音塔时也一样，先空手潜行听清辨声花的声音，认准了再吹笛，吹错也可能引它过来。</p>"""
             + animal("forest_carrion", "它会模仿人受伤的声音。听见声音先用望台照一圈，看看树冠上有没有东西跟着你。地上卷起白灰时，往旁边躲两步。", "原作生物改编")
             + photos("forest-bridge", "carrion")
             + """<p>想找补给，穿过中央圆舱，沿着后面的栈桥走到最里面那间。过桥时给自己留条退路，尤其别倒着跑。</p>""",
@@ -155,7 +158,7 @@ def pages():
             "断崖丝 × 1",
             """<p>远处先能看见两根断桅和破帆。沿石桥登上甲板，走到两盏灯中间。要下底舱，找甲板上露出木台阶的长方形缺口。那里还藏着一份补给。</p>"""
             + photos("crimsonjaw")
-            + animal("rim_crimsonjaw","若看见细长的红影从井壁拐出来，先给左右留出闪身的地方。等红线停住，立刻横移。退到岩角后再看一眼头顶。它也偶尔会游到第一层。","原作生物改编")
+            + animal("rim_crimsonjaw","大断层的井壁是它常出没的地方。看见红影从岩角拐出来，先给左右留出闪身的地方。等红线停住，立刻横移。退到岩角后再看一眼头顶。","原作生物改编")
             + move("主手拿一份断崖丝", "点旧船绞盘，换 16 节探窟绳。同一份丝放进合成栏只能做 12 节。")
             + note("手里只有一份丝", "还没升月笛的话，先把这份丝留下，拿苍笛、断崖丝和紫水晶碎片合成。再去悬崖支架刷另一块遗物土，剩下的才拿去绞绳。")
             + """<p>把第一节绳挂在完整方块的底面，再拿绳点现有的绳段，就能一直接到最下头。每隔几格挖个能横着走进去的歇脚台，回来时用得上。</p>""",
@@ -376,10 +379,11 @@ JS = """
   sync(false);
   const choose=()=>{
     const held=get('off').value, sneak=get('crouch').value==='yes';
-    let outcome=held==='free' ?
+    const outcome=held==='free' ?
       (sneak?'本层野外工坊。':'本层大遗迹的入口路碑。') :
-      (sneak?'第二近的':'最近的')+(held==='paper'?'本层地标入口。':held+'入口。');
-    get('directions').textContent='主手拿测线盘，对着空气右键。这次会找'+outcome;
+      (held==='paper'?'本层地标入口。':held+'入口。');
+    get('directions').textContent='主手拿测线盘，'+(sneak?'按住潜行':'站直')+'朝空气右键，找'+outcome+
+      (held==='free'?'':'副手拿纸或拓片时，换个姿势也指向同一个入口。');
   };
   get('off').onchange=choose;get('crouch').onchange=choose;choose();
   const num=id=>Math.max(0,Math.min(9999,Math.trunc(Number(get(id).value)||0)));
@@ -476,12 +480,13 @@ def compass():
     <p class="minor">手头还有一个指南针的话，把同样的配方再摆一次，顶上的钻石换成玻璃，就能做一台力场测绘仪。</p></div></div>
     <h3>先试一次往返，再往深处走</h3>
     {move('主世界 · 星之罗盘', '主手拿罗盘，对着空气右键，直达第一层。如果提示没有安全的出发点，换到一块开阔的平地再试。')}
-    {move('深渊 · 记下锚门', '先别走开。记下聊天栏里的返程锚门坐标，尤其是高度 Y。空手右键来时的锚门，看看能不能回到刚才站的地方。同行的人各自回到自己的出发点。')}
+    {move('深渊 · 记下锚门', '先别走开。记下聊天栏里的返程锚门坐标，尤其是高度 Y。空手右键来时的锚门，看看能不能回到刚才站的地方。')}
+    <p><strong>可以约在锚门碰头。</strong>你从家门口出发，同伴从几千格外的矿洞出发，罗盘会把你们送到同一座大穴、同一扇门前。回程时你回家，同伴回矿洞。沿崖走再远，也不会生成另一座大穴。</p>
     <aside class="home"><h4>找不到门，先看看手里拿的是什么</h4>
     <p>在深渊右键星之罗盘，读到的是井心和水平距离。想找回家的门，拿出力场测绘仪，看屏幕上的“门”坐标。按住潜行再右键测绘仪，能翻开游戏内的探窟手册。</p>
     <p>碰到别人的返程点，就照坐标找自己来时的门。要是主世界的落脚处被堵，<strong>主手和副手都要空着</strong>，记得收起副手的盾牌或火把。按住潜行键，右键来时的锚门，试着回到主世界出生点附近。</p></aside>
     <p>第二趟带上镐、梯子和水桶。沿途把落脚台修好，一到五层爬一段就停下来，等负荷降到零再爬。床和重生锚留在家里，放到深渊里使用会爆炸。</p>
-    <p class="minor">从旧版接着玩？先备份再用副本。以前开好的基岩入口还能走。</p>
+    <p class="minor">从旧版接着玩？先备份，用副本试。以前开好的基岩入口还能走，旧区块里的其他井也会保留。想完整走一遍新版大穴，建议新建世界。</p>
     <a href="#start">下一步，找第一层的祈祷骸骨墓坡 ↓</a>
     </section>"""
 
@@ -492,21 +497,21 @@ def intro():
     choices = "".join(f'<option value="{name(k)}">{rubbing(k)}</option>' for k in IDS)
     return f"""
     <section id="start">
-    {note('要下六层，先在五层开一张月纹', '在五层用刷子取出月纹遗物，用鉴定台鉴定，就能拿到一级遗物。只有日纹就把鸣纹碎片放在副手再鉴定。下到六层留一件，下到七层留两件。每次往上一层之前，主手拿一级或特级遗物，按住潜行朝空气右键消耗。换层要再用一件。')}
+    {note('要下六层，先在五层找月纹遗物土', '用刷子取出月纹遗物，在鉴定台上鉴定，就能拿到一级遗物冻海之眼。只有日纹就把鸣纹碎片放在副手再鉴定。下到六层留一件，下到七层留两件。在六、七层起步上升前，主手拿一级或特级遗物，按住潜行朝空气右键消耗。七层回到六层要再用一件。')}
     <p><b>上一版的老路也要重看。</b>导流锚已经失效，旧档同样适用。六层、七层没有提前付过代价，负荷满了或上穿层界都会触发诅咒。六层成骸，七层死亡。上升前先看<a href="#vortex">回程那一页</a>。</p>
     <div class="kicker">到了深渊　/　从测线盘开始</div>
     <div class="headline"><h2>拿张纸，先找一座地标</h2>{sprite('ruin_chart')}</div>
-    <p>想尽快去四层找小屋？把测线盘和纸带到巨人之杯，副手拿纸、主手拿盘，松开潜行，对着空气右键。记下聊天栏里那组三维坐标，尤其是 Y。跟着火花走到桥头，再顺着灯往里找。</p>
+    <p>大穴周围每层各有一处地标、一座机关大厅和一间野外工坊。想去四层找小屋？到巨人之杯，副手拿纸、主手拿盘，朝空气右键。记下聊天栏里那组三维坐标，尤其是 Y。跟着火花走到桥头，再顺着灯往里找。</p>
     <div class="recipe"><div class="grid" aria-label="工作台合成测线盘">{table}</div>
     <div><h3>还没有探窟测线盘？</h3>
     <p>在一层吹赤笛找遗物土，用刷子隔半秒刷一次，刷三下就有两枚祈祷陶片。拿石镐挖一枚鸣纹碎片，再找一个指南针。带九张纸就宽裕了，合盘用一张，副手留一张指路，剩下七张拿去拓印。</p></div></div>
     <fieldset class="demo"><legend>测线盘在找什么？</legend>
     <div class="choices"><label>副手拿什么<select id="off"><option value="paper">纸</option><option value="free">空手</option>{choices}</select></label>
     <label>怎么站<select id="crouch"><option value="no">站直</option><option value="yes">按住潜行</option></select></label></div>
-    <output id="directions" aria-live="polite">副手有纸就找这一层的地标。潜行时会指向第二近的入口。</output></fieldset>
+    <output id="directions" aria-live="polite">副手拿纸找本层地标。站直和潜行都指向同一个入口。</output></fieldset>
     <p><strong>进了建筑，先把纸换到主手。</strong>找跟手记页角一样的金边方块，空手点它会说用法，拿一张纸点就能拓印。拿到拓片后稍等片刻，再试这一层的专用操作。要是刚用过台子，等冷却结束再拓。</p>
-    <p>把某层的拓片放进副手，再用测线盘，就能跨层找那一类地标。它记的是种类，换了位置就可能指向另一座。想回自己那间屋子，记下完整坐标。</p>
-    {note('到了坐标，眼前却只有岩壁', '去过的旧区块不会补建新房子。先备份存档，再沿同层往没探索过的地方走。未加载时测线盘只能推算入口，走近重新测一次。副手仍拿着纸，按住潜行再点空气，可以改找第二近的入口。')}
+    <p>副手换成拓片，就能跨层找拓片上的地方。想解机关，先把副手腾空。站直用盘找本层大厅的路碑，潜行用盘找野外工坊。</p>
+    {note('到了坐标，眼前却只有岩壁', '区块还没加载时，测线盘只能推算位置。靠近后再测一次。旧存档可能早就生成过这里，升级不会补建房屋。旧遗迹仍能使用，请自己记下坐标，测线盘只认中央大穴的地标。')}
     </section>"""
 
 
@@ -600,7 +605,7 @@ def selector(matrix):
     <p>先新建一个创造世界，在物品栏搜“星之罗盘”和“力场测绘仪”。试着到第一层走一趟，再从原来的锚门回家。两头都走通了，再开生存档。</p>
     <h3>回来接着玩旧档</h3>
     <p>先退出游戏或停服，完整备份存档和配置。保持 Minecraft 小版本、加载器不变，先拿副本试。看到缺数据包或注册项的提示，先退出核对，别覆盖原档。</p>
-    <p>新建筑只会在新生成的深渊区块出现。沿原来的路到想去的层，走远些再拿纸和测线盘找入口。想退回旧版，就用升级前的备份。别让旧包直接打开玩过新版的存档。</p>
+    <p>旧区块里的井和建筑都保留，缺少的部分不会补建。新生成的地形里也不会再出现第二座大穴。想看完整布局，请新建世界。想退回旧版，就用升级前的备份。别让旧包直接打开玩过新版的存档。</p>
     <a href="#compass">装好了，先做星之罗盘 ↑</a>
     </section>
     <script>
@@ -679,6 +684,8 @@ def build(matrix=None):
         ("story06.html","监视基地"), ("story09.html","大断层"), ("story11.html","四层藏身处"),
         ("comics.html?id=c006","前线基地"), ("story/story03.html","生骸村"), ("story/story05.html","龙鬃螺鸩"), ("story/story06.html","大霞")))
     refs += "　"+link("https://www.takeshobo.co.jp/sp/made-in-abyss/abyss_guide/index.html","竹书房深渊指南")
+    refs += "　"+link("https://www.takeshobo.co.jp/book/b10075007.html","第 1 卷 · 大穴")
+    refs += "　"+link("https://www.takeshobo.co.jp/book/b10084451.html","第 13 卷 · 深界七层")
     html = f"""<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>七层地标手记 · 来自深渊 {VERSION}</title>
@@ -686,10 +693,10 @@ def build(matrix=None):
 <body id="top">
 <header><a class="logo" href="#top">{sprite('red_whistle')}来自深渊 <span>MADE IN ABYSS</span></a>
 <div class="mastnav">{package_link}<a href="#compass">第一次下潜</a><a href="#index">目录</a><a href="#atlas">合成立体地图</a></div></header>
-<div class="hero"><div><div class="kicker">MINECRAFT JAVA　 /　{VERSION}　 /　Fabric · Forge 测试版</div>
+<div class="hero"><div><div class="kicker">MINECRAFT JAVA　 /　{VERSION}「大穴」　 /　Fabric · Forge 测试版</div>
 <h1>七层地标手记</h1>
-<p>在主世界站稳，右键星之罗盘就能到第一层。先记下来时的锚门，再去四层找树屋，去六层逛生骸村。</p>
-<div class="links"><a href="#compass">罗盘配方与返程</a><a href="#ascent">算回程要几件遗物</a><a href="#city">去生骸村换珠子</a></div></div></div>
+<p>从哪里出发，都会来到同一座大穴。第一趟先从墓坡带一朵花回来。等你们把路修到四层，再去树屋旁的药圃看看。</p>
+<div class="links"><a href="#compass">罗盘配方与返程</a><a href="#ascent">算回程要几件遗物</a><a href="#city">去生骸村换珠子</a><a href="设定对照.html">查设定和出处 ↗</a></div></div></div>
 <div class="shell"><nav id="index" aria-label="地标目录"><div class="progress">拓片册 <b id="count">0 / 7</b></div>
 <progress id="bar" value="0" max="7" aria-label="已收集的拓片"></progress>
 <div class="toc">{''.join(links)}</div>
@@ -717,7 +724,8 @@ def build(matrix=None):
 <p>进深渊，把地图放在井边，两手空着点它。聊天栏会列出七处地标入口。副手拿纸只查当前层，换成拓片就只查那一层。地图不会把人传过去。往回走时，认自家那扇门还得看力场测绘仪。</p>
 {note('一个人也可以只走半程', '七层彼此相通，没有必须盖完的章。收齐拓片，或者只去四层采一把药草，都可以沿原路回家。回到第一层，照力场测绘仪的门坐标，右键来时的锚门。')}
 <a href="#index">回目录 ↑</a></section>{selector(matrix)}</main></div>
-<footer><div><p>《来自深渊》非官方同人模组。建筑布局、站台功能、交易价格和计时按模组设计。小屋以原作的藏身处为灵感，村里的织匠与汤贩是模组居民。丛生旧都的通路、七层观测崖和消耗遗物换取回程保护的规则，也都是为了游玩作的改编。</p>
+<footer><div><p>《来自深渊》非官方同人模组。原作中的大穴只有一座，见习赤笛常去第一层。各层 96 格的高度、罗盘直达井口、警报和机关大厅是模组设计。小屋取材于原作的藏身处，织匠和汤贩是模组添加的村民。</p>
+<p>原作的第七层已有关于旋涡和感知异常的描写，大穴的底部仍未知。观测崖、拓片、遗物换回程保护都是游戏里的改编。</p>
 <p>封面为井口示意插画。手记、图示和拓片册都能离线使用。下列动画官网和竹书房的资料需联网打开。</p><p>{refs}</p></div><a href="#top">回到页首 ↑</a></footer>
 {VIEWER if any(' data-photo="' in card for card in cards) else ''}
 <script>{JS}</script></body></html>"""

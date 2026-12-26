@@ -3,13 +3,19 @@ package dev.deepwell.world;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * One site in each 2 by 2 group of wells. Its axis is perpendicular to the hall
+ * One primary site per layer. Its axis is perpendicular to the hall
  * and the satellite workshop. Their respective outer edges are 22 and 14 blocks
  * from the old axis. Even a 63-wide village ends inside its own 176-wide cell.
  */
 public record Landmark(Stratum layer, int cx, int y, int cz, int dx, int dz, boolean present) {
     private static final int[] Y = {224,131,51,-53,-153,-241,-333};
     public static Landmark forCell(long seed, Landform land, int i, int j, Stratum layer) {
+        var old=historical(seed,land,i,j,layer);
+        if(i==0 && j==0)return old;
+        return new Landmark(layer,old.cx,old.y,old.cz,old.dx,old.dz,false);
+    }
+    /** Read the original transform when interacting with blocks already present in a save. */
+    public static Landmark historical(long seed,Landform land,int i,int j,Stratum layer) {
         int sx=i>>1, sz=j>>1;
         long pick=Noise.hash(seed ^ 0xd8d8b4a7542L,sx,layer.ordinal(),sz);
         int which=(sx==0 && sz==0)?0:(int)(pick&3);
@@ -22,7 +28,7 @@ public record Landmark(Stratum layer, int cx, int y, int cz, int dx, int dz, boo
     }
 
     public static Landmark at(long seed,Landform land,int x,int z,Stratum layer) {
-        return forCell(seed,land,land.cellX(x),land.cellZ(z),layer);
+        return historical(seed,land,land.cellX(x),land.cellZ(z),layer);
     }
 
     public int x(int u,int v) { return cx+u*dz+v*dx; }

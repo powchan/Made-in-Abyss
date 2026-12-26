@@ -26,21 +26,27 @@ final class HuntingGround {
         x=land.cellX(home.getX());z=land.cellZ(home.getZ());
         if(!Deepwell.inside(w))return;
         for(int i=x-1;i<=x+1;i++)for(int j=z-1;j<=z+1;j++) {
-            var v=Landmark.forCell(seed,land,i,j,Stratum.CITY);
+            var v=Landmark.historical(seed,land,i,j,Stratum.CITY);
             if(v.present())villages[count++]=v;
         }
     }
     static boolean sheltered(ServerWorld w,BlockPos p) {
-        return nearCity(p.getY())&&Deepwell.inside(w)&&new HuntingGround(w,p).inside(p);
+        return nearCity(p.getY())&&Deepwell.inside(w)&&new HuntingGround(w,p).inside(w,p);
     }
     private static boolean nearCity(int y){return y>=-269&&y<=-207;}
     boolean local(BlockPos pos) {
         return x==land.cellX(pos.getX())&&z==land.cellZ(pos.getZ());
     }
-    boolean inside(BlockPos p) {
+    boolean inside(ServerWorld w,BlockPos p) {
         if(!nearCity(p.getY()))return false;
-        for(int i=0;i<count;i++)
-            if(villages[i].overlaps(p.getX(),p.getY(),p.getZ()))return true;
+        for(int i=0;i<count;i++) {
+            var v=villages[i];
+            if(!v.overlaps(p.getX(),p.getY(),p.getZ()))continue;
+            if(land.cellX(v.cx())==0 && land.cellZ(v.cz())==0)return true;
+            // Only a surviving original marker can shelter a legacy village.
+            // Check its loaded chunk after the cheap hit test, even on a cached hunt.
+            if(dev.deepwell.ruins.SiteUse.intact(w,v.marker(),Stratum.CITY))return true;
+        }
         return false;
     }
     // Check every chunk in the short attack corridor before raycasting. This
@@ -62,7 +68,7 @@ final class HuntingGround {
             var p=new BlockPos.Mutable();
             for(int i=0;i<=steps;i++){
                 double f=i/(double)Math.max(1,steps);
-                if(inside(p.set(MathHelper.floor(from.x+(to.x-from.x)*f),MathHelper.floor(from.y+(to.y-from.y)*f),
+                if(inside(w,p.set(MathHelper.floor(from.x+(to.x-from.x)*f),MathHelper.floor(from.y+(to.y-from.y)*f),
                         MathHelper.floor(from.z+(to.z-from.z)*f))))return false;
             }
         }

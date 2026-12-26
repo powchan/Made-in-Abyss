@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HallInvariantTest {
-    @Test void oneLandmarkPerTwoByTwoWellsWithStableLocalCoordinates(){
+    @Test void oneLandmarkPerLayerAcrossAllCells(){
         var axes=new HashSet<String>();
         for(long seed:new long[]{0,242,-300,Long.MIN_VALUE,Long.MAX_VALUE}) {
             var land=new Landform(seed);
@@ -41,7 +41,7 @@ class HallInvariantTest {
                             }
                         }
                     }
-                    assertEquals(1,found,"Missing or duplicate landmark at "+a+","+b+" in "+layer);
+                    assertEquals(a==0 && b==0?1:0,found,"Missing or duplicate landmark at "+a+","+b+" in "+layer);
                 }
             }
         }

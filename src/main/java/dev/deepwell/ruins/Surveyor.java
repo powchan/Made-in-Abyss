@@ -21,25 +21,17 @@ public final class Surveyor extends ExplorerItem {
         long s=seed(w);
         return Hall.at(s,new Landform(s),p.getX(),p.getZ(),Stratum.at(p.getY()));
     }
-    /** Discard known empty coordinates in visited chunks. Never ticket a predicted location. */
+    /** Charts point only at the main shaft. plan() above still resolves actual
+     * legacy blocks at their original coordinates and keeps per-vault progress. */
     public static BlockPos nearest(ServerWorld w,BlockPos from,boolean camp) {
         long s=seed(w);Landform land=new Landform(s);
         Stratum layer=Stratum.at(from.getY());
-        int x=land.cellX(from.getX()),z=land.cellZ(from.getZ());
         var target=Band.of(layer).block(camp?"workshop":"guide");
-        double best=Double.MAX_VALUE;
-        BlockPos found=null;
-        for(int i=x-1;i<=x+1;i++)for(int j=z-1;j<=z+1;j++){
-            Hall h=Hall.forCell(s,land,i,j,layer);
-            BlockPos pos=camp?h.workbench():h.sign();
-            if(!w.getWorldBorder().contains(pos))continue;
-            double d=pos.getSquaredDistance(from);
-            if(d>=best)continue;
-            var chunk=w.getChunkManager().getWorldChunk(pos.getX()>>4,pos.getZ()>>4);
-            if(chunk!=null&&!chunk.getBlockState(pos).isOf(target))continue;
-            best=d;found=pos;
-        }
-        return found;
+        Hall h=Hall.forCell(s,land,0,0,layer);
+        BlockPos pos=camp?h.workbench():h.sign();
+        if(!w.getWorldBorder().contains(pos))return null;
+        var chunk=w.getChunkManager().getWorldChunk(pos.getX()>>4,pos.getZ()>>4);
+        return chunk==null || chunk.getBlockState(pos).isOf(target) ? pos : null;
     }
     public static void trace(ServerPlayerEntity p,BlockPos found) {
         Vec3d start=p.getEyePos(),dir=found.toCenterPos().subtract(start).normalize();

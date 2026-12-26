@@ -26,6 +26,9 @@ import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 
 public final class AnchorBlock extends Block implements BlockEntityProvider {
+    // The former cell (0,0) already used this packed key. Keep old records
+    // untouched, including the individual returns of explorers still below.
+    private static final long MAIN_LANDING=0L;
     private static final MapCodec<AnchorBlock> CODEC = createCodec(AnchorBlock::new);
     public AnchorBlock(Settings settings) { super(settings); }
     @Override protected MapCodec<AnchorBlock> getCodec() { return CODEC; }
@@ -43,14 +46,22 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
                 || (!safe(source, origin) && landing(source, origin.down()) == null)) {
             warn(player, "compass_fail"); return false;
         }
-        Landform land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
-        long cell = new BlockPos(land.cellX(origin.getX()),0,land.cellZ(origin.getZ())).asLong();
         ReturnLedger ledger = ReturnLedger.get(target);
-        BlockPos dest = ledger.landing(cell);
+        BlockPos dest = ledger.landing(MAIN_LANDING);
+        // Some old departures on the edge of cell zero wrapped to a different
+        // shaft. Reject those before requesting any of their chunks.
+        if(dest!=null){
+            var axis=AbyssGenerator.land(target.getChunkManager().getNoiseConfig()).axis(0,0);
+            double radius=Math.hypot((double)dest.getX()-axis.x(),(double)dest.getZ()-axis.z());
+            if(radius<50 || radius>85 || dest.getY()<Stratum.RIM.bottom()+36)dest=null;
+        }
         if (dest != null && (!target.isInBuildLimit(dest) || !target.getWorldBorder().contains(dest)
                 || !(target.getBlockEntity(dest) instanceof AnchorEntity existing) || !existing.compass())) dest = null;
-        if (dest == null) {
-            dest = findRim(target, origin);
+        // A buried shared landing must not lock every other explorer out.
+        // Retain both the old block and any personal return reservations.
+        BlockPos feet=dest!=null && safe(target,dest.up())?dest.up():null;
+        if (feet == null) {
+            dest = findRim(target);
             if (dest == null || !target.isAir(dest)
                     || !target.setBlockState(dest, Content.GATE.getDefaultState(), Block.NOTIFY_ALL)) {
                 warn(player,"blocked"); return false;
@@ -60,10 +71,10 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
                 warn(player,"unavailable"); return false;
             }
             placed.makeCompassLanding();
+            feet = landing(target,dest);
         }
-        BlockPos feet = landing(target, dest);
         if (feet == null) { warn(player,"blocked"); return false; }
-        ledger.rememberCompass(player.getUuid(), dest, origin, cell);
+        ledger.rememberCompass(player.getUuid(), dest, origin, MAIN_LANDING);
         transfer(player, source, target, feet, dest, true);
         return true;
     }
@@ -129,7 +140,7 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
         boolean paired = !gate.compass() && matches(target, dest, pos);
         if (gate.compass() && goingDown) return warn(player, "unavailable");
         if (!paired && goingDown) {
-            dest = findRim(target, pos);
+            dest = findRim(target);
             if (dest == null || !target.setBlockState(dest, Content.GATE.getDefaultState(), Block.NOTIFY_ALL)) return warn(player, "blocked");
             if (!(target.getBlockEntity(dest) instanceof AnchorEntity other)) {
                 target.removeBlock(dest, false);
@@ -162,7 +173,7 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
         float yaw = player.getYaw();
         if (goingDown) {
             var land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
-            yaw = land.axis(feet.getX(),feet.getZ()).yawFrom(feet.getX(),feet.getZ());
+            yaw = land.axis(0,0).yawFrom(feet.getX(),feet.getZ());
         }
         player.teleport(target, feet.getX()+.5, feet.getY(), feet.getZ()+.5, yaw, goingDown ? 18 : 0);
         if (!goingDown) ReturnLedger.get(source).forget(player.getUuid());
@@ -177,25 +188,26 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
                 && target.getBlockEntity(dest) instanceof AnchorEntity gate && source.equals(gate.partner());
     }
 
-    private static BlockPos findRim(ServerWorld target, BlockPos source) {
+    private static BlockPos findRim(ServerWorld target) {
         Landform land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
-        var axis = land.axis(source.getX(),source.getZ());
-        double dx = source.getX()-axis.x(), dz = source.getZ()-axis.z();
-        double len = Math.hypot(dx,dz);
-        if (len < .01) { dx = 1; len = 1; }
-        // Aim for a lip overlooking the local chasm, not a distant forest or a free fall.
-        var lip = new BlockPos(axis.x() + (int)Math.round(43*dx/len), 0,
-                axis.z() + (int)Math.round(43*dz/len));
-        if (target.getWorldBorder().contains(lip)) {
-            var perch = surfaceNear(target,lip,Stratum.RIM.bottom()+36,true);
-            if (perch != null) return perch;
+        var axis=land.axis(0,0);
+        // Search all quadrants before widening. Each candidate can move one
+        // column to either side and stays within the 50..85 block rim band.
+        // Never use the Overworld departure as an Abyss chunk coordinate.
+        for(int radius:new int[]{64,74,53,82})for(int i=0;i<16;i++){
+            double angle=i*5*Math.PI/8;
+            var lip=new BlockPos(axis.x()+(int)Math.round(radius*Math.cos(angle)),0,
+                    axis.z()+(int)Math.round(radius*Math.sin(angle)));
+            var perch=surfaceNear(target,lip,Stratum.RIM.bottom()+36,true);
+            if(perch!=null)return perch;
         }
-        return surfaceNear(target,source,Stratum.RIM.bottom()+8,true);
+        return null;
     }
 
     /** Choose an existing ledge rather than removing the player's ceiling or paving the pit. */
     private static BlockPos surfaceNear(ServerWorld world, BlockPos origin, int minY, boolean placing) {
-        for (int r = 0; r <= 60; r += (r < 4 ? 1 : 4)) {
+        int limit=placing?1:60;
+        for (int r = 0; r <= limit; r += (r < 4 ? 1 : 4)) {
             int step = Math.max(1, r / 4);
             for (int dx = -r; dx <= r; dx += step) {
                 for (int dz = -r; dz <= r; dz += step) {

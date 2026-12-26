@@ -20,13 +20,14 @@ import net.minecraft.test.*;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.GameRules;
 import static net.minecraft.state.property.Properties.LIT;
 
 public final class HallTests implements FabricGameTest {
     private static ServerWorld abyss(TestContext c){return c.getWorld().getServer().getWorld(Deepwell.ABYSS);}
     private static Hall hall(ServerWorld w,Band b){
         long seed=Surveyor.seed(w);
-        return Hall.forCell(seed,new Landform(seed),1,0,b.layer);
+        return Hall.forCell(seed,new Landform(seed),0,0,b.layer);
     }
     private static void eq(TestContext c,ServerWorld w,BlockPos p,Band b,String key){
         w.getChunk(p);
@@ -43,6 +44,20 @@ public final class HallTests implements FabricGameTest {
             var b=Band.at(i);var h=hall(w,b);
             eq(c,w,h.sign(),b,"guide");eq(c,w,h.vault(),b,"vault");c.assertTrue(!w.getBlockState(h.altar()).isOf(b.block("altar")),"Generated retired altar "+b.layer);eq(c,w,h.workbench(),b,"workshop");
             c.assertTrue(Surveyor.nearest(w,h.sign(),false).equals(h.sign())&&Surveyor.nearest(w,h.workbench(),true).equals(h.workbench()),"Ruin chart "+b.layer);
+            var distant=new BlockPos(2_321_123,h.sign().getY(),-1_321_852);
+            c.assertTrue(h.sign().equals(Surveyor.nearest(w,distant,false))
+                    && h.workbench().equals(Surveyor.nearest(w,distant,true)),"Distant chart "+b.layer);
+            long seed=Surveyor.seed(w);
+            var land=new Landform(seed);
+            var site=Landmark.forCell(seed,land,0,0,b.layer);
+            c.assertTrue(site.equals(SiteUse.closest(w,distant,b.layer,false))
+                    && site.equals(SiteUse.closest(w,distant,b.layer,true)),"Distant landmark "+b.layer);
+            c.assertTrue(w.getChunkManager().getWorldChunk(distant.getX()>>4,distant.getZ()>>4)==null,
+                    "Chart loaded distant chunks");
+            var old=Hall.forCell(seed,land,1,-1,b.layer);
+            c.assertTrue(old.equals(Surveyor.plan(w,old.vault())),"Legacy vault key "+b.layer);
+            w.getChunk(old.vault());
+            c.assertTrue(!w.getBlockState(old.vault()).isOf(b.block("vault")),"Duplicate hall "+b.layer);
             for(int j=0;j<3;j++){
                 var node=h.node(j);
                 eq(c,w,node,b,"rune");
@@ -94,6 +109,13 @@ public final class HallTests implements FabricGameTest {
                 for(int n=0;n<3;n++)touch(w,e,h,n,null);
                 e.player.setSneaking(false);
                 c.assertTrue(!entry(w,h,e).solved(),"Listening solved the whole tower");
+                int wrong=(h.real()+1)%3;
+                var area=new Box(h.node(wrong)).expand(5);
+                int before=w.getEntitiesByClass(Hunter.class,area,Hunter::isAlive).size();
+                touch(w,e,h,wrong,Catalog.WHISTLES.get(0));
+                c.assertTrue(!entry(w,h,e).solved()&&e.player.getItemCooldownManager().isCoolingDown(Catalog.WHISTLES.get(0))
+                        &&w.getEntitiesByClass(Hunter.class,area,Hunter::isAlive).size()==before,"False call created a hunter");
+                for(var whistle:Catalog.WHISTLES)e.player.getItemCooldownManager().remove(whistle);
                 touch(w,e,h,h.real(),Catalog.WHISTLES.get(0));
             }
             case FAULT -> {
@@ -181,9 +203,95 @@ public final class HallTests implements FabricGameTest {
         var p=new BlockPos(47,226,74);
         Explorer.whenReady(c,w,()->work(c,w,p),p,p.south(9));
     }
+    private static void step(ServerWorld w,Explorer e,BlockPos pos,Block block){
+        place(w,pos,block);
+        block.onSteppedOn(w,pos,w.getBlockState(pos),e.player);
+    }
+    private static void shallowAlarms(TestContext c,ServerWorld w,BlockPos start,Explorer e){
+        var spawning=w.getGameRules().get(GameRules.DO_MOB_SPAWNING);
+        boolean previous=spawning.get();
+        var birds=new ArrayList<Hunter>();
+        try{
+            spawning.set(true,w.getServer());
+            var rim=Band.of(Stratum.RIM);
+            var forest=Band.of(Stratum.FOREST);
+            float health=e.player.getHealth();
+            // Leave two blocks of clear space around each trap for the old spawn
+            // path. An obstructed or unloaded room would mask a regression.
+            for(var b:List.of(rim,forest)){
+                var q=start.withY(b.layer.bottom()+34);
+                for(int x=-3;x<=3;x++)for(int y=-1;y<=3;y++)for(int z=-3;z<=12;z++)
+                    place(w,q.add(x,y,z),y==-1?Blocks.STONE:Blocks.AIR);
+                e.visit(w,q);
+                e.player.setSneaking(true);
+                step(w,e,q.down(),b.block("trap"));
+                eq(c,w,q.down(),b,"trap");
+                e.player.setSneaking(false);
+                var room=new Box(q).expand(6);
+                int before=w.getEntitiesByClass(Hunter.class,room,Hunter::isAlive).size();
+                for(int n=0;n<3;n++){
+                    step(w,e,q.down(),b.block("trap"));
+                    eq(c,w,q.down(),b,"tiles");
+                }
+                c.assertTrue(w.getEntitiesByClass(Hunter.class,room,Hunter::isAlive).size()==before
+                        &&e.player.getHealth()==health,"Shallow alarm spawned a wave or injured the explorer: "+b.layer);
+            }
+            var q=e.player.getBlockPos();
+            for(int distance:new int[]{3,6,11}){
+                var bird=(Hunter)Species.site(0).type.create(w);
+                bird.refreshPositionAndAngles(q.getX()+.5,q.getY(),q.getZ()+distance+.5,0,0);
+                bird.setAiDisabled(true);
+                c.assertTrue(w.spawnEntity(bird),"Missing carrion bird fixture");
+                birds.add(bird);
+            }
+            for(int y=0;y<=3;y++)place(w,q.south().up(y),Blocks.STONE);
+            step(w,e,q.down(),forest.block("trap"));
+            c.assertTrue(birds.stream().allMatch(h->h.getTarget()==null),"Alarm alerted a bird through stone");
+            for(int y=0;y<=3;y++)place(w,q.south().up(y),Blocks.AIR);
+            for(int i=0;i<3;i++)step(w,e,q.down(),forest.block("trap"));
+            c.assertTrue(birds.get(0).getTarget()==e.player&&birds.get(1).getTarget()==null
+                    &&birds.get(2).getTarget()==null,"Repeated alarms pulled a flock or missed the nearest bird");
+            place(w,q.north(2),forest.block("workshop"));
+            e.hands(null,null);
+            e.click(q.north(2));
+            birds.get(0).setTarget(e.player);
+            c.assertTrue(birds.get(0).getTarget()==null,"Forest workshop did not distract the alarmed bird");
+            birds.get(0).discard();birds.get(1).discard();
+            step(w,e,q.down(),forest.block("trap"));
+            c.assertTrue(birds.get(2).getTarget()==null,"Alarm drew a distant bird");
+
+            e.visit(w,start);
+            e.player.setOnGround(true);
+            e.player.setVelocity(Vec3d.ZERO);
+            step(w,e,start.down(),rim.block("jet"));
+            var hop=e.player.getVelocity();
+            c.assertTrue(hop.horizontalLengthSquared()==0&&hop.y>.4&&hop.y<=.5,"Unsafe rim launch");
+            e.player.setVelocity(Vec3d.ZERO);
+            for(int i=0;i<4;i++){
+                e.player.timeUntilRegen=0;
+                step(w,e,start.down(),rim.block("thorn"));
+            }
+            c.assertTrue(e.player.getHealth()==health&&e.player.hasStatusEffect(StatusEffects.SLOWNESS),
+                    "Rim thorns should briefly slow the explorer without draining health");
+            e.player.removeStatusEffect(StatusEffects.SLOWNESS);
+            e.player.setSneaking(true);
+            step(w,e,start.down(),rim.block("thorn"));
+            step(w,e,start.down(),rim.block("jet"));
+            c.assertTrue(!e.player.hasStatusEffect(StatusEffects.SLOWNESS)&&e.player.getVelocity().equals(Vec3d.ZERO),
+                    "Sneaking did not bypass rim terrain");
+            e.player.setSneaking(false);
+            step(w,e,start.down(),Band.of(Stratum.FAULT).block("jet"));
+            c.assertTrue(e.player.getVelocity().horizontalLengthSquared()>1,"Fault fan lost its horizontal push");
+            e.player.setVelocity(Vec3d.ZERO);
+        }finally{
+            birds.forEach(h->{if(!h.isRemoved())h.discard();});
+            spawning.set(previous,w.getServer());
+        }
+    }
     private void work(TestContext c,ServerWorld w,BlockPos p) {
         try(var e=new Explorer(c,"FieldEngineer")){
             w.getServer().setDifficulty(Difficulty.NORMAL,true);
+            shallowAlarms(c,w,p.west(5),e);
             for(int x=-2;x<=2;x++)for(int y=-1;y<=4;y++)for(int z=-3;z<=9;z++)
                 place(w,p.add(x,y,z),y==-1?Blocks.STONE:Blocks.AIR);
             e.visit(w,p.north(2));
@@ -194,13 +302,8 @@ public final class HallTests implements FabricGameTest {
                         place(w,p.east(),b.block("ore"));e.click(p);
                         c.assertTrue(e.player.getItemCooldownManager().isCoolingDown(b.item("workshop")),"Survey inactive");
                     }
-                    case FOREST -> {
-                        var m=(Hunter)Species.get(b,4).type.create(w);
-                        m.refreshPositionAndAngles(p.getX()+.5,p.getY(),p.getZ()+3.5,0,0);
-                        c.assertTrue(w.spawnEntity(m),"Test hunter");m.setTarget(e.player);
-                        e.click(p);m.setTarget(e.player);
-                        c.assertTrue(m.getTarget()==null,"Distractor failed");m.discard();
-                    }
+                    case FOREST -> c.assertTrue(e.player.getItemCooldownManager().isCoolingDown(b.item("workshop")),
+                            "Forest workshop cooldown missing");
                     case FAULT -> {
                         e.hands(b.item("planks"),Catalog.ROPE.asItem());e.player.getMainHandStack().setCount(11);
                         var d=e.player.getHorizontalFacing();var dest=p.offset(d);

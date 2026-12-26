@@ -19,6 +19,18 @@ import net.minecraft.world.*;
 /** A second, bounded spawn path for ledges far below the vanilla surface heightmap. */
 public final class Habitat {
     private Habitat() {}
+    // All parties share one shaft. Use game time, never player count, for
+    // shallow encounters. Weak keys leave no references to closed servers.
+    private static final java.util.Map<ServerWorld,Cadence> SHALLOW=new java.util.WeakHashMap<>();
+    private static final class Cadence {
+        long nextRim,nextForest;
+        boolean due(boolean rim,long now){
+            if(now<(rim?nextRim:nextForest))return false;
+            if(rim)nextRim=now+600;
+            else nextForest=now+240;
+            return true;
+        }
+    }
     public static void init() {
         ServerTickEvents.END_WORLD_TICK.register(w->{
             if(!Deepwell.inside(w)||!w.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING))return;
@@ -32,19 +44,41 @@ public final class Habitat {
         boolean hostile=w.random.nextInt(5)<2 && w.getDifficulty()!=Difficulty.PEACEFUL && !p.isCreative();
         var here=p.getBlockPos();
         var b=Band.of(Stratum.at(here.getY()));
-        if(encounter(w,p,b))return;
+        if(b.layer==Stratum.RIM||b.layer==Stratum.FOREST){
+            if(!p.isCreative()&&w.getDifficulty()!=Difficulty.PEACEFUL&&shallow(w,p,b,here))return;
+            hostile=false;
+        }else if(encounter(w,p,b))return;
         var zone=p.getBoundingBox().expand(48,26,48);
         if(hostile?w.getEntitiesByClass(HostileEntity.class,zone,Entity::isAlive).size()>=7
                  :w.getEntitiesByClass(Resident.class,zone,Entity::isAlive).size()>=8)return;
         if(hostile&&aerial(w,here,b.layer))return;
         Species s=hostile?switch(b.layer){
-            case FOREST -> Species.site(0);
             case GOBLETS -> Species.site(1);
             case SEA -> Species.site(2);
             default -> null;
         }:background(w,b);
-        if(s==null)return;
-        if(w.getEntitiesByType(s.type,zone,Entity::isAlive).size()>=2)return;
+        if(s!=null)ledge(w,b,here,s,hostile,zone);
+    }
+    private static boolean shallow(ServerWorld w,ServerPlayerEntity p,Band b,BlockPos here){
+        boolean rim=b.layer==Stratum.RIM;
+        if(rim&&!Shallows.clearOfLanding(w,here))return false;
+        long now=w.getTime();
+        Cadence cadence=SHALLOW.computeIfAbsent(w,key->new Cadence());
+        if(!cadence.due(rim,now)||w.random.nextInt(rim?8:2)!=0)return false;
+        if(rim){
+            if(!aerial(w,here,b.layer))return false;
+            cadence.nextRim=now+6000;
+        }else{
+            Species bird=Species.site(0);
+            var zone=new Box(here).expand(64,48,64);
+            if(!w.getEntitiesByType(bird.type,zone,Entity::isAlive).isEmpty())return false;
+            if(!encounter(w,p,b)&&!ledge(w,b,here,bird,true,zone))return false;
+            cadence.nextForest=now+1200;
+        }
+        return true;
+    }
+    private static boolean ledge(ServerWorld w,Band b,BlockPos here,Species s,boolean hostile,Box zone){
+        if(w.getEntitiesByType(s.type,zone,Entity::isAlive).size()>=2)return false;
         for(int n=0;n<12;n++) {
             double a=w.random.nextDouble()*6.283185;
             int r=(hostile?26:14)+w.random.nextInt(14);
@@ -63,9 +97,10 @@ public final class Habitat {
                 cell.setY(y);
                 if(hostile&&w.getLightLevel(LightType.BLOCK,cell)>5)continue;
                 if(w.isPlayerInRange(x+.5,y,z+.5,hostile?24:10))continue;
-                if(s.spawn(w,cell.toImmutable(),SpawnReason.NATURAL)!=null)return;
+                if(s.spawn(w,cell.toImmutable(),SpawnReason.NATURAL)!=null)return true;
             }
         }
+        return false;
     }
     private static Species background(ServerWorld w,Band band){
         int count=0;
@@ -81,8 +116,9 @@ public final class Habitat {
     private static boolean aerial(ServerWorld w,BlockPos here,Stratum layer){
         int y=here.getY();
         boolean city=layer==Stratum.CITY;
-        if(!city&&layer!=Stratum.FAULT&&(layer!=Stratum.RIM||y>225))return false;
-        if(w.random.nextInt(city?2:layer==Stratum.FAULT?3:12)!=0)return false;
+        boolean rim=layer==Stratum.RIM;
+        if(!city&&layer!=Stratum.FAULT&&!rim)return false;
+        if(!rim&&w.random.nextInt(city?2:3)!=0)return false;
         if(city&&HuntingGround.sheltered(w,here))return false;
         boolean nest=city&&y<=-256;
         int choice=city?(w.random.nextInt(4)<(nest?3:1)?5:7):6;
@@ -97,9 +133,10 @@ public final class Habitat {
             int radius=(city?22:23)+w.random.nextInt(city?14:23);
             int x=axis.x()+(int)Math.round(Math.cos(angle)*radius);
             int z=axis.z()+(int)Math.round(Math.sin(angle)*radius);
-            int h=choice==5&&nest?-274+w.random.nextInt(10):y+w.random.nextInt(23)-11;
+            int h=rim?Stratum.RIM.bottom()+w.random.nextInt(Shallows.RIM_CEILING-Stratum.RIM.bottom()):
+                    choice==5&&nest?-274+w.random.nextInt(10):y+w.random.nextInt(23)-11;
             var spot=new BlockPos(x,h,z);
-            if(Stratum.at(h)!=layer||spot.getSquaredDistance(here)>40*40||w.isPlayerInRange(x+.5,h,z+.5,24))continue;
+            if(Stratum.at(h)!=layer||spot.getSquaredDistance(here)>40*40||w.isPlayerInRange(x+.5,h,z+.5,rim?30:24))continue;
             var chunk=w.getChunkManager().getWorldChunk(x>>4,z>>4);
             if(chunk==null||!chunk.getBlockState(spot).isAir()||w.getLightLevel(LightType.BLOCK,spot)>5)continue;
             if(!city){
@@ -141,7 +178,7 @@ public final class Habitat {
                 // Perch on the wooden parapet, halfway between lamp posts.
                 default -> site.point(side*2,2,-19);
             };
-            if(!w.isPlayerInRange(pos.getX()+.5,pos.getY(),pos.getZ()+.5,16)
+            if(!w.isPlayerInRange(pos.getX()+.5,pos.getY(),pos.getZ()+.5,b.layer==Stratum.FOREST?24:16)
                     &&s.spawn(w,pos,SpawnReason.NATURAL)!=null)return true;
         }
         return false;

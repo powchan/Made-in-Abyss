@@ -35,8 +35,8 @@ final class AerialHunt {
     private boolean intruder(ServerWorld w,LivingEntity e){
         if(!e.isAlive()||e.getWorld()!=w||e==mob||e instanceof Resident r&&r.kind().trader
                 ||e instanceof PlayerEntity p&&(p.isCreative()||p.isSpectator()))return false;
-        if(e instanceof Hunter h&&h.kind()==mob.kind())return false;
-        if(mob.squaredDistanceTo(e)>36*36||ground(w).inside(e.getBlockPos()))return false;
+        if(e instanceof Hunter h&&h.kind()==mob.kind()||!Shallows.allows(mob,e))return false;
+        if(mob.squaredDistanceTo(e)>36*36||ground(w).inside(w,e.getBlockPos()))return false;
         if(home==null)return true;
         Vec3d d=e.getPos().subtract(Vec3d.ofCenter(home));
         return dragon?d.lengthSquared()<40*40:mist?d.lengthSquared()<30*30:
@@ -46,6 +46,7 @@ final class AerialHunt {
         return intruder(w,e)&&ground(w).clear(w,mob,mob.getEyePos(),e.getEyePos());
     }
     private void acquire(ServerWorld w){
+        if(Shallows.rimJaw(mob))return;
         PlayerEntity nearest=null;
         double distance=mist?26*26:34*34;
         for(var p:w.getPlayers()){
@@ -60,7 +61,7 @@ final class AerialHunt {
         if(velocity.lengthSquared()<1.0e-6)return;
         Vec3d from=mob.getPos(),to=from.add(velocity);
         var next=new BlockPos(MathHelper.floor(to.x),MathHelper.floor(to.y),MathHelper.floor(to.z));
-        if(!w.isInBuildLimit(next)||!w.getWorldBorder().contains(next)||ground(w).inside(next)
+        if(!w.isInBuildLimit(next)||!w.getWorldBorder().contains(next)||ground(w).inside(w,next)
                 ||!HuntingGround.loaded(w,from,to,mob.getWidth()*.5)){
             mob.setVelocity(Vec3d.ZERO);dash=0;return;
         }
@@ -80,7 +81,7 @@ final class AerialHunt {
             if(mob.isOnFire())rupture();
             else if(ruptured>0)ruptured--;
         }
-        if(ground(w).inside(mob.getBlockPos())){
+        if(ground(w).inside(w,mob.getBlockPos())){
             mob.setTarget(null);mob.setVelocity(Vec3d.ZERO);return;
         }
         var target=mob.getTarget();
@@ -126,7 +127,7 @@ final class AerialHunt {
         return ruptured>0?amount:amount*.38f;
     }
     void impact(ServerWorld w,float amount){
-        if(!dragon||amount<6||burstCooldown>0||ground(w).inside(mob.getBlockPos()))return;
+        if(!dragon||amount<6||burstCooldown>0||ground(w).inside(w,mob.getBlockPos()))return;
         burstCooldown=120;rain=30;shards=mob.getEyePos();
         mob.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_BREAK,1.6f,.56f);
         w.spawnParticles(ParticleTypes.CRIT,shards.x,shards.y,shards.z,36,.8,.7,.8,.16);
@@ -153,7 +154,7 @@ final class AerialHunt {
         }
     }
     private boolean canCollide(ServerWorld w,Hunter other){
-        return !ground(w).inside(mob.getBlockPos())&&!ground(w).inside(other.getBlockPos())
+        return !ground(w).inside(w,mob.getBlockPos())&&!ground(w).inside(w,other.getBlockPos())
                 &&ground(w).clear(w,mob,mob.getEyePos(),other.getEyePos());
     }
     private void spray(ServerWorld w){
@@ -161,10 +162,11 @@ final class AerialHunt {
         // the final fall from above must be clear, so walls and roofs work.
         Box zone=new Box(shards.x-7,shards.y-7,shards.z-7,shards.x+7,shards.y+3,shards.z+7);
         for(var e:w.getEntitiesByClass(LivingEntity.class,zone,LivingEntity::isAlive)){
+            if(!Shallows.allows(mob,e))continue;
             if(e instanceof Hunter h&&h.kind()==mob.kind()||e instanceof Resident r&&r.kind().trader
                     ||e instanceof PlayerEntity p&&(p.isCreative()||p.isSpectator()))continue;
             Vec3d eye=e.getEyePos();
-            if(eye.squaredDistanceTo(shards)>49||ground(w).inside(e.getBlockPos())
+            if(eye.squaredDistanceTo(shards)>49||ground(w).inside(w,e.getBlockPos())
                     ||!ground(w).clear(w,mob,shards,eye)||!ground(w).clear(w,mob,eye.add(0,3,0),eye))continue;
             e.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,100,1));
             w.spawnParticles(ParticleTypes.WITCH,eye.x,eye.y,eye.z,4,.4,.4,.4,.02);

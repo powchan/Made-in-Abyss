@@ -101,7 +101,7 @@ public final class RelicItem extends ExplorerItem {
         var pos = p.getBlockPos();
         switch (relic) {
             case STAR_COMPASS -> {
-                var axis = AbyssGenerator.land(world.getChunkManager().getNoiseConfig()).axis(pos.getX(),pos.getZ());
+                var axis = AbyssGenerator.land(world.getChunkManager().getNoiseConfig()).axis(0,0);
                 var center = new Vec3d(axis.x()+.5,p.getEyeY(),axis.z()+.5);
                 Vec3d delta = center.subtract(p.getEyePos());
                 trail(world,p.getEyePos(),p.getEyePos().add(delta.normalize().multiply(Math.min(12,delta.length()))),ParticleTypes.END_ROD);

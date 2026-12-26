@@ -3,10 +3,8 @@ package dev.deepwell.world;
 import static dev.deepwell.world.Noise.*;
 import static dev.deepwell.world.Stratum.*;
 
-/**
- * An endless karst massif with winding sinkholes. All neighbouring chunks
- * evaluate the same world-space functions, including the sloping footpath.
- */
+/** One continuous abyss. Cell numbers only locate saved structures from old worlds.
+ * Distances, wall profiles and travel directions never fold at a cell boundary. */
 public final class Landform {
     public static final int PITCH = 176;
     public static final int SEA_Y = -163;
@@ -45,7 +43,7 @@ public final class Landform {
     }
 
     public Column column(int x, int z) { return new Column(x, z); }
-    // Unwarped lattice for larger structures. The warp stays in the terrain itself.
+    // Preserve historical blueprints and block positions without repeating the world.
     public int cellX(int x) { return Math.floorDiv(x+shiftX+PITCH/2,PITCH); }
     public int cellZ(int z) { return Math.floorDiv(z+shiftZ+PITCH/2,PITCH); }
     public int centreX(int cell) { return cell*PITCH-shiftX; }
@@ -57,34 +55,34 @@ public final class Landform {
         }
     }
 
-    /** Follow the smooth coordinate warp to the local shaft, without loading any chunks. */
+    /** Invert the terrain warp at the origin once, independently of the caller's position. */
     public Axis axis(int x, int z) {
-        double px = x, pz = z;
-        for (int step=0; step<8; step++) {
-            double dx = wrap(px + shiftX + 16 * n(seed + 8, px / 79.0, pz / 79.0));
-            double dz = wrap(pz + shiftZ + 16 * n(seed - 6, px / 79.0, pz / 79.0));
-            px -= dx;
-            pz -= dz;
+        double px=-shiftX,pz=-shiftZ;
+        for (int step=0;step<12;step++) {
+            double qx=-shiftX-16*n(seed+8,px/79.0,pz/79.0);
+            double qz=-shiftZ-16*n(seed-6,px/79.0,pz/79.0);
+            px=qx;pz=qz;
         }
         return new Axis((int)Math.round(px),(int)Math.round(pz));
     }
 
-    private static double wrap(double pos) {
-        return pos - PITCH * Math.floor(pos / PITCH + 0.5);
+    /** Only the original site's footprint can contain man-made landmarks. */
+    public boolean containsLandmarks(int x,int z) {
+        return Math.abs(x+shiftX+7)<=96 && Math.abs(z+shiftZ+7)<=96;
     }
 
     public final class Column {
         public final int x, z, surface, floor;
         public final double radius, detail, ridge, whorl;
         private final double wall, trail, gallery, pool;
-        private final int skew, walk, seam, bridge, tooth;
+        private final int skew, walk, seam, bridge, tooth, faultX, spur, height;
         private final boolean causeway;
 
         private Column(int x, int z) {
             this.x = x;
             this.z = z;
-            double wx = wrap(x + shiftX + 16 * n(seed + 8, x / 79.0, z / 79.0));
-            double wz = wrap(z + shiftZ + 16 * n(seed - 6, x / 79.0, z / 79.0));
+            double wx = x + shiftX + 16 * n(seed + 8, x / 79.0, z / 79.0);
+            double wz = z + shiftZ + 16 * n(seed - 6, x / 79.0, z / 79.0);
             radius = Math.sqrt(wx * wx + wz * wz);
             double angle = Math.atan2(wz, wx);
             double continental = n(seed + 3, x / 37.0, z / 37.0);
@@ -100,7 +98,13 @@ public final class Landform {
             walk = (int)Math.floor(210 + angle * TURN / (2 * Math.PI) + 2.5 * continental);
             trail = radius - (34 + 4.8 * Math.cos(3 * angle) + 2.6 * ridge);
             gallery = n(seed + 13, x / 24.0, z / 24.0);
-            seam = (int)Math.floor(15 * gallery + 7 * ridge);
+            seam = (int)Math.floor(9 * gallery + 4 * ridge);
+            // Each branch is a side chamber of this shaft. Different rock layers
+            // expose different shelves, not identical holes every 51 blocks.
+            double strata=n(seed+527,x/71.0,z/71.0);
+            faultX=(int)Math.round(5*Math.sin(angle*5+radius*.07)+seam);
+            spur=(int)Math.round(168+44*strata+24*Math.cos(angle*3)+12*ridge);
+            height=(int)Math.round(8+7*continental+4*ridge);
             // A shelf of ice seals the lake, except for occasional open water.
             pool = radius + 6 * ridge + 1.5 * detail;
             causeway = Math.abs(wx + 4 * ridge + 6 * continental) < 2.5 && Math.abs(wz) < 59;
@@ -133,16 +137,29 @@ public final class Landform {
                 if (diff <= 2 + (int)(trail * 0.54)) return true;
                 if (diff >= TURN - 5 && trail < 6.5) return false;
             }
-            // Branching tunnels link neighbouring wells through the outer mass.
-            if (radius > 58 && Math.abs(gallery) < 0.32) {
-                int local = Math.floorMod(y + seam + 8, 51);
-                if (local < 4 + 14 * (0.32 - Math.abs(gallery))) return false;
-            }
+            if(radius>47 && radius<spur && cavern(y))return false;
             int i = y + skew - MIN_Y + PAD;
             double boundary = PROFILE[i];
             if (y >= 0 && y < 94) boundary += tooth;
             if (y < -288) boundary -= Math.abs(tooth) * 1.4;
             return wall >= boundary;
+        }
+
+        private boolean cavern(int y) {
+            // Where the inner wall meets a side passage, there is no vertical cap.
+            // Their heights and directions differ to keep the horizons distinct.
+            if(y>=192) return radius<123 && Math.abs(gallery)<.48 && y>=207+seam && y<216+seam;
+            if(y>=96) return y>=116+seam && y<150+height && gallery<.52;
+            if(y>=0) {
+                int level=y-faultX;
+                return (level>=61 && level<=68 && gallery<.41)
+                        || (level>=26 && level<=33 && gallery>-.43)
+                        || (level>30 && level<66 && Math.abs(gallery)<.14 && radius>75 && radius<104);
+            }
+            if(y>=-96) return y>=-76+seam && y< -39+height && gallery>-.63;
+            if(y>=-192) return y>=-160+seam && y< -135+height && radius<144 && gallery<.30;
+            if(y>=-288) return y>=-262+seam && y< -235+height && gallery>-.27;
+            return y>=-345+seam && y< -324+height && Math.abs(whorl+gallery)<.84;
         }
 
         public int topSurface() {

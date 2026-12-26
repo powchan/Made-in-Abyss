@@ -2,7 +2,7 @@ package dev.deepwell.world;
 
 import net.minecraft.util.math.BlockPos;
 
-/** One oriented, multi-chunk landmark and one satellite per layer and shaft cell.
+/** One hall and one workshop per layer. Nonzero cells only identify historic structures.
  * No coordinate in either footprint depends on generation order or live blocks.
  * Local z=0 faces the well. The front apron starts at radius 20, the apse ends at 78. */
 public record Hall(Stratum layer,int centreX,int y,int centreZ,int turn,long key) {

@@ -14,8 +14,8 @@
                         require(w.getBlockState(door).isAir() && w.getBlockState(door.up()).isAir() && !w.getBlockState(door.down()).isAir(),"Bad threshold "+layer);
                         require(w.getBlockState(at.point(0,1,0)).isAir() && w.getBlockState(at.point(0,2,0)).isAir(),"No standing room "+layer);
                         require(at.equals(dev.deepwell.ruins.SiteUse.closest(w,door,layer,false)),"Wrong chart "+layer);
-                        var far=dev.deepwell.ruins.SiteUse.closest(w,door,layer,true);
-                        require(far!=null && !far.equals(at),"Second prediction "+layer);
+                        var far=dev.deepwell.ruins.SiteUse.closest(w,door.add(-1760,0,3520),layer,true);
+                        require(at.equals(far),"Distant chart invented a duplicate "+layer);
                         var pt=at.point(0,1,0);
                         player.teleport(w,pt.getX()+.5,pt.getY(),pt.getZ()+.5,0,0);
                         boolean clear=layer==Stratum.CITY||layer==Stratum.GOBLETS;

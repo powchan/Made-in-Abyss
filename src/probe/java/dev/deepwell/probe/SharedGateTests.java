@@ -20,8 +20,9 @@ public final class SharedGateTests implements FabricGameTest {
     public void sharedGateSurvivesReconnect(TestContext t) {
         var surface=t.getWorld();
         var abyss=surface.getServer().getWorld(Deepwell.ABYSS);
-        var north=new BlockPos(164,76,-151);
-        var south=north.south(2).up();
+        // Opposite corners of distant legacy cells must still lead to one gate.
+        var north=new BlockPos(2_000_164,96,-1_600_151);
+        var south=new BlockPos(-1_351_441,97,2_115_020);
         for (var feet:new BlockPos[]{north,south}) {
             surface.setBlockState(feet.down(),Blocks.STONE.getDefaultState());
             surface.setBlockState(feet,Blocks.AIR.getDefaultState());
@@ -40,12 +41,19 @@ public final class SharedGateTests implements FabricGameTest {
         var gate=ledger.arrival(a);
         t.assertTrue(gate!=null && abyss.getBlockEntity(gate) instanceof AnchorEntity g
                 && g.compass() && g.partner()==null,"Missing shared compass landing");
+        var axis=dev.deepwell.world.AbyssGenerator.land(abyss.getChunkManager().getNoiseConfig()).axis(0,0);
+        double radius=Math.hypot(gate.getX()-axis.x(),gate.getZ()-axis.z());
+        t.assertTrue(gate.equals(ledger.landing(0L)) && radius>=50 && radius<=85
+                && Stratum.at(gate.getY())==Stratum.RIM,"Gate missed the central rim");
         second.visit(surface,south);
         second.hands(compass,null);
         t.assertTrue(second.use() && second.player.getServerWorld()==abyss,"Second explorer did not enter");
         second.player.onTeleportationDone();
         t.assertTrue(gate.equals(ledger.arrival(a)) && gate.equals(ledger.arrival(b))
                 && north.equals(ledger.origin(a)) && south.equals(ledger.origin(b)),"Shared landing or independent departures missing");
+        for (var p:new BlockPos[]{north,south})
+            t.assertTrue(abyss.getChunkManager().getWorldChunk(p.getX()>>4,p.getZ()>>4)==null,
+                    "Overworld coordinates loaded a distant Abyss chunk");
         var book=Folio.get(abyss);
         t.waitAndRun(2,()->{
             var boundary=gate.withY(Stratum.FOREST.top()-1);
@@ -66,20 +74,64 @@ public final class SharedGateTests implements FabricGameTest {
                 first.player.onTeleportationDone();
                 t.assertTrue(first.player.getServerWorld()==surface && north.equals(first.player.getBlockPos()),"First return");
                 t.assertTrue(ledger.arrival(a)==null && ledger.origin(a)==null && gate.equals(ledger.arrival(b))
-                        && south.equals(ledger.origin(b)),"Exit cancelled another explorer's offline reservation");
+                        && south.equals(ledger.origin(b)) && ledger.inUse(gate),"Exit cancelled another explorer's offline reservation");
                 try (var rejoined=new Explorer(t,"SouthDiver",b)) {
                     t.assertTrue(rejoined.player.getServerWorld()==abyss && rejoined.player.getBlockY()==boundary.getY(),
                             "Reconnected to wrong dimension or layer");
                     rejoined.visit(abyss,gate.up());
+                    surface.getChunk(south);
                     rejoined.click(gate);
                     rejoined.player.onTeleportationDone();
                     t.assertTrue(rejoined.player.getServerWorld()==surface && south.equals(rejoined.player.getBlockPos()),
                             "Reconnected explorer returned to wrong gate");
-                    t.assertTrue(!ledger.inUse(gate) && ledger.origin(b)==null,"Leaked reservations");
+                    t.assertTrue(ledger.arrival(b)==null && ledger.origin(b)==null,"Leaked reservations");
                     t.assertTrue(first.count(compass)==1 && rejoined.count(compass)==1,"Missing compass after reconnect");
                     t.assertTrue(surface.getBlockState(north.down()).isOf(Blocks.STONE)
                             && surface.getBlockState(south.down()).isOf(Blocks.STONE)
                             && abyss.getBlockState(gate).isOf(Content.GATE),"Unexpected block change after both returns");
+                    // Simulate an old cell-zero landing in a neighbouring well.
+                    // It must remain usable by its owner, but not by new arrivals.
+                    var old=gate.add(352,0,0);
+                    var owner=java.util.UUID.randomUUID();
+                    var oldState=abyss.getBlockState(old);
+                    abyss.setBlockState(old,Content.GATE.getDefaultState());
+                    ((AnchorEntity)abyss.getBlockEntity(old)).makeCompassLanding();
+                    ledger.rememberCompass(owner,old,south,0L);
+                    try(var guest=new Explorer(t,"NewDiver")){
+                        guest.visit(surface,north);
+                        guest.hands(compass,null);
+                        t.assertTrue(guest.use(),"Could not bypass a remote legacy gate");
+                        guest.player.onTeleportationDone();
+                        var fresh=ledger.arrival(guest.player.getUuid());
+                        t.assertTrue(fresh!=null && Math.hypot(fresh.getX()-axis.x(),fresh.getZ()-axis.z())<=85
+                                && old.equals(ledger.arrival(owner)) && south.equals(ledger.origin(owner))
+                                && abyss.getBlockEntity(old) instanceof AnchorEntity,"Remote reservation or central gate lost");
+                        ledger.forget(guest.player.getUuid());
+                    } finally {
+                        ledger.rememberCompass(owner,gate,south,0L);
+                        ledger.forget(owner);
+                        abyss.setBlockState(old,oldState);
+                    }
+                    // Standing on top of a sealed gate is not a usable return.
+                    var roof=gate.up();
+                    var open=abyss.getBlockState(roof);
+                    abyss.setBlockState(roof,Blocks.STONE.getDefaultState());
+                    ledger.rememberCompass(owner,gate,south,0L);
+                    try(var visitor=new Explorer(t,"RimDiver")){
+                        visitor.visit(surface,north);
+                        visitor.hands(compass,null);
+                        t.assertTrue(visitor.use(),"Covered landing locked new arrivals out");
+                        visitor.player.onTeleportationDone();
+                        var fresh=ledger.arrival(visitor.player.getUuid());
+                        t.assertTrue(fresh!=null && !gate.equals(fresh) && fresh.up().equals(visitor.player.getBlockPos())
+                                && gate.equals(ledger.arrival(owner)) && abyss.getBlockState(roof).isOf(Blocks.STONE),
+                                "Reused obstructed gate or changed another explorer's route");
+                        ledger.forget(visitor.player.getUuid());
+                    } finally {
+                        abyss.setBlockState(roof,open);
+                        ledger.rememberCompass(owner,gate,south,0L);
+                        ledger.forget(owner);
+                    }
                     t.complete();
                 } finally { first.close(); }
             });

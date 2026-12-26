@@ -69,12 +69,15 @@ public class WildTests implements FabricGameTest {
     }
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=500)
     public void everyHunterTelegraph(TestContext c) {
-        var pos=ROOT.add(0,-12,0);
+        // The combat fixture belongs below the two protected layers. Exercise
+        // the actual rim safeguards separately before checking every attack.
+        var pos=ROOT.withY(58);
         var w=stage(c,pos);
         Explorer.whenReady(c,w,()->telegraphs(c,pos,w),pos);
     }
     private static void telegraphs(TestContext c,BlockPos pos,ServerWorld w) {
         try(Explorer e=new Explorer(c,"NightWatch")) {
+            shallowEncounters(c,w,e);
             e.visit(w,pos.east(3));
             Set<Hunter.Move> attacks=new HashSet<>();
             for(Species s:allSpecies()){
@@ -99,9 +102,111 @@ public class WildTests implements FabricGameTest {
         }
         c.complete();
     }
+    private static void shallowEncounters(TestContext c,ServerWorld w,Explorer e) {
+        var player=e.player;
+        var high=ROOT.withY(230);
+        var low=ROOT.withY(Stratum.RIM.bottom()+6);
+        var forest=ROOT.withY(137);
+        for(var pos:List.of(high,low,forest))stage(c,pos);
+        e.visit(w,high.east(3));
+        player.getInventory().clear();
+        for(int tick=0;tick<65;tick++)player.tick();
+        c.assertTrue(player.getArmor()==0&&!player.isCreative(),"Test needs an unarmoured explorer");
+        for(var s:allSpecies())if(s.hunter){
+            var old=(Hunter)s.type.create(w);
+            old.refreshPositionAndAngles(high,0,0);
+            old.setTarget(player);
+            c.assertTrue(old.getTarget()==null&&!old.tryAttack(player),"Upper rim aggression: "+s.skill);
+            c.assertTrue(s.spawn(w,high,SpawnReason.TRIGGERED)==null,"Rim trap spawned "+s.skill);
+            old.discard();
+        }
+        for(var t:List.of(Fauna.SPINEBACK,Fauna.LANTERN_CLAW,Fauna.EMPEROR)){
+            var shell=t.create(w);
+            shell.refreshPositionAndAngles(high,0,0);
+            shell.setTarget(player);
+            c.assertTrue(shell.getTarget()==null&&!shell.tryAttack(player),"Legacy shell attacked at the rim");
+            shell.discard();
+        }
+        c.assertTrue(!Shallows.clearOfLanding(w,high)&&Shallows.clearOfLanding(w,low),"Wrong roaming band");
+        e.visit(w,low.east(3));
+        player.setHealth(20);player.timeUntilRegen=0;
+        var jaw=(Hunter)Species.site(6).type.create(w);
+        jaw.refreshPositionAndAngles(low,0,0);
+        jaw.setTarget(player);
+        for(int n=0;n<70;n++){jaw.age++;jaw.mobTick();}
+        c.assertTrue(jaw.getTarget()==null&&!jaw.charging()&&player.getHealth()==20,"A wanderer ambushed a bystander");
+        c.assertTrue(jaw.damage(w.getDamageSources().playerAttack(player),1),"Could not provoke the wanderer");
+        jaw.setTarget(player);
+        for(int n=0;n<40&&!jaw.charging();n++)jaw.mobTick();
+        c.assertTrue(jaw.charging(),"Wanderer never defended itself");
+        for(int n=0;n<30;n++)jaw.mobTick();
+        c.assertTrue(jaw.charging()&&player.getHealth()==20,"Rim warning too short");
+        for(int n=0;n<10;n++)jaw.mobTick();
+        c.assertTrue(player.getHealth()==18,"Unexpected unarmoured rim damage: "+player.getHealth());
+        for(int n=0;n<100;n++)jaw.mobTick();
+        c.assertTrue(!jaw.charging(),"Rim attack repeated immediately");
+        player.equipStack(EquipmentSlot.HEAD,Items.NETHERITE_HELMET.getDefaultStack());
+        player.equipStack(EquipmentSlot.CHEST,Items.NETHERITE_CHESTPLATE.getDefaultStack());
+        player.equipStack(EquipmentSlot.LEGS,Items.NETHERITE_LEGGINGS.getDefaultStack());
+        player.equipStack(EquipmentSlot.FEET,Items.NETHERITE_BOOTS.getDefaultStack());
+        player.playerTick();
+        c.assertTrue(player.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ARMOR_TOUGHNESS)==12 && player.getArmor()==20,"Netherite set not equipped");
+        player.setHealth(20);player.timeUntilRegen=0;
+        jaw.timeUntilRegen=0;
+        jaw.damage(w.getDamageSources().playerAttack(player),1);
+        jaw.setTarget(player);
+        for(int n=0;n<220 && player.getHealth()>=20;n++){jaw.age++;jaw.mobTick();}
+        c.assertTrue(player.getHealth()>=19 && player.getHealth()<20,"Netherite damage: "+player.getHealth());
+        c.assertTrue(player.getEquippedStack(EquipmentSlot.CHEST).getDamage()>0,"No durability loss");
+        System.out.println("RIM armour=20 remaining="+player.getHealth()+" unarmoured=18.0");
+        e.visit(w,forest.east(3));
+        jaw.mobTick();
+        c.assertTrue(jaw.getTarget()==null,"Wanderer followed the player into the forest");
+        jaw.discard();
+        var bird=(Hunter)Species.site(0).type.create(w);
+        bird.refreshPositionAndAngles(forest.west(10),0,0);
+        bird.setTarget(player);
+        c.assertTrue(bird.getTarget()==null,"Long-range forest ambush");
+        bird.refreshPositionAndAngles(forest,0,0);
+        bird.setTarget(player);
+        c.assertTrue(bird.getTarget()==player&&!bird.tryAttack(player),"Bird used an unmarked melee attack");
+        for(int n=0;n<40&&!bird.charging();n++)bird.mobTick();
+        c.assertTrue(bird.charging(),"Forest bird failed to warn");
+        e.visit(w,low.east(3));
+        bird.mobTick();
+        c.assertTrue(!bird.charging()&&bird.getTarget()==null,"Bird followed through the layer boundary");
+        bird.discard();
+    }
+    @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=900)
+    public void formerVillagesOnlyProtectSurvivingMarkers(TestContext c) {
+        var w=c.getWorld().getServer().getWorld(Deepwell.ABYSS);
+        long seed=dev.deepwell.ruins.Surveyor.seed(w);
+        var land=new dev.deepwell.world.Landform(seed);
+        for(var layer:Stratum.values()){
+            dev.deepwell.world.Landmark old=null;
+            for(int x=2;x<4;x++)for(int z=-2;z<0;z++){
+                var v=dev.deepwell.world.Landmark.historical(seed,land,x,z,layer);
+                if(v.present())old=v;
+            }
+            c.assertTrue(old!=null,"Missing historical fixture");
+            var pos=old.marker();
+            w.getChunk(pos);
+            var state=w.getBlockState(pos);
+            var marker=Band.of(layer).block("landmark");
+            c.assertTrue(!state.isOf(marker),"Duplicate landmark "+layer);
+            if(layer!=Stratum.CITY && layer!=Stratum.GOBLETS)continue;
+            var hunt=new HuntingGround(w,pos);
+            for(boolean exists:new boolean[]{false,true,false}) {
+                w.setBlockState(pos,exists?marker.getDefaultState():state,Block.NOTIFY_LISTENERS);
+                c.assertTrue(dev.deepwell.ruins.SiteUse.shelters(w,pos,0).isEmpty()!=exists,"Historical shelter "+layer);
+                if(layer==Stratum.CITY)c.assertTrue(hunt.inside(w,pos)==exists,"Stale village airspace");
+            }
+        }
+        c.complete();
+    }
     @GameTest(templateName=EMPTY_STRUCTURE)
     public void noHitThroughWall(TestContext c) {
-        var pos=ROOT.add(0,-25,0);
+        var pos=ROOT.withY(31);
         var w=stage(c,pos);
         try(Explorer e=new Explorer(c,"DodgeTest")) {
             e.visit(w,pos.east(3));
