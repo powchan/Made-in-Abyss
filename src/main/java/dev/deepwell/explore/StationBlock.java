@@ -67,8 +67,9 @@ public final class StationBlock extends Block {
             if (invert) consume(player, off, 1);
         } else if (stack.isOf(Catalog.relic(Relic.LIFE_STONE))) {
             if (!off.isOf(Catalog.WHISTLES.get(3))) return hint(player, "black");
+            if(!WhistleItem.answers(stack,player))return hint(player,"owner");
+            Folio.get(player.getServerWorld()).identify(player.getUuid(),Relic.LIFE_STONE);
             consume(player, stack, 1);
-            consume(player, off, 1);
             player.getInventory().offerOrDrop(WhistleItem.attune(player));
             hint(player, "bound", player.getName());
             return true;
@@ -78,7 +79,7 @@ public final class StationBlock extends Block {
             return fresh;
         } else return hint(player, "bench");
         consume(player, stack, 1);
-        ItemStack output = new ItemStack(Catalog.relic(relic));
+        ItemStack output = relic==Relic.LIFE_STONE ? WhistleItem.stone(player) : new ItemStack(Catalog.relic(relic));
         boolean fresh = Folio.get(player.getServerWorld()).identify(player.getUuid(), relic);
         hint(player, fresh ? "new" : "known", output.getName());
         player.getInventory().offerOrDrop(output);
@@ -88,6 +89,7 @@ public final class StationBlock extends Block {
     public static boolean barter(ServerPlayerEntity player) {
         if (!Deepwell.inside(player.getWorld()) || Stratum.at(player.getBlockY()) != Stratum.CITY) return hint(player,"city");
         ItemStack stack = player.getMainHandStack();
+        if(stack.isOf(Catalog.relic(Relic.LIFE_STONE)))return hint(player,"personal");
         if (stack.getItem() instanceof RelicItem relic && relic.relic != Relic.ABYSS_CROWN) {
             if (!player.getOffHandStack().isEmpty()) return hint(player, "empty");
             consume(player, stack, 1);
@@ -103,12 +105,10 @@ public final class StationBlock extends Block {
         if (token.isOf(Items.STRING)) { cost = 1; goods = Catalog.SILK; }
         else if (token.isOf(Items.GLASS_BOTTLE)) { cost = 1; goods = Catalog.DEW; }
         else if (token.isOf(Items.BONE)) { cost = 2; goods = Catalog.SHELL; }
-        else if (token.isOf(Content.PRISM)) { cost = 8; goods = Catalog.relic(Relic.LIFE_STONE); }
         else if (token.isEmpty()) { cost = 1; goods = Content.ECHO; }
         else return hint(player, "prices");
         if (stack.getCount() < cost) return hint(player, "cost", cost);
         consume(player, stack, cost);
-        if (goods == Catalog.relic(Relic.LIFE_STONE)) Folio.get(player.getServerWorld()).identify(player.getUuid(), Relic.LIFE_STONE);
         player.getInventory().offerOrDrop(new ItemStack(goods));
         hint(player, "bought", goods.getName(), cost);
         return true;

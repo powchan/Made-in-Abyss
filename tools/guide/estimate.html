@@ -1,0 +1,15 @@
+<div class="tools estimate">
+<h3>回去要用几件遗物？</h3>
+<div class="line">
+<label>从哪儿动身<select id="from">
+<option value="7">七层回到五层或更浅</option><option value="6">七层回六层就停</option>
+<option value="5">六层回五层或更浅</option><option value="0">五层或更浅</option>
+</select></label>
+<label>同行人数<input type="number" inputmode="numeric" id="people" min="1" step="1" value="1"></label>
+</div>
+<div class="line">
+<label>已获得本层保护的人数<input type="number" inputmode="numeric" id="paid" min="0" step="1" value="0"></label>
+<label>还没用掉的合格遗物<input type="number" inputmode="numeric" id="supply" min="0" step="1" value="2"></label>
+</div>
+<output for="from people paid supply" id="need" aria-live="polite"></output>
+<p class="muted">按单向返程算。每人要拿到自己的那一份。中途再下潜、额外翻越和到家后恢复人性另算。</p></div>

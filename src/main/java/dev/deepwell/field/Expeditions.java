@@ -56,14 +56,24 @@ public final class Expeditions {
         // route or respawning in the overworld releases it.
         ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player,from,to) -> {
             reset(player);
+            // A dimension change replaces the client's player even though the
+            // server keeps the old effects. Don't leave the face absent until
+            // the next renewal, especially when coming home through the gate.
+            syncForm(player);
             if (Deepwell.inside(from) && !Deepwell.inside(to)) {
                 ReturnLedger.get(from).forget(player.getUuid());
-                Folio.get(from).pass(player.getUuid(),0);
+                var book=Folio.get(from);
+                book.pass(player.getUuid(),0);
+                if(book.finishJourney(player.getUuid()) && player.isAlive() && !player.isSpectator()
+                        && player.getInventory().count(net.minecraft.item.Items.CLOCK)>0)
+                    player.sendMessage(book.report(player.getUuid()),false);
             }
         });
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer,newPlayer,alive) -> {
             reset(oldPlayer);
             Folio.get(newPlayer.getServerWorld()).pass(newPlayer.getUuid(),0);
+            if(Deepwell.inside(oldPlayer.getWorld())&&(!alive||!Deepwell.inside(newPlayer.getWorld())))
+                Folio.get(oldPlayer.getServerWorld()).finishJourney(newPlayer.getUuid());
             if (Deepwell.inside(oldPlayer.getWorld()) && !Deepwell.inside(newPlayer.getWorld()))
                 ReturnLedger.get(oldPlayer.getServerWorld()).forget(newPlayer.getUuid());
         });
@@ -73,22 +83,49 @@ public final class Expeditions {
     }
 
     public static void reset(ServerPlayerEntity player) { ACTIVE.remove(player); }
+    /** The normal whistle signal also gives a disoriented listener a short
+     * bearing, if the sender is outside the sensory reversal. */
+    public static void bearing(ServerPlayerEntity sender,ServerPlayerEntity listener){
+        if(sender==listener||sender.isSpectator()||listener.isSpectator()
+                ||sender.getWorld()!=listener.getWorld()||sender.squaredDistanceTo(listener)>24*24
+                ||Stratum.at(sender.getBlockY())!=Stratum.VORTEX
+                ||Stratum.at(listener.getBlockY())!=Stratum.VORTEX)return;
+        var w=sender.getServerWorld();
+        if(Inversion.zone(w,sender.getBlockPos())==2||Inversion.zone(w,listener.getBlockPos())!=2)return;
+        ACTIVE.computeIfAbsent(listener,k->new Tracker()).weather.inversion.guide(listener);
+    }
     public static Tuning config() { return tuning; }
 
     private static void message(ServerPlayerEntity p,String key) {
         p.sendMessage(Text.translatable("deepwell.dive."+key).formatted(Formatting.GOLD),false);
     }
+    private static void syncForm(ServerPlayerEntity p) {
+        if(!Folio.get(p.getServerWorld()).hollow(p.getUuid()))return;
+        var current=p.getStatusEffect(Catalog.HOLLOW);
+        if(current==null)sustain(p);
+        else p.networkHandler.sendPacket(
+                new net.minecraft.network.packet.s2c.play.EntityStatusEffectS2CPacket(p.getId(),current));
+    }
+
     private static void sustain(ServerPlayerEntity p) {
         var current=p.getStatusEffect(Catalog.HOLLOW);
-        if(current==null || current.getDuration()<40 || current.getAmplifier()!=2)
+        boolean renew=current==null || current.getDuration()<40 || current.getAmplifier()!=2;
+        if(renew){
             effect(p,Catalog.HOLLOW,120,2);
+            current=p.getStatusEffect(Catalog.HOLLOW);
+        }
+        // Vanilla only sends a player's own effects to that player. Let
+        // tracking clients see this one. Late arrivals get the next refresh.
+        if(current!=null&&(renew||p.getServerWorld().getServer().getTicks()%40==0))
+            p.getServerWorld().getChunkManager().sendToOtherNearbyPlayers(p,
+                    new net.minecraft.network.packet.s2c.play.EntityStatusEffectS2CPacket(p.getId(),current));
     }
 
     /** Only an explicit main-hand action spends a rare relic. Repeats cannot stack. */
     public static boolean offer(ServerPlayerEntity p,ItemStack stack) {
         if (p.isSpectator() || stack.isEmpty() || stack!=p.getMainHandStack()
                 || !(stack.getItem() instanceof dev.deepwell.explore.RelicItem item)
-                || item.relic.grade>1 || item.relic==dev.deepwell.explore.Relic.ABYSS_CROWN) return false;
+                || !item.relic.offering()) return false;
         var world=p.getServerWorld();
         var book=Folio.get(world);
         var id=p.getUuid();
@@ -96,6 +133,8 @@ public final class Expeditions {
             if (!p.isCreative()) stack.decrement(1);
             book.hollow(id,false);
             p.removeStatusEffect(Catalog.HOLLOW);
+            p.getServerWorld().getChunkManager().sendToOtherNearbyPlayers(p,
+                    new net.minecraft.network.packet.s2c.play.RemoveEntityStatusEffectS2CPacket(p.getId(),Catalog.HOLLOW));
             message(p,"restored");
             return true;
         }
@@ -126,8 +165,10 @@ public final class Expeditions {
     }
 
     private static final class Tracker {
+        final ExpeditionWeather weather=new ExpeditionWeather();
         final Ascent ascent = new Ascent(tuning.freeRise,tuning.strainPerPulse,tuning.restTicks);
         Stratum band;
+        Folio book;
         boolean measuring;
         int lastRead;
     }
@@ -159,19 +200,24 @@ public final class Expeditions {
                     .styled(style -> style.withColor(band.color)), true);
             world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.AMBIENT, .34f, 1.4f - .11f * band.ordinal());
         }
-        boolean measuring = player.isHolding(Content.METER) && !player.isSpectator();
+        boolean measuring = Survey.instrument(player) && !player.isSpectator() && !player.hasStatusEffect(Catalog.NUMB);
         boolean due = measuring && (changed || !t.measuring || player.age - t.lastRead >= 4);
         if (due) t.lastRead = player.age;
         boolean send = due && ServerPlayNetworking.canSend(player,Deepwell.TELEMETRY);
         t.measuring = measuring;
         boolean immune = player.isCreative() || player.isSpectator();
-        if(!immune&&player.age%4==0) dev.deepwell.depth.Gear.tick(player);
+        if(!immune){
+            if(t.book==null)t.book=Folio.get(world);
+            t.book.recordTime(player.getUuid(),band);
+            t.weather.tick(player,band);
+            if(!player.isAlive())return;
+            if(player.age%4==0)dev.deepwell.depth.Gear.tick(player);
+        }
         if (immune) t.ascent.reset(player.getY());
         boolean rising = !immune && t.ascent.needsField(player.getY());
         FieldModel.Reading reading = null;
         if (send || rising) reading = new Survey(world,pos,0).read(pos);
         double strain = reading == null ? 0 : reading.strength();
-        if (strain > 0 && player.hasStatusEffect(Catalog.BLESSING)) strain *= .25;
         if (!immune && t.ascent.step(player.getY(), strain)) {
             pulse(player, band);
         }
@@ -213,12 +259,16 @@ public final class Expeditions {
             case FOREST -> {
                 effect(player, StatusEffects.NAUSEA, 125, 0);
                 effect(player, StatusEffects.WEAKNESS, 90, 0);
+                effect(player, StatusEffects.MINING_FATIGUE, 90, 0);
             }
             case FAULT -> {
                 effect(player, StatusEffects.NAUSEA, 130, 0);
                 effect(player, StatusEffects.SLOWNESS, 70, 0);
                 effect(player, StatusEffects.DARKNESS, 100, 0);
+                effect(player,Catalog.VISION,68,0);
+                // Only the climber hears the false cry. There is no mob, target or projectile.
                 player.playSound(SoundEvents.ENTITY_PHANTOM_AMBIENT,SoundCategory.AMBIENT,.55f,.58f);
+                player.playSound(SoundEvents.BLOCK_STONE_STEP,SoundCategory.AMBIENT,.85f,.76f);
             }
             case GOBLETS -> {
                 effect(player, StatusEffects.WEAKNESS, 110, 1);

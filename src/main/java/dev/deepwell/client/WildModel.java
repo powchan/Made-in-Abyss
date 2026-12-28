@@ -40,25 +40,47 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         float scale=s.data.scale();
         EntityRendererRegistry.register(type,ctx->new MobEntityRenderer<M,WildModel<M>>(ctx,new WildModel<>(s),s.data.width()*.43f) {
             @Override public Identifier getTexture(M e){return texture;}
-            @Override protected void scale(M e,MatrixStack stack,float delta){stack.scale(scale,scale,scale);}
+            @Override protected void scale(M e,MatrixStack stack,float delta){
+                float size=scale*dev.deepwell.wild.ShellLizard.sizeOf(e);
+                stack.scale(size,size,size);
+            }
         });
     }
     private static java.util.function.Function<Identifier,RenderLayer> material(Species species) {
-        return species.data.rig().equals("mist") ? RenderLayer::getEntityTranslucent : RenderLayer::getEntityCutoutNoCull;
+        return switch(species.data.rig()){
+            case "mist","rohana","kuongatari" -> true;
+            default -> false;
+        } ? RenderLayer::getEntityTranslucent : RenderLayer::getEntityCutoutNoCull;
     }
     public WildModel(Species species) {
         super(material(species));
         s=species;rig=s.data.rig();
         ModelData data=new ModelData();
         Sculptor a=new Sculptor(data.getRoot());
-        arthropod=one("beetle","spider","mantis","crab","centipede","scorpion");
-        if(s.trader)a.market();
+        arthropod=one("beetle","spider","mantis","crab","centipede","scorpion","gokouge","kassyogashira");
+        if(one("local"))a.local();
+        else if(s.trader)a.market();
         else if(one("orbpiercer"))a.quills();
         else if(one("carrion"))a.scavenger();
         else if(one("lurefin"))a.lurefin();
         else if(one("turbinid"))a.turbinid();
         else if(one("crimsonjaw"))a.crimsonjaw();
         else if(one("mist"))a.mist();
+        else if(one("hammerbeak","onitsuchibashi"))a.hammer(rig.equals("onitsuchibashi"));
+        else if(one("sakawatari","madokajack"))a.skybird(rig.equals("madokajack"));
+        else if(one("gankimasu","hamashirama"))a.fish(rig.equals("hamashirama"));
+        else if(one("gokouge","kassyogashira"))a.crawlerFan(rig.equals("kassyogashira"));
+        else if(one("rohana","kuongatari"))a.skimmer(rig.equals("kuongatari"));
+        else if(one("ottobasu"))a.riverGrazer();
+        else if(one("inbyo"))a.canopy();
+        else if(one("neritantan"))a.rootMouse();
+        else if(one("amakagame"))a.rootFeeder();
+        else if(one("edusan"))a.deepDrifter();
+        else if(one("takeguma"))a.takeguma();
+        else if(rig.equals("mizoujack"))a.smallDragon();
+        else if(rig.equals("daiokaburi"))a.eggLizard();
+        else if(one("yadone"))a.lodger();
+        else if(one("abductor"))a.abyssal();
         else if(arthropod)a.insect();
         else if(one("bird","owl","bat","moth","bee","heron"))a.flight();
         else if(one("eel","whale","fish","ray","shark"))a.ocean();
@@ -116,6 +138,573 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
                 cub(m,4,dx*side-.34f,y-size*.34f,z-.16f,1,1,1);
             }
         }
+        // A tall fused bill, two rows of vanes with a forked trailing edge,
+        // and a pair of gripping feet. The two birds have different crests.
+        void hammer(boolean dark){
+            var body=box(0,9,8,12);
+            cub(body,1,0,2.6f,-1,7,4,11);
+            cub(body,7,0,-3,3,7,4,10);
+            for(int i:new int[]{-1,1}) {
+                cub(body,3,i*1.8f,-1,9,3,2,8);
+                cub(body,2,i*2.3f,-.5f,12,2,2,5);
+            }
+            frame(body,15,1);
+            var bill=box(0,9,7,7);
+            cub(bill,1,0,2,-2,7,5,6);
+            cub(bill,4,0,-2,-4,5,5,9);
+            cub(bill,3,0,0,-8,6,4,3);
+            cub(bill,2,0,1,-8.4f,6,1,3);
+            cub(bill,4,0,2,-7,5,2,4);
+            cub(bill,5,0,-1.5f,-9.6f,3,1,1);
+            if(dark){
+                cub(bill,3,0,-4.3f,-2,3,2,5);
+                cub(bill,6,0,-4.6f,0,2,2,2);
+                cub(bill,7,0,-3,3,7,4,6);
+            }
+            eyes(bill,3.1f,-.9f,-3.56f,2);
+            face(bill,-4.8f,-5);
+            for(int s:new int[]{-1,1}){
+                if(dark){
+                    var horn=box(2,2,4,3);cub(horn,4,0,-2.1f,.76f,1,2,2);
+                    ear(horn,s*2.9f,-4,1,-.85f,0,s*.4f);
+                }else ear(box(1,2,2,6),s*2.5f,-2.8f,3,.48f,0,s*.15f);
+                var wing=shape();
+                cub(wing,0,3*s,0,0,7,3,8);
+                cub(wing,7,8*s,.05f,1,6,2,7);
+                for(int i=0;i<4;i++){
+                    cub(wing,i<2?3:1,s*(3+i*3),.5f,4+i,3,1,10-i);
+                    cub(wing,2,s*(3+i*3),.51f,9+i*.5f,2,1,2);
+                }
+                wing(wing,4*s,-1,-2,.03f,0,-s*.22f);
+                var leg=box(2,2,5,2);
+                cub(leg,4,0,2.5f,-1,2,2,4);
+                cub(leg,4,s*1.2f,3,-.7f,1,1,3);
+                foot(leg,s*2,20,.6f,0,0,0);
+            }
+        }
+
+        void skybird(boolean cliff){
+            var breast=box(0,10,9,16);
+            cub(breast,1,0,2,-3,9,7,14);
+            cub(breast,2,0,-4,3,6,3,12);
+            if(cliff)cub(breast,3,0,-5,4,3,6,8);
+            frame(breast,14,0);
+            var skull=box(cliff?2:1,8,7,9);
+            cub(skull,cliff?3:4,0,-.6f,-6,5,3,7);
+            cub(skull,2,0,1.1f,-7,4,1,5);
+            cub(skull,4,0,1.8f,-5.6f,4,1,5);
+            cub(skull,cliff?4:2,0,0,-9.3f,3,4,2);
+            eyes(skull,3,-1,-4.54f,2);
+            face(skull,-1,-9);
+            for(int s:new int[]{-1,1}){
+                var primary=shape();
+                cub(primary,0,4*s,0,-.4f,9,3,11);
+                cub(primary,1,10*s,0,-1,9,2,9);
+                cub(primary,3,15*s,.15f,-2.7f,8,1,5);
+                for(int i=0;i<7;i++) {
+                    int span=cliff?10-i:14-i;
+                    float z=cliff?3+i*.6f:4-i*.46f;
+                    cub(primary,i<2?7:i<5?0:2,s*(3+i*3.1f),.4f,z,4,1,span);
+                    cub(primary,i<4?3:4,s*(3+i*3.1f),.42f,z+span/2,3,1,3);
+                }
+                cub(primary,2,22*s,.1f,cliff?7:-1,7,1,4);
+                cub(primary,7,25*s,0,cliff?9:1,5,1,2);
+                wing(primary,s*3.5f,-1.8f,-1,.06f,cliff?-s*.38f:s*.16f,s*-.14f);
+                var crest=shape();
+                cub(crest,cliff?3:7,0,-.5f,2,2,2,9);
+                cub(crest,4,0,-1,6,1,1,5);
+                ear(crest,2.6f*s,-3,1,cliff?.47f:.22f,.32f*s,.02f);
+                var claws=box(2,2,3,4);
+                cub(claws,4,0,1.7f,-1,3,1,3);
+                foot(claws,s*3,19,4,-.42f,0,.12f*s);
+            }
+            link(box(7,7,4,5),0,7,.08f);
+            var fans=box(2,6,2,7);
+            for(int j=-2;j<=2;j++)cub(fans,Math.abs(j)==2?3:1,j*2.7f,0,3-Math.abs(j)*1.2f,3,1,cliff?8:13);
+            link(fans,0,5,-.22f);
+        }
+
+        // Slim trout with a lateral stripe, or the deeper, frilled sea fish.
+        void fish(boolean mantle){
+            var mid=box(0,mantle?9:6,mantle?9:7,12);
+            cub(mid,1,0,mantle?3:2,0,mantle?8:5,4,10);
+            cub(mid,7,0,mantle?-4:-3,1,mantle?6:4,3,7);
+            cub(mid,3,0,-5,2,1,mantle?7:4,6);
+            for(int j:new int[]{-1,1}){
+                cub(mid,3,(mantle?4.5f:3f)*j,0,0,1,2,11);
+                for(int p=-3;p<=4;p+=3)cub(mid,2,j*(mantle?4.6f:3.12f),-1.4f,p,1,2,1);
+            }
+            frame(mid,16,0);
+            var face=box(0,mantle?9:6,mantle?8:6,6);
+            cub(face,1,0,1.7f,-2.2f,mantle?9:5,3,4);
+            cub(face,5,0,.65f,-3.6f,mantle?7:4,1,2);
+            cub(face,4,0,1.6f,-3.4f,mantle?7:4,1,2);
+            eyes(face,mantle?3.3f:2,-.95f,-3,mantle?2:1);
+            face(face,.05f,-7);
+            for(int s:new int[]{-1,1}){
+                var fin=box(3,5,1,mantle?9:5);
+                cub(fin,7,s*1.5f,0,2.7f,3,1,6);
+                wing(fin,s*4,2,0,0,.44f*s,.46f*s);
+                if(mantle) {
+                    var barb=shape();
+                    cub(barb,7,s*1.3f,1,-.5f,2,5,3);
+                    cub(barb,3,s*1.7f,4,1,1,6,1);
+                    cub(barb,6,s*1.7f,7,1,2,2,2);
+                    ear(barb,s*3.5f,-1.2f,-1.3f,.4f,0,-.62f*s);
+                }
+            }
+            link(box(0,mantle?6:4,mantle?7:5,7),0,6,0);
+            link(box(7,3,4,5),0,5,0);
+            var caudal=box(3,1,7,4);
+            for(int s:new int[]{-1,1})cub(caudal,7,0,s*3,1.6f,1,4,4);
+            link(caudal,0,3,0);
+        }
+
+        void takeguma(){
+            var fur=box(0,13,10,16);
+            cub(fur,7,0,-2,3,11,9,12);
+            cub(fur,1,0,3,0,10,6,12);
+            frame(fur,13,1);
+            var snout=box(0,11,9,9);
+            cub(snout,1,0,1,-3,10,6,5);
+            cub(snout,4,0,2,-5.6f,6,4,4);
+            cub(snout,5,0,1,-7.7f,3,2,1);
+            eyes(snout,3.5f,-.3f,-5.6f,2);
+            face(snout,-1,-8);
+            for(int s:new int[]{-1,1}){
+                var e=box(7,4,4,3);cub(e,1,0,0,-1.24f,2,2,1);
+                ear(e,4.4f*s,-4.3f,0,0,0,s*.43f);
+                for(int z:new int[]{-4,6}){
+                    var m=box(0,4,7,5);cub(m,2,0,3,-.3f,4,3,6);cub(m,4,0,4,-3,3,1,1);
+                    foot(m,s*4.2f,19.5f,z,0,0,0);
+                }
+            }
+            int i=0;
+            for(int[] p:new int[][]{{1,0,6},{-3,3,4},{3,5,3},{-2,-4,3}}) {
+                var cap=box(4,2,p[2],2);
+                int width=i++==0?8:5;
+                cub(cap,3,0,-p[2]/2f,0,width,2,width);
+                cub(cap,6,0,-p[2]/2f-1.25f,0,width-2,1,width-2);
+                wing(cap,p[0],-5.5f-p[2]/2f,p[1],0,0,p[0]*.12f);
+            }
+            link(box(7,4,3,4),-1,9,.38f);
+        }
+
+        // A squat mobile animal with a ring of six folding lips. The
+        // tarsi retract and the rim spreads once it clasps a patch of root.
+        void rootFeeder(){
+            var sac=box(0,12,6,11);
+            cub(sac,7,0,2.8f,0,10,2,9);
+            cub(sac,1,0,-2,0,11,4,10);
+            cub(sac,2,0,-4.15f,0,8,1,8);
+            cub(sac,5,0,-4.6f,0,6,1,6);
+            frame(sac,19,0);
+            var snout=box(0,7,4,3);
+            eyes(snout,2,-.3f,-1.55f,2);
+            cub(snout,4,0,1.55f,-1,4,1,2);
+            face(snout,.6f,-5.3f);
+            for(int k=0;k<6;k++){
+                float a=k*1.047198f;
+                var lip=box(3,5,1,3);
+                cub(lip,3,0,-1,-1.8f,4,2,4);
+                cub(lip,1,0,-1,-4.2f,2,1,2);
+                cub(lip,6,0,-1.85f,-4,1,1,1);
+                wing(lip,-MathHelper.sin(a)*4,-4,-MathHelper.cos(a)*4,0,a,0);
+            }
+            for(int n=-1;n<=1;n++)for(int s:new int[]{-1,1}){
+                var toe=box(7,3,2,3);
+                cub(toe,0,1.3f*s,.8f,0,2,3,2);
+                cub(toe,4,1.45f*s,2.5f,-.8f,1,1,3);
+                foot(toe,5.1f*s,20.7f,n*3.5f,0,-n*.41f*s,.08f*s);
+            }
+        }
+        // A slow disc-shaped swimmer with opposite sculling blades and
+        // a short, asymmetric rudder. It is deliberately easy to see from above.
+        void deepDrifter(){
+            var disc=box(0,9,14,14);
+            cub(disc,1,0,4,1,8,10,12);
+            cub(disc,7,0,-5,-.5f,7,8,12);
+            cub(disc,0,0,0,6,6,13,6);
+            for(int s:new int[]{-1,1}){
+                cub(disc,3,s*4.54f,-1,-3,1,6,1);
+                cub(disc,4,s*4.53f,-2,1,1,2,2);
+                cub(disc,6,s*4.54f,1.2f,4,1,1,1);
+            }
+            frame(disc,12,0);
+            var brow=box(0,8,9,6);
+            cub(brow,1,0,2.5f,-2,6,5,4);
+            cub(brow,3,0,1,-4,4,2,2);
+            eyes(brow,2.7f,-1.5f,-3.15f,2);
+            face(brow,0,-6);
+            for(int s:new int[]{-1,1}){
+                var blade=box(7,2,6,6);
+                cub(blade,0,0,s*3.4f,1,2,4,4);
+                cub(blade,3,0,s*5.4f,2,1,2,3);
+                wing(blade,0,9*s,2,s*.34f,0,0);
+                var fan=box(7,5,1,4);
+                cub(fan,6,s*2,0,1,2,1,4);
+                ear(fan,s*5,1,4,0,-s*.44f,s*.08f);
+            }
+            var rudder=box(7,3,13,3);
+            for(int i=-2;i<=2;i++)cub(rudder,i==2?3:0,0,i*2.5f,1.65f,2,2,2);
+            link(rudder,0,9,.14f);
+        }
+        void rootMouse(){
+            var fuzz=box(0,15,7,12);
+            cub(fuzz,1,0,2,-.25f,15,4,12);
+            cub(fuzz,0,0,-3,0,12,3,9);
+            cub(fuzz,7,0,-4,2,6,2,7);
+            frame(fuzz,18.1f,1);
+            var cheeks=box(0,13,6,6);
+            cub(cheeks,1,0,1.3f,-1,13,4,5);
+            cub(cheeks,4,0,1.4f,-3.2f,7,3,2);
+            cub(cheeks,2,0,.87f,-4.3f,2,1,1);
+            eyes(cheeks,3.85f,-.5f,-3.16f,2);
+            face(cheeks,.64f,-5);
+            for(int s:new int[]{-1,1}) {
+                var lobe=box(7,3,4,2);cub(lobe,3,0,0,-1,2,2,1);
+                ear(lobe,s*5,-2.45f,.65f,.34f,0,.69f*s);
+                for(int z:new int[]{-4,4}){
+                    var paw=box(3,3,2,4);cub(paw,4,0,.47f,-1.6f,3,1,2);
+                    foot(paw,s*5,23,z,0,0,0);
+                }
+            }
+            link(box(7,4,4,4),0,6,.1f);
+        }
+
+        void riverGrazer(){
+            var mass=box(0,17,12,19);
+            cub(mass,7,0,-4,0,15,7,15);
+            cub(mass,1,0,4,1,15,6,16);
+            for(int s:new int[]{-1,1})for(int i=0;i<3;i++)
+                cub(mass,2,s*8,-1,1+i*3,2,6,1);
+            frame(mass,12,2);
+            var jaw=box(0,15,10,11);
+            cub(jaw,1,0,2,-7,16,5,8);
+            cub(jaw,5,0,.74f,-8.5f,15,2,6);
+            cub(jaw,7,0,-1.2f,-7.6f,16,5,9);
+            cub(jaw,4,0,-4.2f,-7,4,5,5);
+            cub(jaw,4,0,-7.2f,-6.5f,2,2,3);
+            for(int s:new int[]{-1,1}){
+                cub(jaw,0,s*5,-5,0,5,5,6);
+                cub(jaw,5,s*4,-2.2f,-12,2,1,1);
+                cub(jaw,4,s*6.5f,.1f,-11.1f,2,4,2);
+            }
+            eyes(jaw,5,-5,-3.2f,2);face(jaw,-.3f,-9);
+            for(int s:new int[]{-1,1}){
+                ear(box(2,3,3,3),s*6,-6,2,.5f,0,s*.4f);
+                for(int z:new int[]{-5,8}){
+                    var leg=box(0,5,6,6);cub(leg,2,0,3,-1,6,3,6);
+                    cub(leg,4,0,3.4f,-4,4,2,1);
+                    foot(leg,s*5,19.5f,z,0,0,0);
+                }
+            }
+            link(box(0,4,4,5),0,10,-.35f);
+            link(box(7,4,2,3),0,3,-.35f);
+        }
+        void canopy(){
+            var back=box(0,7,10,7);
+            cub(back,1,0,.7f,-2.6f,5,7,3);cub(back,7,0,-2,0,10,5,6);
+            frame(back,13,0);
+            var mask=box(0,9,7,8);
+            cub(mask,1,0,0,-3,8,5,4);cub(mask,2,0,1.5f,-5,4,3,3);
+            cub(mask,3,0,1,-6.4f,3,1,1);cub(mask,7,0,-4,-.5f,4,3,5);
+            eyes(mask,2.4f,-.96f,-5.1f,2);
+            face(mask,-6,-2);
+            for(int s:new int[]{-1,1}){
+                var e=box(7,4,4,2);cub(e,3,0,0,-1,2,3,1);
+                ear(e,s*4.6f,-.7f,0,0,0,.2f*s);
+                var arm=shape();
+                cub(arm,0,s,3,0,3,8,4);
+                cub(arm,7,s,9,-1,4,6,4);
+                cub(arm,2,s,12,-1.5f,3,3,3);
+                for(int i=-1;i<=1;i++)cub(arm,4,s+i,14,-2,1,3,1);
+                wing(arm,4.6f*s,-4,0,-.16f,0,-.14f*s);
+                var leg=box(7,4,6,4);
+                cub(leg,0,0,3,0,3,4,3);cub(leg,2,0,5,-1,3,2,5);
+                foot(leg,s*2.4f,18,2,0,0,s*.15f);
+            }
+            for(int i=0;i<6;i++)link(box(i>3?1:0,2,2,4),i==0?3:0,i==0?4:3,.27f+i*.065f);
+        }
+
+        // An unhatched lizard. Four stepped curves, a broken rim and a
+        // recessed throat leave a complete egg silhouette when it retracts.
+        // Faces that overlap in projection have slightly different depths.
+        void eggLizard(){
+            var shell=box(7,16,10,16);
+            cub(shell,7,0,.3f,.14f,18,7,13);
+            cub(shell,1,0,.66f,.33f,13,9,18);
+            cub(shell,1,0,4,0,15,5,14);
+            cub(shell,0,0,5.6f,.2f,12,4,11);
+            cub(shell,7,0,-4.56f,.15f,14,6,15);
+            cub(shell,1,0,-6.57f,.54f,11,5,12);
+            cub(shell,4,.06f,-8.76f,.86f,8,3,9);
+            cub(shell,1,0,-10.12f,1.1f,5,2,6);
+            cub(shell,2,0,1,-8.28f,11,8,3);
+            cub(shell,7,0,4.7f,-8.06f,10,2,4);
+            cub(shell,4,0,-3.98f,-8.52f,11,2,3);
+            for(int s:new int[]{-1,1}){
+                cub(shell,1,s*6.05f,-.66f,-7.02f,3,9,5);
+                cub(shell,4,s*5,-2.85f,-9,2,3,2);
+                cub(shell,7,s*7.2f,-5.21f,1.03f,2,2,6);
+                cub(shell,3,s*8.97f,-1.12f,.78f,1,3,4);
+                cub(shell,4,s*9.03f,-1.51f,.69f,1,2,2);
+                cub(shell,1,s*7.92f,2.82f,3.1f,2,3,6);
+            }
+            cub(shell,1,-3.27f,-3.02f,-9.62f,2,2,1);
+            cub(shell,7,1.25f,-4.76f,-9.2f,3,2,2);
+            frame(shell,16.17f,1.1f);
+
+            var skull=box(0,8,5,6);
+            cub(skull,0,0,-.08f,-3.53f,7,3,5);
+            cub(skull,1,0,-.26f,-5.73f,6,2,3);
+            cub(skull,2,0,1,-4.6f,6,1,5);
+            for(int s:new int[]{-1,1}){
+                cub(skull,2,1.8f*s,-.9f,-7.04f,1,1,1);
+                cub(skull,0,3.22f*s,-1.42f,-1.62f,3,4,4);
+                cub(skull,1,3.37f*s,-3.28f,-2.24f,3,1,4);
+                cub(skull,4,2.3f*s,1.19f,-5.66f,1,2,1);
+                cub(skull,3,3.5f*s,-.43f,1.38f,2,3,2);
+            }
+            eyes(skull,3.48f,-1.46f,-3.56f,2);
+            face(skull,1.05f,-10.18f);
+            var jaw=cub(shape(),1,0,.07f,-2.53f,6,2,6);
+            cub(jaw,3,0,-.82f,-3.04f,5,1,5);
+            cub(jaw,4,0,.62f,-2.06f,5,1,5);
+            ear(jaw,0,2.18f,-.62f,.035f,0,0);
+
+            for(int s:new int[]{-1,1})for(int z:new int[]{-5,6}){
+                var leg=box(0,4,4,4);
+                cub(leg,0,1.6f*s,1.71f,.13f,3,4,3);
+                cub(leg,2,1.78f*s,3.68f,-.77f,4,2,4);
+                for(int i=-1;i<=1;i++)cub(leg,1,1.75f*s+1.36f*i,4.21f,-(i==0?3.06f:2.54f),1,1,2);
+                foot(leg,7*s,19.66f,z,0,0,-s*.19f);
+            }
+            for(int i=0;i<4;i++){
+                int w=5-i;
+                var t=box(i==3?1:0,w,w,4);
+                cub(t,i==0?3:1,0,-w*.48f,.12f,1,2,2);
+                link(t,i==0?3.3f:0,i==0?8.4f:3.46f,i==0?-.24f:.14f);
+            }
+        }
+
+        void smallDragon(){
+            var belly=box(0,9,7,15);
+            cub(belly,1,0,3,0,8,5,13);
+            for(int i=-4;i<=7;i+=3)cub(belly,3,0,-4,i,2,5,2);
+            cub(belly,7,0,-3,0,7,3,11);
+            frame(belly,15,0);
+            var brow=box(0,7,7,7);
+            cub(brow,1,0,1.8f,-3.85f,7,3,7);cub(brow,5,0,1.4f,-6,6,1,4);
+            cub(brow,7,0,0,-4,8,3,7);
+            for(int s:new int[]{-1,1}){
+                cub(brow,2,2.9f*s,-2.3f,-1,4,4,4);cub(brow,2,s*2,-.84f,-7.34f,1,1,1);
+            }
+            eyes(brow,3.1f,-2.5f,-3.13f,2);face(brow,.2f,-8);
+            for(int s:new int[]{-1,1}){
+                ear(box(3,2,5,3),s*3,-2,2,-.48f,0,s*.63f);
+                for(int z:new int[]{-4,5}){
+                    var leg=box(0,3,4,4);cub(leg,7,1.5f*s,2,0,3,5,3);
+                    cub(leg,2,1.9f*s,4,-1,4,1,5);
+                    foot(leg,4*s,19.4f,z,0,0,-s*.27f);
+                }
+            }
+            for(int i=0;i<6;i++){
+                int d=Math.max(2,6-i);
+                var t=box(0,d,d,5);
+                cub(t,3,0,-d*.48f,0,2,2,2);
+                link(t,0,i==0?8:4.1f,i==0?-.38f:.06f);
+            }
+        }
+
+        void lodger(){
+            var trunk=box(0,9,7,10);cub(trunk,1,0,2,-1,8,5,8);
+            frame(trunk,16,2);
+            var face=box(0,8,6,7);cub(face,1,0,1,-2,7,4,5);
+            cub(face,4,0,1,-4,4,3,3);cub(face,2,0,.2f,-5.8f,2,1,1);
+            eyes(face,2.47f,-.2f,-4.3f,2);face(face,1,-6);
+            // Two detachable hides use the same pivot and a synced flag.
+            var tuft=box(7,12,9,12);
+            cub(tuft,0,0,-4,1,9,4,9);cub(tuft,2,0,3,0,13,2,12);
+            for(int i=0;i<4;i++)cub(tuft,3,0,-3-i*.52f,4-2*i,2,4,2);
+            wing(tuft,0,-5,0,0,0,0);
+            var pot=box(2,12,6,12);
+            cub(pot,1,0,-3,0,8,3,8);cub(pot,3,0,2,0,14,2,14);
+            cub(pot,4,0,0,0,13,1,13);
+            wing(pot,0,-5,0,0,0,0);
+            for(int s:new int[]{-1,1}){
+                ear(box(7,2,4,2),s*3,-2,0,.48f,0,.46f*s);
+                for(int z:new int[]{-1,5})foot(box(2,3,4,3),s*3,22,z,0,0,s*.2f);
+            }
+            link(box(7,2,2,5),1,5,.3f);
+        }
+        void skimmer(boolean petals){
+            var abdomen=box(2,4,4,10);
+            cub(abdomen,0,0,-1,0,5,3,7);
+            for(int i=-3;i<=3;i+=3)cub(abdomen,3,0,.5f,i,4,4,1);
+            frame(abdomen,15,0);
+            var skull=box(0,6,4,5);
+            cub(skull,3,0,1,-1.8f,4,2,3);eyes(skull,2,-.3f,-2.8f,2);face(skull,0,-6);
+            for(int s:new int[]{-1,1}){
+                ear(box(2,1,1,6),2*s,-2,-3,.46f,-.35f*s,0);
+                for(int i=0;i<2;i++){
+                    var membrane=shape();
+                    cub(membrane,7,(i==0?6:4)*s,0,0,i==0?12:9,1,petals?6:3);
+                    cub(membrane,petals?4:6,(i==0?6:4)*s,.21f,-1.3f,i==0?10:8,1,1);
+                    if(petals)cub(membrane,1,9*s,.02f,1,4,1,4);
+                    wing(membrane,s*1,-1,i==0?-1:3,0,(i==0?-.25f:-.69f)*s,-s*.1f);
+                }
+                for(int z=-3;z<=3;z+=3){
+                    var t=shape();cub(t,2,s*3,0,0,7,1,1);cub(t,0,s*6,2,0,1,5,1);
+                    if(!petals)cub(t,4,s*6,5,-1,1,1,4);
+                    foot(t,s*1.8f,16,z,0,-z*s*.21f,-s*.14f);
+                }
+            }
+            link(box(petals?3:4,3,3,4),0,5,.11f);
+            link(box(petals?2:6,4,4,5),0,3,.31f);
+        }
+
+
+        // The den spider carries a fan of sticky feelers. Its larger cousin
+        // has seven separate sting pivots and two articulated chelae.
+        void crawlerFan(boolean stings){
+            var body=box(0,stings?13:10,7,13);
+            cub(body,1,0,2.5f,1,10,4,11);cub(body,7,0,-1,5,stings?12:14,stings?8:10,10);
+            for(int i=0;i<4;i++)cub(body,2,0,-3.5f+i*.35f,-3+3*i,12,2,1);
+            frame(body,15,1);
+            var helmet=box(0,11,6,8);
+            cub(helmet,3,0,-2,-1,12,3,7);cub(helmet,2,0,1,-3,8,4,4);
+            cub(helmet,5,0,1,-5,5,2,1);
+            eyes(helmet,3.55f,-.65f,-4.8f,2);
+            for(int s:new int[]{-1,1}){
+                cub(helmet,4,s*2,2,-5,2,4,2);
+                cub(helmet,6,s*1.42f,-2.55f,-4.9f,1,1,1);
+            }
+            face(helmet,-.5f,-7);
+            for(int i=0;i<4;i++)for(int s:new int[]{-1,1}){
+                var leg=shape();
+                cub(leg,0,s*3.5f,-1,0,8,3,3);
+                cub(leg,7,s*7.5f,.74f,0,3,5,3);
+                cub(leg,2,s*8.5f,5,0,2,7,2);
+                cub(leg,4,s*8.4f,8,0,1,3,2);
+                foot(leg,s*4,15,i*2.9f-4,0,s*(1.5f-i)*.46f,-s*.1f);
+            }
+            for(int s:new int[]{-1,1}){
+                if(stings) {
+                    var arm=shape();
+                    cub(arm,7,s*2,0,-3,6,4,7);
+                    cub(arm,0,s*3,-1,-7,6,6,6);
+                    cub(arm,3,s*3+2,-1,-10,2,4,7);
+                    cub(arm,3,s*3-2,-1,-10,2,4,7);
+                    for(int i:new int[]{-1,1})cub(arm,4,s*3+1.5f*i,-1,-13.7f,1,3,3);
+                    ear(arm,s*4,.78f,0,-.23f,-s*.16f,0);
+                }else{
+                    for(int i=0;i<4;i++){
+                        var hair=shape();
+                        cub(hair,7,0,0,-3,2,2,7);
+                        cub(hair,4,0,0,-9,1,1,8);
+                        cub(hair,6,0,0,-13,2,2,2);
+                        ear(hair,s*4,-1.4f,0,.36f-i*.23f,-s*(.3f+i*.23f),0);
+                    }
+                }
+            }
+            if(stings){
+                for(int i=-3;i<=3;i++){
+                    var sting=shape();
+                    cub(sting,2,0,-2,1,2,6,3);
+                    cub(sting,7,0,-6,2,3,4,3);
+                    cub(sting,0,0,-9,.7f,3,4,4);
+                    cub(sting,3,0,-11,-2,3,3,6);
+                    cub(sting,4,0,-10,-5,2,3,3);
+                    cub(sting,6,0,-8,-6,1,3,2);
+                    wing(sting,i*1.73f,-3.5f,7,-.35f+.07f*Math.abs(i),-.13f*i,.28f*i);
+                }
+            }else {
+                var spinner=box(3,5,4,5);
+                for(int i=-1;i<=1;i++)cub(spinner,4,i*1.3f,0,3,1,2,3);
+                link(spinner,0,10,-.1f);
+            }
+        }
+
+        /** The volume synopsis leaves this animal unidentified. An original
+         * open cage of ribs and grasping paddles, deliberately without a face. */
+        void abyssal(){
+            var carapace=box(2,16,12,16);
+            cub(carapace,0,0,-5,2,18,7,14);
+            cub(carapace,7,0,-8,2,13,4,12);
+            cub(carapace,1,0,3,0,15,6,18);
+            for(int i=-3;i<=3;i++)cub(carapace,3,i*2.1f,-9+Math.abs(i),2,1,3,16);
+            frame(carapace,8,2);
+            var hollow=box(5,10,10,5);
+            cub(hollow,2,0,0,-2,13,11,3);
+            cub(hollow,0,0,-2,-3,10,7,3);
+            cub(hollow,3,0,-2,-4.53f,5,5,1);
+            cub(hollow,5,0,-2,-4.64f,3,3,1);
+            face(hollow,0,-8);
+            for(int i=0;i<5;i++)for(int sign:new int[]{-1,1}){
+                var rib=shape();
+                cub(rib,0,sign*5,-1,0,10,4,3);
+                cub(rib,7,sign*10,1,0,4,9,3);
+                cub(rib,1,sign*9,5,0,3,6,3);
+                cub(rib,4,sign*7.5f,8,0,2,4,2);
+                wing(rib,sign*6,-2,i*3.5f-7,-.08f,sign*(2-i)*.18f,-sign*(.32f-.12f*i));
+            }
+            for(int i=0;i<3;i++)for(int sign:new int[]{-1,1}){
+                var palm=shape();
+                cub(palm,7,0,0,-4,4,5,10);
+                cub(palm,3,0,1,-10,3,3,8);
+                cub(palm,1,0,2,-15,5,4,6);
+                cub(palm,0,sign*1.5f,3,-18,2,4,5);
+                cub(palm,4,sign*1.5f,6,-20,2,5,2);
+                cub(palm,6,sign*1.5f,8,-19,1,3,3);
+                ear(palm,sign*5,(i-1)*4,-.5f,(1-i)*.44f,-sign*(.26f+i*.11f),sign*(1-i)*.46f);
+            }
+            for(int i=0;i<6;i++){
+                int w=12-i*2;
+                var ring=box(2,w,w,6);
+                cub(ring,3,0,-w/2,0,w,2,4);
+                cub(ring,7,0,0,2,w+2,w+2,2);
+                link(ring,0,i==0?8:5,.12f);
+            }
+        }
+
+
+        /** A seed-shaped pouch on two long legs. Some villagers have a
+         * pair of sail fins, others have a short crown and a woven visor. */
+        void local(){
+            var m=box(0,10,8,8);
+            cub(m,1,0,1,-3,8,6,3);
+            cub(m,2,0,-2,0,11,3,9);
+            cub(m,3,0,-3.5f,-1,12,2,9);
+            cub(m,7,-3,0,-4,3,4,3);
+            cub(m,6,-3,-.5f,-5.3f,1,1,1);
+            cub(m,3,2,0,5,6,6,4);
+            cub(m,1,2,-2,5,7,2,5);
+            frame(m,15,0);
+            var mask=box(1,9,6,7);
+            cub(mask,4,0,1,-3,8,3,3);
+            cub(mask,2,0,1.5f,-4.7f,2,1,1);
+            cub(mask,0,0,-2.5f,0,11,2,8);
+            eyes(mask,2.55f,-.5f,-4,2);
+            face(mask,-6,-1);
+            for(int a:new int[]{-1,1}){
+                var fins=cub(shape(),0,0,-1,0,3,6,2);
+                cub(fins,3,0,-3.4f,0,2,3,3);
+                cub(fins,4,0,-5,0,1,2,2);
+                ear(fins,a*4,-2,0,.24f,0,a*.85f);
+                var hood=cub(shape(),7,0,-2,0,5,4,7);
+                cub(hood,3,0,-.6f,-3,6,1,3);
+                cub(hood,6,-a,-4,0,2,2,2);
+                ear(hood,a*2.4f,-2,0,.05f,0,a*.05f);
+                var arm=cub(shape(),0,0,2,0,2,6,2);
+                cub(arm,4,0,5,-1,3,2,4);
+                wing(arm,a*5,-2,-1,-.33f,0,-a*.15f);
+                var leg=cub(shape(),2,0,2,0,2,5,2);
+                cub(leg,1,0,5,-1,3,2,5);
+                foot(leg,a*2.7f,18,0,0,-a*.09f,0);
+            }
+        }
+
         /** A low, broad broth seller and a taller, three-fingered loom tender. */
         void market(){
             boolean cook=one("cook");
@@ -865,9 +1454,117 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             core.roll+=MathHelper.sin(phase-i*.91f)*.23f;
         }
     }
+    /** Animate the hollow of the shell, individual tail fans and wing beats
+     * from their bind positions. Never accumulate rotations across frames. */
+    private void fieldMotion(boolean special,float age,float stride,float step,boolean attack,boolean stun) {
+        float breath=MathHelper.sin(age*.15f);
+        if(rig.equals("local")){
+            for(int i=0;i<extras.size();i++){
+                var ear=extras.get(i);
+                ear.visible=(i%2==0)==special;
+                if(special)ear.pitch+=.16f*breath;
+            }
+            for(int i=0;i<fins.size();i++)
+                fins.get(i).pitch+=MathHelper.cos(stride*.83f)*step*(i==0?-.67f:.67f);
+            torso.roll+=MathHelper.sin(stride*.83f)*step*.09f;
+        }else if(rig.equals("takeguma")){
+            for(int i=0;i<fins.size();i++){
+                var f=fins.get(i);f.resetTransform();
+                f.visible=!special || i==2;
+                f.pitch+=.12f*breath+MathHelper.cos(stride*.71f+i)*step*.17f;
+            }
+        }else if(rig.equals("yadone")){
+            for(int i=0;i<2;i++){
+                var shell=fins.get(i);shell.resetTransform();
+                shell.visible=(i==1)==special;
+                shell.roll+=MathHelper.cos(stride*.95f)*step*.11f;
+            }
+        }else if(rig.equals("daiokaburi")){
+            for(var leg:legs)leg.visible=!special;
+            for(var t:tail)t.visible=!special;
+            head.visible=!special;
+            var jaw=extras.get(0);
+            jaw.roll=0;
+            jaw.pitch+=attack?.62f+.06f*MathHelper.sin(age*.67f):.03f*MathHelper.sin(age*.16f);
+            if(special)torso.pivotY=16.43f;
+            else if(attack){
+                head.pitch-=.31f;
+                head.pivotY-=1.8f;
+                torso.roll+=MathHelper.sin(age*.94f)*.08f;
+                for(var part:tail)part.yaw+=MathHelper.sin(age*.82f)*.38f;
+            }
+        }else if(rig.equals("inbyo")){
+            for(int i=0;i<2;i++){
+                var arm=fins.get(i);arm.resetTransform();
+                arm.pitch+=MathHelper.sin(age*.1f+i)*.17f+MathHelper.sin(stride*.76f+i*3.14f)*step*.84f;
+                if(i==0)arm.pitch-=Math.max(0,MathHelper.cos(age*.053f)-.8f)*9.5f;
+            }
+        }else if(rig.equals("amakagame")){
+            head.visible=!special;
+            torso.pivotY+=special?.93f:.06f;
+            for(var t:legs)t.visible=!special;
+            for(int k=0;k<fins.size();k++){
+                var l=fins.get(k);l.resetTransform();
+                l.pitch=(special?.25f:-1.37f)+.12f*MathHelper.sin(age*.115f+k*.8f);
+            }
+        }else if(rig.equals("edusan")){
+            torso.roll+=.16f*MathHelper.sin(age*.065f);
+            torso.pivotY+=.73f*MathHelper.sin(age*.093f);
+            head.yaw*=.32f;head.pitch*=.22f;
+            for(int k=0;k<fins.size();k++){
+                var f=fins.get(k);f.resetTransform();
+                f.roll=(k==0?-1:1)*MathHelper.sin(age*.18f)*.46f;
+                extras.get(k).roll+=MathHelper.cos(age*.13f)*.32f;
+            }
+        }else if(rig.equals("neritantan")){
+            torso.pivotY-=Math.abs(MathHelper.sin(stride*1.5f))*step*.65f;
+            head.pitch+=breath*.07f;
+        }else if(rig.equals("kassyogashira")){
+            for(int i=0;i<7;i++){
+                var spike=fins.get(i);spike.resetTransform();
+                spike.pitch+=stun?-.57f:attack?1.1f+.1f*MathHelper.sin(age*.6f+i):.13f*MathHelper.sin(age*.14f+i);
+                spike.roll+=MathHelper.sin(age*.13f+i*.7f)*(attack?.09f:.17f);
+            }
+            for(int i=0;i<extras.size();i++)extras.get(i).yaw+=(i==0?-1:1)*(attack?.5f:-.04f);
+        }else if(rig.equals("abductor")){
+            for(int i=0;i<fins.size();i++){
+                var rib=fins.get(i);rib.resetTransform();
+                rib.roll+=(i%2==0?-1:1)*(attack?-.7f:stun?.6f:MathHelper.sin(age*.08f+i/2)*.17f);
+            }
+            for(int i=0;i<extras.size();i++){
+                var limb=extras.get(i);limb.resetTransform();
+                limb.yaw+=(i%2==0?1:-1)*(attack?.56f:MathHelper.sin(age*.11f+i)*.23f);
+                limb.pitch+=attack?-.48f:breath*.16f;
+            }
+        }else if(one("rohana","kuongatari")){
+            for(int i=0;i<fins.size();i++){
+                var vane=fins.get(i);vane.resetTransform();
+                vane.roll+=(i<2?-1:1)*(.12f+MathHelper.sin(age*2.11f+i*.55f)*.58f);
+            }
+            for(int i=0;i<legs.size();i++)legs.get(i).pitch+=MathHelper.sin(age*.55f+i)*.23f;
+        }else if(one("sakawatari","madokajack","hammerbeak","onitsuchibashi")){
+            if(rig.equals("sakawatari")&&special){
+                attack=true;torso.pitch+=.34f;head.pitch+=.15f;
+            }
+            float speed=rig.equals("sakawatari")?.126f:rig.equals("madokajack")?.24f:.46f;
+            float amp=rig.equals("sakawatari")?.3f:.64f;
+            for(int i=0;i<fins.size();i++) {
+                var wing=fins.get(i);wing.resetTransform();
+                float sign=i==0?-1:1;
+                wing.roll+=sign*(stun?.84f:attack?-.66f:MathHelper.sin(age*speed)*amp);
+                wing.yaw+=sign*(attack?-.38f:.085f*MathHelper.cos(age*speed));
+            }
+        }else if(rig.equals("ottobasu")){
+            head.pitch+=attack?-.29f:MathHelper.sin(age*.16f)*.11f;
+            for(int i=0;i<legs.size();i++)legs.get(i).pitch+=MathHelper.sin(age*.18f+i*1.2f)*.18f;
+        }else if(one("hamashirama","gankimasu")){
+            torso.yaw+=MathHelper.sin(age*.22f)*.11f;
+            for(int i=0;i<extras.size();i++)extras.get(i).roll+=MathHelper.sin(age*.16f+i)*.16f;
+        }
+    }
     @Override public ModelPart getPart(){return root;}
     @Override public void setAngles(T mob,float stride,float amplitude,float age,float yaw,float pitch){
-        final boolean attack=mob instanceof Hunter h&&h.charging(), stun=mob instanceof Hunter h&&h.staggered();
+        final boolean attack=mob instanceof Hunter h&&h.charging()||mob instanceof dev.deepwell.wild.ShellLizard l&&l.isAttacking(), stun=mob instanceof Hunter h&&h.staggered();
         boolean flier=s.flier;
         float step=stun?0:Math.min(amplitude,1);
         head.resetTransform();torso.resetTransform();
@@ -911,5 +1608,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             float sweep=MathHelper.sin(age*(s.swimmer?.33f:.2f)-i*.6f)*(.11f+step*.12f);
             if(rig.equals("whale")||rig.equals("ray"))part.pitch+=sweep;else part.yaw+=sweep;
         }
+        if(s.siteIndex()>=8)
+            fieldMotion(mob instanceof dev.deepwell.wild.Resident r&&r.special(),age,stride,step,attack,stun);
     }
 }

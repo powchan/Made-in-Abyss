@@ -1,0 +1,530 @@
+{
+  "version": "2.2.0-beta.5",
+  "captures": {
+    "orth": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "d4f99fa30b35827e10ec250449a334de49a86b79270956751eab0070e00c6f5d",
+      "jpeg": "63b0b037a2d5c30d5409bdef5b2e044f972652f3bd3d2ec12fb65415672509c8"
+    },
+    "orth-wheel": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "0956ce77b559432d2cbafa351ea10fd875ca6f62b8d63d24c936179322cbc8a9",
+      "jpeg": "6b9570c6bd6e01506059b6c9ccba721885c8a8216a42c224718fdb5f0c9f1629"
+    },
+    "orth-rim": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "fed5fe1671adfb850f47219dc3d7adcc0ba83c26916fe5665ee4634a1bb330b8",
+      "jpeg": "1b082a0e454564cd682a06d66591332788ea8038d25dc83e72e61f4fe8a9c477"
+    },
+    "basket": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "ed9c174d66d5a983ed72bff00d95ddb3d49300a963e0e25211509ecee5fad006",
+      "jpeg": "8b13f3159681808c3fd5935f70721b6ed1d99c2f50e9fa7cb6efd28fd6c37b89"
+    },
+    "fossil-crown": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "74e9b6d340cc10b10bc67050c1891c6ef283fb5890e9aab60bf5096560b8e52e",
+      "jpeg": "c52643adff95cbc9038dc206bd52dd780ee324fe796531d9480eb72a0386a78b"
+    },
+    "burial-entrance": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "4c173b43192fd97ae3f3f39f21ab6ef26c7bb86f37892f62a98f5ed78e78d2ce",
+      "jpeg": "dd15b45a9882b4eef44d8b87f101344211ec49b5bba546bef5a320d8afe56c8a"
+    },
+    "burial-gallery": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "3c6a2ea5f570a6cd62c57fcb79b1ca83d210dc1c307d7ee0b44d77c2339560e2",
+      "jpeg": "be61d579f153c935280a2a1a6d42022c76df830cfa897a53832a0f256a23a4a9"
+    },
+    "watch-bough": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "3d2eb44b7374e50de28d4b94f17b06a09828fc6d21feb2428db45ead15c7d2e3",
+      "jpeg": "7398a0c4da5791809d65e1585a7d8b112663607d955127207fea05a7d1933283"
+    },
+    "skyfall-top": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "ee2aaa611aa9ed990be093f35bd6ec052408192d3a3a42fc5ea9859bf85bb3aa",
+      "jpeg": "5891e91e48930b71e7ce0c48371ff70810ec9731f20d398a334521f693214388"
+    },
+    "lost-airship": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "12e273eb1d9271958bdab614643144c743180c1e7561c1801305a9fcffbd3d16",
+      "jpeg": "2f99c5606498f08056c0886fe5e7755e3a9be6274e30af52b46f106a4187df8b"
+    },
+    "canopy-nest": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "5012da43cfcdbf412eafe6df9bdf2c2644c701471b45d8e738350467345308fa",
+      "jpeg": "59aa8eb759b804507f1424167e845cfb357c51b574b0e560c1c10d347846c1de"
+    },
+    "fault-entry": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "96975bcfe497486a723201e84cca9c7ee8459169d3fa066ff634819411588113",
+      "jpeg": "92d3aa1aed99e70a2a9ebfa8e9bf996cca11eb42455e3a338ee65f75db0aaad8"
+    },
+    "fault-window": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "283c105aa2614d543e24e74e53f81c648eaa49281131d58ab564e79ed361d9dc",
+      "jpeg": "7c4d434e6da8cedddca7e16eb18df3a0764c88ade80bfe32625edeb49d2f4a74"
+    },
+    "approach-wreck": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "4d9ba28a0ae686dc85156b62dd0866e0f7e89eea3928716508bc32466e0a9102",
+      "jpeg": "78943ecfe189bc76024edc14c99a17e214525ee1c0888e8cf24817862d06e982"
+    },
+    "fault-fruit": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "da281895ab3afaf6b6522ab2672773545062a4c419f657b9b8ce08ec26b8df61",
+      "jpeg": "5098452e9a392a0d618547dfb0b9c2b83c3b99ef9401c9382d576d88e8f1fb36"
+    },
+    "goblet-bank": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "8a6cfaeef02bdbb9cdff982dbc14ff3736ad77b706fb3b017e6b2efc93c2943a",
+      "jpeg": "b927d35953246ed3992c482658394ba8362a6fb96287f73990cfdcb85afc50e8"
+    },
+    "approach-refuge": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "106919aad86c4a20b510dca6f120b436df0941d20d658498a1963b7628914198",
+      "jpeg": "e85723f15e82cbd4d21a7804a9223eeb8919c436952afb327cfee10967f6b2fe"
+    },
+    "flowers": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "8ba0dc71429872f5c8d45d428b91de2c77eca986cc0203310c16f52895959713",
+      "jpeg": "2f7a94a23d1b22e3908610c9a9aff6e363e43b9757706f4a261c980267bdbe96"
+    },
+    "garden-stone": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "b587ff69840ae4c70d5e77cefbadeb8ff913c86ab3d37c3c003886e7a0afbdd7",
+      "jpeg": "5084cfc62d9611a64170d5228753293aabc0888a1c3d72cb5aa929d44ecc3f21"
+    },
+    "ice-surface": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "692492475bf52e7c1c79039bb5589c2ca98f2c94ceaf71595007f20c4912b2a8",
+      "jpeg": "76e8643fc3c26e84b953bcfc6ace76cc56c95540c7fe1663f7e3b5b6bb51a008"
+    },
+    "sandbank": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "1866acb12b7650b9de7f1a7cbbc0e3052ee5ae97de8f99eb3a073d6fa98367c8",
+      "jpeg": "9a493eba5e97941966224cec58fef51251b30bb984081783e0ffe137a35db9e1"
+    },
+    "approach-front": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "7b4a0812ff714b24a6ada86be9c6ea3416160d5888c0e2be81f7f34dc1c209db",
+      "jpeg": "68c7ca279421e503207b6b0e7fbb91814791d83120e31c729cabe5ea06796c1b"
+    },
+    "dive-start": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "45f86f42a1d80eba92f2e18b6284f3e0ce9295f8d4f78d195ec5f45a942584f2",
+      "jpeg": "970bce55098fbb2dcc780c599e4b2df2b59d88dfa4460a758b3617fdf21a5d0e"
+    },
+    "aboard": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "1fd4bbc2b0cd226c7b0c09eb7765104c54b368e3e80a0ceabe3e79a7c7d56189",
+      "jpeg": "bfae7c1ec473ae16a2454607146621ece9bbca32edcd1ff8f212a12bece9a730"
+    },
+    "under-ice": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "e2e147687a3fa74a35ab55646e5de78388ee13ac98003331bc47bfedd8ae1deb",
+      "jpeg": "cd0853fe52ade0073a470be4d291c213f22514ed77d8c7e0974604b657ac01fa"
+    },
+    "dive-land": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "2fa7b1d254b196881aff95d962a66a0b82ec673cce6ea51221654226fcff1494",
+      "jpeg": "6dac4e0368d721ef74c6f89112d2a91499399a37222cff730bcbf77e5a9a3712"
+    },
+    "crown": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "81c10107e109e14efd1e9f6296b2d0e167a34bb934fd5547873b0724702ea044",
+      "jpeg": "27be8fde5611f4d2a080ed27f72e7f7d769c4ef9016b0407fb2dd24942a72753"
+    },
+    "arcade": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "9a21991ec0144ef273a862740483972280555a9e02846582a2354300d0e6ccbb",
+      "jpeg": "56b14a1b9ce7306000c890008b43dbdae17b79e8114e4bba3a286ed1ee7e7bd3"
+    },
+    "enter-village": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "37ac6a2ef7c80d4efc0d8c249d5ea537efc543e61986de18c39294b4ab4e2040",
+      "jpeg": "acd25c7498ffc6161f1bb653fde2d0fb9718d38255bfec65cf716b88677ba2db"
+    },
+    "village-top": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "31512cee40861cb6ea7d13c51443c3b498af90a53e9ced164a58ae30b175c9ad",
+      "jpeg": "bc88585ee5993538508958209a0e9aa6b34c712c7c3bdce40a52b57fa663b5e3"
+    },
+    "village-eye": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "f43b107e9687de39bb9c079e1f0caa0e65ae22c1788a7c1b81272cf9f286eeb0",
+      "jpeg": "faed2de0cdce85b87bc26941ee0f70499d07a84884649882201e865ea6bbc7a4"
+    },
+    "village-market": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "7d4a8fe1a111609af542496e22d0a0d5df07f024a7470caa7dd5aad75982df90",
+      "jpeg": "4e6fd3b4e277418b63dc0024e49679529d16cee360ac0ecafaa4d0638cf9216f"
+    },
+    "village-kitchen": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "c4cc19ccebc94693bd112c56f7ff48ac1bf3ed8ba3c55b2607a8b5f75c56ed3f",
+      "jpeg": "a55a02ebca4849580e8aab8193cc9fcaf6f3fa4cbd55ddbbd01a11eedbd9cb5c"
+    },
+    "village-inn": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "1e20b059e3764e1ee03bdd59ebc1b47a238b3a0a1351ef3c1fe63d3a846f4958",
+      "jpeg": "5b2571ad8b4fd08fda23f8037617f568aba0b352e1501715a688b477ac1ad4bf"
+    },
+    "village-inhabitants": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "0585a2f8de4f4c46b418651818fab74d7a759fb4d3ebedf1dcd6f55296094fb6",
+      "jpeg": "27938517efe01aac222aa36ad268c7a98430d38f312fdae4e4279ead4c2cd2da"
+    },
+    "deep-camp": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "bbadd16be9778f53c0d535c1f83336c13788e01b8778f807fd3b57312a312174",
+      "jpeg": "1db07a6569c24d5137b28b5e42d8a432947cdcac609ec95681a31cabb9903d73"
+    },
+    "approach-seventh": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "c4bc5a8a6b3081da92fa8b3e0807c26e909739aa38ea6bd4370e4606daa295f7",
+      "jpeg": "e899ac697c0c23463eb16b38c844aed6d9ba58a7ad4dc57e4babbe2696280016"
+    },
+    "spiral-side": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "cbf485b08a5aeb78ed6acb6f65c77ccc60c8b666945ad39b57afd83d40519307",
+      "jpeg": "9733ba380c25e99f47f3afdcafe3035328323f653913d5873ce198dda76ebe85"
+    },
+    "inversion-fork": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "bf6a20098e72a37b5d2e7ad9579371017781dc9d785077402cec670cc1761c8d",
+      "jpeg": "e5b466ced8a3c5dafe7b077ad1cc30c28f9d52df4bf1a015dba9c2c3936b2adb"
+    },
+    "inversion": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "natural",
+      "source": "f754f32fda28e35c0b11465df6c318d3ec20cc2c4cb55fa8563ba359c3f22b3d",
+      "jpeg": "d95909bc3b3196bc549c859d5863c030742bf95845d9cd0658980a26ccdd145e"
+    },
+    "side-path": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "361dcdaa4fb84d8c28ce3f232006dfa0b86af61fec29c39ca902d10c8c4fd988",
+      "jpeg": "c20ba8721f2991550135ff49a8d54baa962667c46b76690f31df4e20bca3218f"
+    },
+    "outcrop": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "761ee93c97c5fbc9f1c3098a25f12dd7b2747fff7653e0a4b6347f6b94b0ab4e",
+      "jpeg": "7655f64c6a1fc0fd79b7955fb7cfd49a8b60e01c40c278a0b721072877ce4df0"
+    },
+    "echo": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "1a9d7db2440d7c81f43750c4f72c72a33b656c95e6b440aa7478b6558bc56cf5",
+      "jpeg": "5b8b88c833a19586976d3c2229a5097a57b76be9b3988214c23fb2ba7d8a4ef1"
+    },
+    "last-brush": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "937585621d092dd8b82c6affb84f40db696b6c2f0280b21bee82d9b41b5cf3d0",
+      "jpeg": "bb9d765afdb77a78b6ac4cfd5bb20c99b4d46d4526390ba633d4bc35d906b260"
+    },
+    "ore": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "3e7769b325b2c6bf7f83c0c7a4051eed1a5fa27f0f8957b5626a01c993fe67b0",
+      "jpeg": "a825995524d256cc33cef5b7fbd7684be27fe1e7fece2ca60d8a113602aec334"
+    },
+    "chart-recipe": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "01ac794b93be28cfd54c62d3b20c469f2bba9e3889b7858298ba84c94a479341",
+      "jpeg": "6923c27195c192744aa2cf8d6f252af213e5120190d2230025a8e6197376f2e3"
+    },
+    "sun": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "red",
+      "source": "e76bc8fa0e6d8032bfdd9818bc1307a8afd65ff552e2aebb680c904ee37245bf",
+      "jpeg": "50a075357a774abee287cf8d46c956580bdc34b9ac21e43f135e97cf1a9ce4fb"
+    },
+    "grove-branch": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "grove",
+      "source": "53e773c6fb3627cbec24690f5bac0fefa3ea8e70e19b3a6d07b36e08e6537b1f",
+      "jpeg": "3949f5551dda2ebbc0aead3b461edf49f24f3cc1a7ba33600477e0ab3e977aa6"
+    },
+    "grove-down": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "grove",
+      "source": "7fdd0e7dc9c2b2dae2baa1fb6dcda37ccd313f513eda888b2e4bf0e5f195edc6",
+      "jpeg": "b24c1b1c71f9b5aabb6ff5733140a53d64c1d33c7f3483d46cdada634d202604"
+    },
+    "burial-before": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "burial",
+      "source": "20cd26ad5f86606ae0b791f34b0ec3cdd4580bb2fb40588db6b81330d868d59d",
+      "jpeg": "a82db065d7b2f48d148863980a96daf2771466e3210849385d5bf5ad3127ef01"
+    },
+    "burial-after": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "burial",
+      "source": "99040e182b83ba37ee41ad4d4c15626553acfb2490a9dabc6f1a49c1859d37e7",
+      "jpeg": "6d1f906162cd659c3c0de12ca049bbae3828416641dae84f9006430851417047"
+    },
+    "sample-pool": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "water",
+      "source": "c88e90bd408ae6e35b1e35e00c7ac4d879ed8d02efacc6d85a5aa8a65d5c12e9",
+      "jpeg": "147c63ff941b43354ffaaebf3d16e614b37c255875de79ccf6504abebe8f29b5"
+    },
+    "sample-lamp": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "water",
+      "source": "978df20181b4e4df1d31b56042955d6da996084ff0798530fd1c4eb8a0724851",
+      "jpeg": "82ed74d81203f1dea3c10f8ef5cc3802b42ec4751699272258ebd054e2ccd26f"
+    },
+    "sample-aisle": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "water",
+      "source": "d3692787716ed08bde235477b16e70634a0c5e3723c81298ff73502c1470a2d6",
+      "jpeg": "66f8a6df30e63fa9ff0f054b400ac3bcc64f10ad3e30399e2169ebb8df265974"
+    },
+    "span": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "through",
+      "source": "7e9bcc7ddf4783f08cfb1a0990c61236cc9f659c2159d252f5c67684cc89430f",
+      "jpeg": "ae713a755c6352602562bdfb35825eb52054c0b9d600439134c1622f0e0b205c"
+    },
+    "offering-vii": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "through",
+      "source": "48ba6ae6254fd767d8d2b52acbac57bbcf55b55343ac74e4896446776e15039c",
+      "jpeg": "648b5dfb5f775e10115daff131f406da9da273f6e7739899d9aa03867632f5b6"
+    },
+    "offering-vi": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "through",
+      "source": "eaaf3d7657f4db9fbcdc2725a12d1fabb85f81562aeca18091e94a06c4399549",
+      "jpeg": "b9e593a9d04a3fbb2daf77599c1cdc861ce424155e5f880bd703da511dc82c50"
+    },
+    "back-gate": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "through",
+      "source": "214a3f6b317b8a835bff306864e978a751581f1db43650315a64e5f7ce602c79",
+      "jpeg": "bfa6848d4e5bc15c738aa63101c1437ab6551cebc98cebd3db080d12bdd5fc6d"
+    },
+    "ride-up": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "ride",
+      "source": "c2332f986431328566f90c8bd709885f8d9e292d1cbea762b0f22f3f8f664137",
+      "jpeg": "5671751ee85ea67c959fa883b615d50168383585bf1b19ebf81a1d0d466dde5c"
+    },
+    "spy": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "ride",
+      "source": "8435960a62b79660e5587e392a63abeb716b62d1eb5843cc653f9768656a95a4",
+      "jpeg": "91085bb539d4e648999e01cbdc5191f9d4674a777b6a6fdc893d2be05f93bc58"
+    },
+    "white-box": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "ride",
+      "source": "fd82165bfbd835f0bd06d97af2bf8cd5770265a63349788143a0d4443d8d24ae",
+      "jpeg": "1edc577bd9dd37a794cbec78c05ebc207e2751da6eb11278642aa171a412c333"
+    },
+    "stir-36": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "ride",
+      "source": "049ccfd0770cb06085f1cc3c03ea4471c33437bfbb9f2c069caa0732de8c24f1",
+      "jpeg": "d00036ae2304073fe9a6553e48eb7dbe052000de236dbc01600ea52816fc2aa4"
+    },
+    "memory-find": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "memory",
+      "source": "db280761e7b3b5cd3edbe1e1a8b10cd7127d5ee218948926dcb9038557231f04",
+      "jpeg": "27384d3501a3304006838477e0807a3572a3df7e26c80f92b4e3fbb2b860f084"
+    },
+    "memory-replay": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "memory",
+      "source": "b3e8090ae4bd5933eb3fea26f5b31288e830365277dd976250236105798fa922",
+      "jpeg": "4c3ee25685a9ea32660d4579b9184152dc2a448e60c0b58b0ba48b7c25c0ebd8"
+    },
+    "blocked": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "post",
+      "source": "aa7bd115e820a3192a7bb54781c769b8b6d5b20fc2ef4f1205a56e250ee2f447",
+      "jpeg": "5d8dbb54ba824860a76b06845f5bbe750d96adad5e4ff3954aa57dc7571f483c"
+    },
+    "letter": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "post",
+      "source": "0234335d0c071b4194d5a3ffc56baac7da434348bda1e108270deb4a682150bd",
+      "jpeg": "9cf88582233223f5f64731432f4efcc0755670b4125e2f9f94e74ed86a3116cb"
+    },
+    "received": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "post",
+      "source": "ecb6326c936e0064aeda2b37214d0d97ee9600e7bc23f89fa1c3bce362b7b48c",
+      "jpeg": "d849da469bd7a3ad1c9abbcfbaf777435f1acd8d99b53e5f0a4cb73053aaa7a4"
+    },
+    "changed": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "hollow",
+      "source": "293b2f72a8285510d2ab854fa751c4950675d64d407110f02de78cd9c88c4497",
+      "jpeg": "6944e8596536c1b58e315ccb2da056ee0da5e486e44bf0d2e2aa8434249510dd"
+    },
+    "restored": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "hollow",
+      "source": "3b1b0e69e7e1b1b25a98ed1b093e6668c8e07264a9e50a3661f0ad4e3a3510e1",
+      "jpeg": "ad2712d53338a3d04be9b855ac2d844b665dc913a59d3a8fa23e8c57840093c3"
+    },
+    "falling": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "vision",
+      "source": "3fcca9fa11a5e90cc00fed29f2e2ca215567a56e3048260d2ea6a16dee3a474f",
+      "jpeg": "34cfce3ba4c748ca643107792d3a9ef98f9efb3c57486c97a44e1ee50e05f01d"
+    },
+    "rival-clash": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "rivals",
+      "source": "cdafcfe17a45314f3df8825d2ca83e077221694052672693abedb9e7f79cd1fd",
+      "jpeg": "0c2afd185c9d712b983248ab224e62078498024cbfb54e7872194732fa4c1a4f"
+    },
+    "rival-rain": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "rivals",
+      "source": "509f2d6cef8307c87b000fb842cfe3d4fa649b89a943a82fefae3218b35e1401",
+      "jpeg": "038245f8e15d7b31ea61dbded72ac8bbd5e8cd05d69efd6ea8479dab7db16912"
+    },
+    "shell-small": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "shell",
+      "source": "5bdec8ed4c1930e1312e01df5fca5b7fd85e7fc45c4ee0528a2c4fad8fb3747b",
+      "jpeg": "a7274ab193ef1fc000c07417090a75cc51085163cc1290af6f0006f10624a0a7"
+    },
+    "shell-fed": {
+      "game": "1.20.1",
+      "loader": "Forge",
+      "scenario": "shell",
+      "source": "0b350a37c9bf8a3da62f1a3c48d88d1f2b11f343a7b3c256027a1da5ef13c1ae",
+      "jpeg": "8b90e6637bb64c48e8e493cef7c0513aac01cf0813d43689781f29d606e05813"
+    },
+    "swoop-catch": {
+      "game": "1.20.4",
+      "loader": "Fabric",
+      "scenario": "swoop",
+      "source": "a491cd93fc1af98d54cf61389c12a1de626e8e2aa5f031c8e4a948c4f9936ee0",
+      "jpeg": "86c8cb7c59f2382ff3f08621756978cf227b3e03a0c7153ea6718f74895a14b4"
+    }
+  }
+}

@@ -31,17 +31,21 @@ public final class RegistryTests implements FabricGameTest {
             if(dev.deepwell.explore.LegacyRituals.hidden(item))retired++;
         }
         var living=new TreeSet<Identifier>();
+        var objects=new TreeSet<String>();
         for(var id:Registries.ENTITY_TYPE.getIds()) {
             if(!ours(id))continue;
             var e=Registries.ENTITY_TYPE.get(id).create(world);
             if(e instanceof LivingEntity)living.add(id);
+            else if(e!=null)objects.add(id.getPath());
             if(e!=null)e.discard();
         }
         Deepwell.LOG.info("[REGISTRY] blocks={} items={} block_items={} eggs={} other_items={} living={}",
                 blocks,items,blockItems,eggs,items-blockItems-eggs,living.size());
-        t.assertTrue(blocks==496 && items==828 && eggs==67 && living.size()==75 && FieldJournal.COUNT==75,
+        t.assertTrue(blocks==531 && items==918 && eggs==88 && living.size()==96 && FieldJournal.COUNT==96,
                 "Registry counts "+blocks+" / "+items+" / "+eggs+" / "+living.size());
-        t.assertTrue(retired==40,"Unexpected number of compatibility items "+retired);
+        t.assertTrue(objects.equals(java.util.Set.of("balloon","seeker_gondola","diving_bell","remnant","flying_spine")),
+                "Nonliving object mismatch "+objects);
+        t.assertTrue(retired==245,"Unexpected number of compatibility items "+retired);
         var book=new TreeSet<Identifier>();
         for(int i=0;i<FieldJournal.COUNT;i++) {
             var page=FieldJournal.page(i);

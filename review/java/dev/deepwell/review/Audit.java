@@ -40,6 +40,7 @@ public final class Audit implements ClientModInitializer {
     private volatile int phase;
     private volatile Throwable failed;
     private volatile BlockPos useTarget;
+    private volatile boolean itemRequested;
     private volatile String shot;
     private volatile UUID owner;
     private int pause, timeouts;
@@ -94,6 +95,7 @@ public final class Audit implements ClientModInitializer {
 
     static void log(String format,Object... args){Deepwell.LOG.info("[REVIEW] "+format,args);}
     static void verify(boolean ok,String message){if(!ok)throw new IllegalStateException(message);}
+    void useItem(){itemRequested=true;}
     void use(BlockPos pos){
         verify(useTarget==null,"Concurrent host actions");
         useTarget=pos;
@@ -150,6 +152,10 @@ public final class Audit implements ClientModInitializer {
             Files.writeString(OUT.resolve("PASS.txt"),"Integrated server, independent player records, scope "+SCOPE+", outcome PASS.\n");
             log("PASS ending isolated world");
             stopping=true;mc.scheduleStop();return;
+        }
+        if(itemRequested){
+            itemRequested=false;
+            mc.interactionManager.interactItem(mc.player,Hand.MAIN_HAND);
         }
         if(useTarget!=null){
             BlockPos pos=useTarget;useTarget=null;

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=true": {
+      "model": "deepwell:block/hot_egg_nest"
+    },
+    "ripe=false": {
+      "model": "deepwell:block/hot_egg_nest_bud"
+    }
+  }
+}

@@ -22,7 +22,7 @@ for compass in ('star_compass','bedrock_drill'):
     put('item.deepwell.'+compass+'.tip','在主世界站稳后右键下潜。在深渊右键查看井心和水平距离。','Use on safe ground in the Overworld to descend. In the Abyss, check the shaft center and distance.')
 pairs('item.deepwell.',"""
 pottery_shard|祈祷陶片|Prayer Shard
-soft_fluff|叶耳绒|Leafear Fluff
+soft_fluff|软绒|Soft Fluff
 cliff_silk|断崖丝|Cliff Silk
 cup_dew|巨杯露|Goblet Dew
 sea_salt|骸海盐|Sea Salt
@@ -116,7 +116,7 @@ deprivation|感官剥夺|Sensory Loss
 hollowing|成骸化|Hollowing
 blessing|深渊的祝福|Blessing of the Abyss
 """)
-put('biome.deepwell.city','还来之都','Capital of the Unreturned')
+put('biome.deepwell.city','不归之都','Capital of the Unreturned')
 for i,k in enumerate('rim forest fault goblets sea city vortex'.split()):
     put('block.deepwell.relic_bed_'+k,'深界'+'一二三四五六七'[i]+'层遗物土','Relic Bed '+('I','II','III','IV','V','VI','VII')[i])
 pairs('deepwell.',"""
@@ -192,7 +192,7 @@ mail.roof|请在头顶留出六格净空。|Clear six blocks overhead.
 mail.busy|收件人已有 8 件待收货物，物品已保留。|Inbox full. Your cargo is still with you.
 mail.posted|已寄出 %s × %s，约 %s 秒后在主世界收报匣领取。|Sent %s × %s. Collect in the Overworld after %s seconds.
 leafear.wait|叶耳兽的绒毛还有 %s 秒长好。|Its coat regrows in %s seconds.
-bell.depth|唤钟台只在最终之涡共鸣。|The bell answers only in the Final Vortex.
+bell.depth|唤钟台只在尽头之漩共鸣。|The bell answers only in the Final Maelstrom.
 bell.peace|和平难度下，鸣渊甲皇不会苏醒。|The emperor sleeps on Peaceful.
 bell.star|手持渊底星敲响唤钟台，唤醒鸣渊甲皇。|Use a wellstar to wake the Abyss Emperor.
 bell.alive|附近已经有一只鸣渊甲皇。|An emperor is already nearby.
@@ -206,14 +206,14 @@ pairs('deepwell.book.',"""
 7|传报船  /  寄回地面|Mail  /  Back to the surface
 8|扎营  /  绳索与料理|Camp  /  Rope and meals
 9|观察  /  原生生物|Field notes  /  Wildlife
-10|还来之都  /  价值与收藏|The city  /  Value and display
+10|不归之都  /  价值与收藏|The city  /  Value and display
 11|诅咒  /  绝界行|Ascent  /  The Last Dive
-12|最终之涡  /  钟声|Final Vortex  /  The bell
+12|尽头之漩  /  钟声|Final Maelstrom  /  The bell
 13|个人图鉴  /  第 I 至 IV 层|Collection  /  I to IV
 14|个人图鉴  /  第 V 至 VII 层|Collection  /  V to VII
 dig|在深渊右键吹笛，跟着粒子找遗物土。用刷子轻刷三次，带回鉴定台。日纹对应图鉴左栏，月纹对应右栏。副手放一枚鸣纹碎片可反转结果。直接挖碎只能拿到陶片。|Blow a whistle and follow the sparks. Brush a bed three times. Use the find on a bench. Sun gives the left entry, moon the right. An offhand echo flake flips the sign. Mining gives only pottery.
 rank0|赤笛能听到本层 48 格内未挖遗物的回声。|Red finds unexcavated beds within 48 blocks.
-rank1|赤笛加叶耳绒、鸣纹碎片制苍笛。潜行吹笛发信号。|Blue needs red, fluff and echo. Sneak to signal.
+rank1|赤笛加软绒、鸣纹碎片制苍笛。潜行吹笛发信号。|Blue needs red, fluff and echo. Sneak to signal.
 rank2|苍笛加断崖丝、紫水晶碎片制月笛。标记原生生物。|Moon needs blue, silk and amethyst. Marks fauna.
 rank3|月笛加日轮棱晶、骸海盐制黑笛。打断近处甲兽。|Black needs moon, prism and salt. Stuns beasts.
 rank4|鉴定台上主手命响之石，副手黑笛。刻名白笛只认主人。|Appraise a life stone with black offhand for a bound white whistle.

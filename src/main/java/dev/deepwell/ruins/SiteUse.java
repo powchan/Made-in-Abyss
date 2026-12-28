@@ -41,11 +41,11 @@ public final class SiteUse {
         boolean hut=layer==Stratum.GOBLETS;
         if(!hut && layer!=Stratum.CITY)return List.of();
         int y=center.getY();
-        if(hut?(y < -60 || y > -37):(y < -249 || y > -220))return List.of();
+        if(hut?(y < -60 || y > -37):(y < -254 || y > -214))return List.of();
         if(!Deepwell.inside(world))return List.of();
         long seed=Surveyor.seed(world);
         Landform land=new Landform(seed);
-        int r=hut?9:22, range=r+radius+FieldModel.REACH;
+        int r=hut?9:29, range=r+radius;
         int x=center.getX(),z=center.getZ();
         var list=new ArrayList<FieldModel.Shelter>(1);
         for(int i=land.cellX(x-range);i<=land.cellX(x+range);i++)
@@ -53,7 +53,7 @@ public final class SiteUse {
                 Landmark site=Landmark.historical(seed,land,i,j,layer);
                 if(!site.present() || Math.abs(site.cx()-x)>range || Math.abs(site.cz()-z)>range)continue;
                 if(intact(world,site.marker(),layer))
-                    list.add(new FieldModel.Shelter(site.cx(),site.y(),site.cz(),r,hut?12:17,hut?3:4));
+                    list.add(new FieldModel.Shelter(site.cx(),site.y(),site.cz(),r,hut?12:23,hut?3:9,hut?null:site));
             }
         return list;
     }
@@ -93,21 +93,85 @@ public final class SiteUse {
         tell(p,"maptitle");
         for(Stratum s:Stratum.values())locate(p,s,false,false);
     }
-    public static void owe(ServerPlayerEntity p) {
+    public static int balance(ServerPlayerEntity p) {
+        int raw=TrialLedger.get(p.getServerWorld()).read(p.getUuid(),DEBT).bits();
+        // Legacy flag 1 meant a fixed two-pearl debt. New entries use 2..33.
+        return raw==0?0:raw==1?2:Math.min(32,raw-1);
+    }
+    private static void balance(ServerPlayerEntity p,int owed) {
+        var entry=owed==0?TrialLedger.Entry.EMPTY:new TrialLedger.Entry(owed+1,0,false,false);
+        TrialLedger.get(p.getServerWorld()).put(p.getUuid(),DEBT,entry);
+    }
+    public static void owe(ServerPlayerEntity p,BlockPos victim,float wound) {
         var w=p.getServerWorld();
-        if(!Deepwell.inside(w) || p.isCreative() || p.isSpectator())return;
-        var book=TrialLedger.get(w);
-        if(book.read(p.getUuid(),DEBT).bits()!=0)return;
-        book.put(p.getUuid(),DEBT,new TrialLedger.Entry(1,0,false,false));
-        tell(p,"settle");
+        if(!Deepwell.inside(w) || p.isCreative() || p.isSpectator() || !(wound>0))return;
+        long seed=Surveyor.seed(w);
+        var site=Landmark.at(seed,new Landform(seed),victim.getX(),victim.getZ(),Stratum.CITY);
+        if(!site.overlaps(victim.getX(),victim.getY(),victim.getZ())||
+                !intact(w,site.marker(),Stratum.CITY))return;
+        int charge=Math.min(8,Math.max(2,(int)Math.ceil(wound/2)));
+        int owed=Math.min(32,balance(p)+charge);
+        balance(p,owed);
+        w.spawnParticles(ParticleTypes.SQUID_INK,victim.getX()+.5,victim.getY()+.8,victim.getZ()+.5,15,.3,.5,.3,.025);
+        tell(p,"dues",owed);
     }
     public static boolean settled(ServerPlayerEntity p) {
-        if(TrialLedger.get(p.getServerWorld()).read(p.getUuid(),DEBT).bits()==0)return true;
-        tell(p,"settle");return false;
+        int due=balance(p);
+        if(due==0)return true;
+        tell(p,"dues",due);return false;
+    }
+    private static boolean makeGood(ServerPlayerEntity p,ItemStack held,int due){
+        var quote=VillageValue.compensate(held);
+        if(quote==null||held.getCount()<quote.cost()){tell(p,"dues",due);return false;}
+        int batches=Math.min(held.getCount()/quote.cost(),(due+quote.count()-1)/quote.count());
+        int credit=batches*quote.count();
+        pay(p,held,batches*quote.cost());
+        // Give change when a single prized object is worth more than the remaining debt.
+        if(credit>due)p.getInventory().offerOrDrop(new ItemStack(Catalog.PEARL,credit-due));
+        int left=Math.max(0,due-credit);
+        balance(p,left);
+        if(left==0)tell(p,"settled");
+        else tell(p,"paid",credit,left);
+        return true;
     }
     private static void pay(ServerPlayerEntity p,ItemStack stack,int count) {
         if(!p.isCreative())stack.decrement(count);
     }
+    /** Use only the actual fittings. Moving one to a base cannot create
+     * another settlement or change the owner's debt or spawn point. */
+    public static void room(ServerWorld w,BlockPos pos,ServerPlayerEntity p) {
+        long seed=Surveyor.seed(w);
+        Landmark site=Landmark.at(seed,new Landform(seed),pos.getX(),pos.getZ(),Stratum.CITY);
+        var block=w.getBlockState(pos).getBlock();
+        boolean rightPlace=block==Catalog.LAP&&pos.equals(site.point(17,4,9))
+                ||block==Catalog.COCOON&&pos.equals(site.point(-16,1,-11))
+                ||block==Catalog.DARK_EYE&&pos.equals(site.point(8,-9,9));
+        if(!rightPlace||!site.present()||!intact(w,site.marker(),Stratum.CITY)){tell(p,"lostsite");return;}
+        var held=p.getMainHandStack();
+        if(block==Catalog.DARK_EYE){
+            int due=balance(p);
+            if(due==0){tell(p,"clear_eye");return;}
+            if(!makeGood(p,held,due))return;
+            w.spawnParticles(ParticleTypes.SQUID_INK,pos.getX()+.5,pos.getY()+1.15,pos.getZ()+.5,22,.61,.2,.42,.028);
+            w.playSound(null,pos,SoundEvents.BLOCK_SCULK_SPREAD,SoundCategory.BLOCKS,.85f,.75f);
+        }else if(settled(p)){
+            if(block==Catalog.LAP){
+                if(!(held.getItem() instanceof WhistleItem)&&!held.isOf(Catalog.relic(Relic.LIFE_STONE))){
+                    tell(p,"lap");return;
+                }
+                visit(Band.of(Stratum.CITY),w,site.marker(),p);
+            }else{
+                if(p.getHealth()>=p.getMaxHealth()){tell(p,"rested");return;}
+                if(!held.isOf(Catalog.PEARL)){tell(p,"lodging");return;}
+                pay(p,held,1);
+                p.heal(6);
+                w.spawnParticles(ParticleTypes.HAPPY_VILLAGER,pos.getX()+.5,pos.getY()+1.1,pos.getZ()+.5,8,.31,.09,.36,.02);
+                w.playSound(null,pos,SoundEvents.BLOCK_WOOL_PLACE,SoundCategory.BLOCKS,1,.84f);
+                tell(p,"sleep");
+            }
+        }
+    }
+
     public static void visit(Band b,ServerWorld w,BlockPos pos,ServerPlayerEntity p) {
         if(!Deepwell.inside(w)){tell(p,"mapoutside");return;}
         long seed=Surveyor.seed(w);
@@ -128,16 +192,17 @@ public final class SiteUse {
             tell(p,"printready",b.item("imprint").getName());
         } else switch(b.layer) {
             case RIM -> {
-                if(!hand.isOf(Items.BONE)){tell(p,"site.rim");return;}
-                pay(p,hand,1);p.getInventory().offerOrDrop(new ItemStack(Catalog.FLOWER,2));
+                if(hand.isOf(Items.BONE)){tell(p,"prayer");return;}
+                if(!hand.isOf(Catalog.FLOWER.asItem())){tell(p,"site.rim");return;}
+                pay(p,hand,1);
+                w.spawnParticles(ParticleTypes.END_ROD,pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,21,.65,.1,.65,.12);
                 tell(p,"bouquet");
             }
             case FOREST -> {
                 if(!hand.isOf(Items.SPYGLASS) && !hand.isOf(Band.CHART)){tell(p,"site.forest");return;}
                 var hosts=w.getEntitiesByClass(HostileEntity.class,new Box(pos).expand(32),
-                        e->e.isAlive() && e.squaredDistanceTo(pos.toCenterPos())<=1024);
-                for(var e:hosts)e.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,200));
-                tell(p,"echoes",hosts.size());cooldown=240;
+                        e->e.isAlive() && e.squaredDistanceTo(pos.toCenterPos())<=1024 && p.canSee(e));
+                tell(p,"echoes",hosts.size());cooldown=40;
             }
             case FAULT -> {
                 if(!hand.isOf(Catalog.SILK)){tell(p,"site.fault");return;}
@@ -154,28 +219,29 @@ public final class SiteUse {
             case SEA -> {
                 boolean named=WhistleItem.recognizes(hand,p);
                 if(!named && !hand.isOf(Catalog.WHISTLES.get(3))){tell(p,"site.sea");return;}
-                int count=0;
-                for(var other:w.getPlayers()) {
-                    if(other.isSpectator() || other.squaredDistanceTo(pos.toCenterPos())>144)continue;
-                    if(other!=p && !named)continue;
-                    other.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING,1800));
-                    other.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,900));
-                    count++;
+                var well=site.point(0,0,17);
+                if(!named){
+                    tell(p,"blackdive");
+                }else if(!w.getBlockState(well).isOf(Catalog.CRADLE)){
+                    tell(p,"oldbase");
+                }else {
+                    tell(p,"lastdive",well.getX(),well.getY(),well.getZ());
+                    w.spawnParticles(ParticleTypes.END_ROD,well.getX()+.5,well.getY()+1,well.getZ()+.5,
+                            24,.31,.93,.31,.018);
                 }
-                tell(p,"lastdive",count);
-                locate(p,Stratum.CITY,false,true);cooldown=1800;
+                cooldown=36;
             }
             case CITY -> {
-                var book=TrialLedger.get(w);
-                if(book.read(p.getUuid(),DEBT).bits()!=0) {
-                    if(!hand.isOf(Catalog.PEARL)||hand.getCount()<2){tell(p,"settle");return;}
-                    pay(p,hand,2);book.put(p.getUuid(),DEBT,TrialLedger.Entry.EMPTY);tell(p,"settled");
+                int due=balance(p);
+                if(due!=0) {
+                    if(!makeGood(p,hand,due))return;
                 } else if(hand.isOf(Catalog.relic(Relic.LIFE_STONE)) && off.isOf(Catalog.WHISTLES.get(3))) {
                     if(!StationBlock.appraise(p))return;
                 } else if(WhistleItem.recognizes(hand,p) && off.isOf(Catalog.PEARL)){
+                    if(WhistleItem.polished(hand,p)){tell(p,"finished");return;}
+                    WhistleItem.polish(hand,p);
                     pay(p,off,1);
-                    p.addStatusEffect(new StatusEffectInstance(Catalog.BLESSING,1200));
-                    tell(p,"polish");cooldown=1200;
+                    tell(p,"polish");cooldown=40;
                 } else {tell(p,"site.city");return;}
             }
             case VORTEX -> {

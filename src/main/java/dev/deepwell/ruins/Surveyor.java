@@ -21,17 +21,14 @@ public final class Surveyor extends ExplorerItem {
         long s=seed(w);
         return Hall.at(s,new Landform(s),p.getX(),p.getZ(),Stratum.at(p.getY()));
     }
-    /** Charts point only at the main shaft. plan() above still resolves actual
-     * legacy blocks at their original coordinates and keeps per-vault progress. */
-    public static BlockPos nearest(ServerWorld w,BlockPos from,boolean camp) {
+    /** Empty off hand selects a main site or the natural route on that layer.
+     * plan() remains available to devices surviving in older saves. */
+    public static BlockPos nearest(ServerWorld w,BlockPos from,boolean trail) {
         long s=seed(w);Landform land=new Landform(s);
         Stratum layer=Stratum.at(from.getY());
-        var target=Band.of(layer).block(camp?"workshop":"guide");
-        Hall h=Hall.forCell(s,land,0,0,layer);
-        BlockPos pos=camp?h.workbench():h.sign();
-        if(!w.getWorldBorder().contains(pos))return null;
-        var chunk=w.getChunkManager().getWorldChunk(pos.getX()>>4,pos.getZ()>>4);
-        return chunk==null || chunk.getBlockState(pos).isOf(target) ? pos : null;
+        BlockPos pos=trail ? Transect.destination(Transect.frame(s,land,layer))
+                : Landmark.forCell(s,land,0,0,layer).threshold();
+        return w.getWorldBorder().contains(pos)?pos:null;
     }
     public static void trace(ServerPlayerEntity p,BlockPos found) {
         Vec3d start=p.getEyePos(),dir=found.toCenterPos().subtract(start).normalize();
@@ -55,7 +52,7 @@ public final class Surveyor extends ExplorerItem {
         var dest=nearest(w,from,camp);
         if(dest==null)Mechanism.tell(p,"gap");
         else {
-            var title=Text.translatable("deepwell."+(camp?"post.":"hall.")+Stratum.at(from.getY()).id);
+            var title=Text.translatable("deepwell."+(camp?"route.":"land.")+Stratum.at(from.getY()).id);
             if(!w.isChunkLoaded(dest))Mechanism.tell(p,"hint");
             Mechanism.tell(p,"chart",title,dest.toShortString(),(int)Math.ceil(Math.sqrt(dest.getSquaredDistance(from))));
             trace(p,dest);

@@ -107,6 +107,9 @@
     "deepwell:vortex_button",
     "deepwell:vortex_pressure_plate",
     "deepwell:vortex_ladder",
-    "deepwell:vortex_nest"
+    "deepwell:vortex_nest",
+    "deepwell:baracocha_root",
+    "deepwell:sweet_pitcher",
+    "deepwell:expedition_cache"
   ]
 }

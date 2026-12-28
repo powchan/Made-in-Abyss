@@ -66,7 +66,7 @@ def main():
         ('娜娜奇的隐居小屋','Nanachi’s Hideout','树屋诊疗台','Treehouse Infirmary','巨杯','Goblet','拿一片净棘兰叶来，能解中毒和反胃，回复 6 点生命，再生 8 秒。坐一会儿，等爬升归零。','Use a purging leaf to clear poison and nausea, heal 6 health and gain 8 seconds of regeneration.'),
         ('前线基地 · 伊多前线','Ido Front','绝界行祭坛','Last Dive Altar','吊舱','Capsule','拿黑笛点祭坛，为自己补氧、缓降并定位生骸村。换自己的白笛，周围十二格的同伴也能同行。','Use a black whistle for water breathing, slow falling and village coordinates. With your own white whistle the effects reach allies within 12 blocks.'),
         ('生骸村 · 伊路布鲁','Iruburu · Village of the Hollows','村中白笛工房','Village Whistle Workshop','价值','Value','主手命响之石，副手黑笛，刻自己的白笛。主手换成自己的白笛、副手放价值珠，付一颗珠打磨，得一分钟祝福。','Carve your white whistle with a life stone and an offhand black whistle. Polish your own white whistle with one offhand value pearl for a minute of blessing.'),
-        ('最终之涡 · 星瞳遗址','Eye of the Vortex','星瞳共鸣台','Iris Resonator','星瞳','Iris','拿自己的白笛唤醒星瞳，获得 90 秒夜视和 30 秒缓降。上升时依然要看负荷。','Use your named white whistle for 90 seconds of night vision and 30 seconds of slow falling. Watch your ascent load.')]
+        ('尽头之漩 · 星瞳遗址','Eye of the Vortex','星瞳共鸣台','Iris Resonator','星瞳','Iris','拿自己的白笛唤醒星瞳，获得 90 秒夜视和 30 秒缓降。上升时依然要看负荷。','Use your named white whistle for 90 seconds of night vision and 30 seconds of slow falling. Watch your ascent load.')]
     ids=[]
     for i,band in enumerate(bands):
         k=band['id']

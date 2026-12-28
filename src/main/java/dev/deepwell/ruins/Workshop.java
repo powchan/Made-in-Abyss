@@ -90,11 +90,10 @@ final class Workshop {
                 p.getInventory().offerOrDrop(new ItemStack(Items.PACKED_ICE,2));
             }
             case CITY -> {
-                int value=0;
-                for(int i=0;i<8;i++)if(main.isOf(Species.get(b,i).reward())){value=i<4?1:2;break;}
-                if(value==0){tell(p,"need",Species.get(b,0).reward().getName());return;}
-                if(off.isOf(b.item("prize")))value++;
-                consume(p,main,1);p.getInventory().offerOrDrop(new ItemStack(Catalog.PEARL,value));
+                // This is a price reference. Only the actual villagers buy goods.
+                var quote=VillageValue.compensate(main);
+                if(quote==null||main.isOf(Catalog.PEARL)){tell(p,"ask");return;}
+                tell(p,"quoted",main.getName(),quote.cost(),quote.count());
             }
             case VORTEX -> {
                 if(!free){tell(p,"free");return;}

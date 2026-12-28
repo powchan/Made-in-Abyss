@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "have": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "deepwell:gankimasu"
+            ]
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "deepwell:roast_gankimasu_smelting"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "have",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "deepwell:roast_gankimasu_smelting"
+    ]
+  }
+}

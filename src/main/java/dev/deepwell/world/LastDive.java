@@ -1,6 +1,5 @@
 package dev.deepwell.world;
 
-import dev.deepwell.depth.Garden;
 import dev.deepwell.explore.Catalog;
 import net.minecraft.block.BlockState;
 
@@ -152,14 +151,14 @@ final class LastDive {
         b.fill(x-1,2,-5,x+1,5,-5,blue);
         b.fill(x-1,5,-5,x+1,5,-4,iron);
         b.set(x,4,-5,light);
-        b.set(x-side,2,-3,side<0?Catalog.BENCH.getDefaultState():b.mat("workshop"));
-        b.set(x+side,2,-3,side<0?CRAFTING_TABLE.getDefaultState():b.mat("ward"));
-        b.set(x,2,-4,b.mat(side<0?"herb":"berry").with(Garden.RIPE,true));
+        b.set(x-side,2,-3,side<0?Catalog.BENCH.getDefaultState():Catalog.STONE_LIGHT.getDefaultState());
+        b.set(x+side,2,-3,side<0?CRAFTING_TABLE.getDefaultState():Catalog.POT.getDefaultState());
+        b.set(x,2,-4,(side<0?WATER_CAULDRON:CAULDRON).getDefaultState());
         b.fill(x-1,1,3,x+1,1,5,wall);
         b.fill(x-1,2,5,x+1,4,5,BOOKSHELF.getDefaultState());
-        b.set(x-side,2,3,side<0?b.mat("cache"):Catalog.SALT_ROCK.getDefaultState());
+        b.set(x-side,2,3,side<0?BOOKSHELF.getDefaultState():Catalog.SALT_ROCK.getDefaultState());
         b.set(x+side,2,3,light);
-        b.set(x,2,4,b.mat("cap").with(Garden.RIPE,true));
+        b.set(x,2,4,side<0?Catalog.FLOE.getDefaultState():AMETHYST_BLOCK.getDefaultState());
     }
 
     private void pool(int side) {
@@ -216,6 +215,50 @@ final class LastDive {
         b.set(x+3*side,4,-12,light);
     }
 
+    /** A water-filled chamber under the installation. It is closed above
+     * and below, including along chunk edges. The glass shaft is cut last. */
+    private void submerged(int z){
+        if(!b.intersects(-15,z-15,15,z+14))return;
+        for(int u=Math.max(-15,b.left);u<=Math.min(15,b.right);u++)
+            for(int v=Math.max(z-15,b.front);v<=Math.min(z+14,b.back);v++){
+                double d=Math.hypot(u,v-z);
+                if(d>14.6)continue;
+                double ridge=Math.sin(.48*u+.1*v)+Math.cos(.57*v-.2*u);
+                int bottom=-37+(int)round(1.3*ridge+Math.max(0,d-10)*.75);
+                int ceiling=-11-(int)round(Math.max(0,2-ridge)+Math.max(0,d-8)*.7);
+                b.fill(u,-40,v,u,-9,v,basalt);
+                if(d>12.7)continue;
+                b.fill(u,-39,v,u,bottom,v,PACKED_ICE);
+                b.fill(u,bottom+1,v,u,ceiling-1,v,WATER);
+                b.fill(u,ceiling,v,u,-9,v,BLUE_ICE);
+                if(d>8.4&&d<11.2&&ridge>.82)b.fill(u,bottom-1,v,u,bottom+2,v,Catalog.FLOE);
+                if((u*u+v*7)%31==0 && d>6)b.set(u,ceiling,v,SEA_LANTERN);
+                if((u*17-v*3)%41==0 && d>5)b.set(u,bottom,v,SEA_LANTERN);
+            }
+        // The split ribs, ice and old masonry slide by at window height.
+        for(int side:new int[]{-1,1}){
+            for(int i=0;i<5;i++){
+                int v=z-7+3*i,p=side*(7+(i%2)),h=-27+i*2;
+                b.line(p,-36,v,p+2*side,h-3,v+1,0,BONE_BLOCK.getDefaultState());
+                b.line(p+2*side,h-3,v+1,p,h,v+2,0,BONE_BLOCK.getDefaultState());
+                b.line(p,h,v+2,p-2*side,h+1,v+1,0,CALCITE.getDefaultState());
+            }
+            for(int i=-2;i<=2;i++) {
+                int u=i*3,v=z+side*9,h=-33+(i+2)*3;
+                b.fill(u,-38,v,u,h,v,BONE_BLOCK);
+                b.line(u,h,v,u+2,h+2,v-side,0,CALCITE.getDefaultState());
+                b.set(u+2,h+3,v-side,SEA_LANTERN);
+                if(i%2==0)b.fill(u,-21+Math.abs(i),v+side,u,-11,v+side,BLUE_ICE);
+            }
+            b.fill(side*5,-38,z-5,side*5,-9,z-5,iron);
+            b.fill(side*5,-38,z+5,side*5,-9,z+5,iron);
+            for(int v:new int[]{z-5,z+5})for(int h=-35;h<=-13;h+=7){
+                b.set(side*5,h,v,brass);
+                b.set(side*5,h+1,v,light);
+            }
+        }
+    }
+
     private void capsule() {
         // A suspended, walk-in diving bell above a glass-bottomed shaft.
         int z=17;
@@ -247,7 +290,23 @@ final class LastDive {
         b.fill(-1,1,10,1,4,24,air);
         b.fill(-2,0,9,2,0,12,tile);
         b.fill(-2,0,22,2,0,25,tile);
-        b.set(0,0,z,cold);
+        // A sealed glass well with a breakwater just inside the sixth
+        // layer. The bell and all of its occupants ride the full descent.
+        submerged(z);
+        b.fill(-3,-45,z-3,3,-1,z+3,clear);
+        b.fill(-2,-43,z-2,2,-1,z+2,air);
+        b.fill(-2,-44,z-2,2,-44,z+2,WATER);
+        for(int h=-40;h<0;h+=8)for(int i:new int[]{-3,3}) {
+            b.fill(i,h,z-2,i,h,z+2,brass);
+            b.set(i,h,z,light);
+        }
+        b.fill(-2,-45,z-23,2,-44,z-3,basalt);
+        b.fill(-2,-43,z-23,2,-40,z-3,air);
+        for(int i=4;i<=22;i+=6) {
+            b.set(-2,-43,z-i,light);b.set(2,-43,z-i,light);
+        }
+        b.fill(-1,0,z-1,1,0,z+1,Catalog.HATCH);
+        b.set(0,0,z,Catalog.CRADLE);
     }
 
     private void entrance() {

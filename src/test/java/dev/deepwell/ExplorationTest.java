@@ -32,7 +32,18 @@ class ExplorationTest {
             }
         }
         assertEquals(0,seen & Relic.ABYSS_CROWN.bit);
-        assertEquals(32767,seen | Relic.ABYSS_CROWN.bit);
+        assertEquals(Relic.COLLECTION,seen);
+        int all=0;
+        for(var r:Relic.values()){
+            assertEquals(0,all&r.bit);
+            all|=r.bit;
+            assertEquals(r.current(),(seen&r.bit)!=0);
+        }
+        assertEquals(14,Relic.counted(all));
+        assertEquals(2,Relic.LIFE_STONE.grade);
+        assertEquals(Relic.LIFE_STONE,Relic.find(Stratum.SEA,true));
+        assertEquals(Relic.STAR_COMPASS.bit|Relic.LIFE_STONE.bit,seen&16383);
+        assertEquals(1<<14,Relic.ABYSS_CROWN.bit);
     }
 
     @Test void digPlansAreLocalReproducibleAndClearOfLandmarks() {
@@ -46,7 +57,14 @@ class ExplorationTest {
                     var site = Prospect.plan(seed,land,cx,cz,s);
                     assertEquals(site,Prospect.plan(seed,land,cx,cz,s));
                     if (site==null) continue;
-                    assertFalse(Landmark.forCell(seed,land,0,0,s).overlaps(site.x(),site.y(),site.z()));
+                    var landmark=Landmark.forCell(seed,land,0,0,s);
+                    assertFalse(landmark.overlaps(site.x(),site.y(),site.z()));
+                    for(boolean moon:new boolean[]{false,true}){
+                        int bx=site.bedX(moon),bz=site.bedZ(moon);
+                        int u=Math.abs(landmark.u(bx,bz)),v=landmark.v(bx,bz);
+                        assertTrue(u>35 || Math.abs(v)>37,"Digging under construction "+site);
+                        assertTrue(u>6 || v< -46 || v> -31,"Digging under path "+site);
+                    }
                     count++;
                     turns.add(site.turn());
                     assertTrue(site.y()>=s.bottom()+3 && site.y()<=s.top()-8);
@@ -77,14 +95,19 @@ class ExplorationTest {
     @Test void newJournalPagesKeepTheirSlotsAndHaveEggsAndNotes() throws IOException {
         var entries=JsonParser.parseString(Files.readString(ROOT.resolve("deepwell-site-fauna.json"))).getAsJsonArray();
         var expected=List.of("forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook",
-                "city_turbinid","rim_crimsonjaw","city_mist");
+                "city_turbinid","rim_crimsonjaw","city_mist",
+                "rim_hammerbeak","rim_gankimasu","rim_gokouge","forest_rohana",
+                "forest_ottobasu","forest_inbyo","fault_madokajack","fault_neritantan",
+                "goblets_takeguma","goblets_onitsuchibashi","goblets_kuongatari","sea_kassyogashira",
+                "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
+                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local");
         assertEquals(expected.size(),entries.size());
         var ids=new HashSet<String>();
         var zh=json(ART.resolve("lang/zh_cn.json"));
         var en=json(ART.resolve("lang/en_us.json"));
         for(var names:List.of(zh,en)) {
             var progress=names.get("deepwell.journal.progress").getAsString();
-            assertTrue(progress.contains("67") && !progress.contains("75"),progress);
+            assertTrue(progress.contains("28") && !progress.contains("96"),progress);
         }
         for(var element:entries) {
             var profile=element.getAsJsonObject();
@@ -181,7 +204,11 @@ class ExplorationTest {
                 assertTrue(names.has("block.deepwell."+f.getFileName().toString().replace(".json","")),f.toString());
                 var state=json(f);
                 var values=new java.util.ArrayList<JsonObject>();
-                if(state.has("variants"))state.getAsJsonObject("variants").entrySet().forEach(e->values.add(e.getValue().getAsJsonObject()));
+                if(state.has("variants"))state.getAsJsonObject("variants").entrySet().forEach(e->{
+                    var value=e.getValue();
+                    if(value.isJsonArray())value.getAsJsonArray().forEach(m->values.add(m.getAsJsonObject()));
+                    else values.add(value.getAsJsonObject());
+                });
                 else state.getAsJsonArray("multipart").forEach(e->values.add(e.getAsJsonObject().getAsJsonObject("apply")));
                 assertFalse(values.isEmpty(),f.toString());
                 for(var v:values) {

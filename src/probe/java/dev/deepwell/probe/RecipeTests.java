@@ -20,6 +20,8 @@ public final class RecipeTests implements FabricGameTest {
         if (ingredient.isEmpty()) return ItemStack.EMPTY;
         var options = ingredient.getMatchingStacks();
         t.assertTrue(options.length > 0, "No available item for " + key);
+        t.assertTrue(java.util.Arrays.stream(options).anyMatch(stack->!dev.deepwell.explore.LegacyRituals.hidden(stack.getItem())),
+                "Recipe requires legacy items "+key);
         return options[0].copy();
     }
 
@@ -55,7 +57,7 @@ public final class RecipeTests implements FabricGameTest {
             }
         }
         t.assertTrue(errors.isEmpty(), "Unusable crafts: " + errors);
-        t.assertTrue(shaped==404 && shapeless==99, "Craft coverage "+shaped+" / "+shapeless);
+        t.assertTrue(shaped==403 && shapeless==100, "Craft coverage "+shaped+" / "+shapeless);
         t.complete();
     }
 

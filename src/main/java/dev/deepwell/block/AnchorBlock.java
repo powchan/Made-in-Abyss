@@ -6,6 +6,8 @@ import dev.deepwell.Deepwell;
 import dev.deepwell.field.Expeditions;
 import dev.deepwell.world.AbyssGenerator;
 import dev.deepwell.world.Landform;
+import dev.deepwell.world.Transect;
+import dev.deepwell.explore.Catalog;
 import dev.deepwell.world.Stratum;
 import net.minecraft.block.*;
 import net.minecraft.block.entity.BlockEntity;
@@ -174,6 +176,10 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
         if (goingDown) {
             var land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
             yaw = land.axis(0,0).yawFrom(feet.getX(),feet.getZ());
+            var dock=Transect.frame(AbyssGenerator.seed(target.getChunkManager().getNoiseConfig()),land,Stratum.RIM);
+            int v=dock.v(feet.getX(),feet.getZ());
+            if(feet.getY()==255 && Math.abs(dock.u(feet.getX(),feet.getZ()))<=3 && v>=-76 && v<=-67)
+                yaw=(float)Math.toDegrees(Math.atan2(-dock.dx(),dock.dz()));
         }
         player.teleport(target, feet.getX()+.5, feet.getY(), feet.getZ()+.5, yaw, goingDown ? 18 : 0);
         if (!goingDown) ReturnLedger.get(source).forget(player.getUuid());
@@ -191,6 +197,25 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
     private static BlockPos findRim(ServerWorld target) {
         Landform land = AbyssGenerator.land(target.getChunkManager().getNoiseConfig());
         var axis=land.axis(0,0);
+        // New terrain has a staffed-looking quay. A legacy world or a modified
+        // quay can always fall back to an unmodified natural rim ledge.
+        var dock=Transect.frame(AbyssGenerator.seed(target.getChunkManager().getNoiseConfig()),land,Stratum.RIM);
+        var seal=dock.point(-2,254,-78);
+        if(target.getWorldBorder().contains(seal) && target.getBlockState(seal).isOf(Catalog.RIM_SEAL)) {
+            for(int v:new int[]{-73,-70,-67,-76})for(int u:new int[]{0,2,-2,3,-3}) {
+                BlockPos p=dock.point(u,254,v);
+                double radius=Math.hypot(p.getX()-axis.x(),p.getZ()-axis.z());
+                if(radius<50 || radius>85 || !safe(target,p) || !target.isAir(p.up(2)))continue;
+                var floor=target.getBlockState(p.down());
+                if(!floor.isOf(Blocks.STONE_BRICKS) && !floor.isOf(Blocks.SPRUCE_PLANKS))continue;
+                boolean clear=true;
+                for(int d=1;d<=3;d++) {
+                    var next=dock.point(u,254,v+d);
+                    if(!safe(target,next)){clear=false;break;}
+                }
+                if(clear)return p;
+            }
+        }
         // Search all quadrants before widening. Each candidate can move one
         // column to either side and stays within the 50..85 block rim band.
         // Never use the Overworld departure as an Abyss chunk coordinate.

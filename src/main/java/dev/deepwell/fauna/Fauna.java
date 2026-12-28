@@ -2,6 +2,9 @@ package dev.deepwell.fauna;
 
 import dev.deepwell.Deepwell;
 import dev.deepwell.explore.BalloonEntity;
+import dev.deepwell.explore.RemnantEntity;
+import dev.deepwell.explore.GondolaEntity;
+import dev.deepwell.explore.DivingBellEntity;
 import dev.deepwell.explore.Catalog;
 import dev.deepwell.world.Stratum;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -34,8 +37,16 @@ public final class Fauna {
     public static final EntityType<CarapaceEntity> EMPEROR = beast("abyss_emperor",2.8f,2.35f);
     public static final EntityType<SpineEntity> SPINE = register("flying_spine", FabricEntityTypeBuilder.create(SpawnGroup.MISC,
             SpineEntity::new).dimensions(EntityDimensions.fixed(.2f,.2f)).trackRangeChunks(5).trackedUpdateRate(3));
+    public static final EntityType<RemnantEntity> REMNANT = register("remnant", FabricEntityTypeBuilder.create(SpawnGroup.MISC,
+            RemnantEntity::new).dimensions(EntityDimensions.fixed(.46f,.32f)).trackRangeChunks(3).trackedUpdateRate(1).disableSaving().disableSummon());
     public static final EntityType<BalloonEntity> BALLOON = register("balloon", FabricEntityTypeBuilder.create(SpawnGroup.MISC,
             BalloonEntity::new).dimensions(EntityDimensions.fixed(.45f,.65f)).trackRangeChunks(5).trackedUpdateRate(4).disableSaving().disableSummon());
+
+    public static final EntityType<GondolaEntity> GONDOLA = register("seeker_gondola", FabricEntityTypeBuilder.create(SpawnGroup.MISC,
+            GondolaEntity::new).dimensions(EntityDimensions.fixed(1.68f,.8f)).trackRangeChunks(6).trackedUpdateRate(1).disableSaving().disableSummon());
+
+    public static final EntityType<DivingBellEntity> DIVING_BELL = register("diving_bell", FabricEntityTypeBuilder.create(SpawnGroup.MISC,
+            DivingBellEntity::new).dimensions(EntityDimensions.fixed(2.87f,.65f)).trackRangeChunks(6).trackedUpdateRate(1).disableSaving().disableSummon());
 
     private static <T extends Entity> EntityType<T> register(String name, FabricEntityTypeBuilder<T> builder) {
         var id = Deepwell.id(name);
@@ -71,20 +82,6 @@ public final class Fauna {
 
     private static void egg(EntityType<? extends MobEntity> type, int base, int flecks) {
         Catalog.item(Registries.ENTITY_TYPE.getId(type).getPath()+"_spawn_egg",new SpawnEggItem(type,base,flecks,new Item.Settings()));
-    }
-
-    /** A second habitat for the rare passive creature in the very tall dimension. */
-    public static void forage(ServerWorld world, BlockPos pos) {
-        if (!Deepwell.inside(world) || Stratum.at(pos.getY()) != Stratum.FOREST
-                || !world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING) || world.random.nextInt(4) != 0) return;
-        if (!world.getEntitiesByType(LEAFEAR,new Box(pos).expand(24),Entity::isAlive).isEmpty()) return;
-        for (Direction d : Direction.Type.HORIZONTAL) {
-            BlockPos p = pos.offset(d);
-            if (!world.isChunkLoaded(p) || !world.isAir(p) || !world.getBlockState(p.down()).isSideSolidFullSquare(world,p.down(),Direction.UP)) continue;
-            if (!world.isSpaceEmpty(LEAFEAR.createSimpleBoundingBox(p.getX()+.5,p.getY(),p.getZ()+.5))) continue;
-            LEAFEAR.spawn(world,p,SpawnReason.NATURAL);
-            return;
-        }
     }
 
     public static void call(ServerPlayerEntity player, int rank) {

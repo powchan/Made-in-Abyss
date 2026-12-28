@@ -1,0 +1,50 @@
+{
+  "signal": {
+    "subtitle": "subtitles.deepwell.signal",
+    "sounds": [
+      "deepwell:signal"
+    ]
+  },
+  "peep": {
+    "subtitle": "subtitles.deepwell.peep",
+    "sounds": [
+      "deepwell:peep"
+    ]
+  },
+  "resonance": {
+    "subtitle": "subtitles.deepwell.resonance",
+    "sounds": [
+      "deepwell:resonance"
+    ]
+  },
+  "talons": {
+    "subtitle": "subtitles.deepwell.talons",
+    "sounds": [
+      "deepwell:talons"
+    ]
+  },
+  "wings": {
+    "subtitle": "subtitles.deepwell.wings",
+    "sounds": [
+      "deepwell:wings"
+    ]
+  },
+  "shell": {
+    "subtitle": "subtitles.deepwell.shell",
+    "sounds": [
+      "deepwell:shell"
+    ]
+  },
+  "bellow": {
+    "subtitle": "subtitles.deepwell.bellow",
+    "sounds": [
+      "deepwell:bellow"
+    ]
+  },
+  "quills": {
+    "subtitle": "subtitles.deepwell.quills",
+    "sounds": [
+      "deepwell:quills"
+    ]
+  }
+}

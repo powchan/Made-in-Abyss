@@ -22,13 +22,10 @@ final class Tisane extends ExplorerItem {
         ItemStack left=super.finishUsing(stack,world,user);
         if(!world.isClient) {
             switch(band.layer) {
-                case RIM -> user.heal(4);
-                case FOREST -> user.addStatusEffect(new StatusEffectInstance(StatusEffects.INVISIBILITY,500));
-                case FAULT -> user.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING,400));
-                case GOBLETS -> {user.removeStatusEffect(StatusEffects.POISON);user.removeStatusEffect(StatusEffects.WITHER);}
-                case SEA -> user.addStatusEffect(new StatusEffectInstance(StatusEffects.WATER_BREATHING,800));
-                case CITY -> user.addStatusEffect(new StatusEffectInstance(StatusEffects.LUCK,1200));
-                case VORTEX -> user.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION,1200));
+                case RIM -> user.heal(2);
+                case FOREST -> user.removeStatusEffect(StatusEffects.MINING_FATIGUE);
+                case GOBLETS -> user.removeStatusEffect(StatusEffects.POISON);
+                default -> { /* Existing infusions from old worlds remain drinkable. */ }
             }
         }
         if(user instanceof PlayerEntity p && !p.isCreative()) {

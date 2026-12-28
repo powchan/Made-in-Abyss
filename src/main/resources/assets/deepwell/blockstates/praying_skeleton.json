@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "exposed=false,facing=north": {
+      "model": "deepwell:block/praying_skeleton_buried",
+      "y": 0
+    },
+    "exposed=true,facing=north": {
+      "model": "deepwell:block/praying_skeleton",
+      "y": 0
+    },
+    "exposed=false,facing=east": {
+      "model": "deepwell:block/praying_skeleton_buried",
+      "y": 90
+    },
+    "exposed=true,facing=east": {
+      "model": "deepwell:block/praying_skeleton",
+      "y": 90
+    },
+    "exposed=false,facing=south": {
+      "model": "deepwell:block/praying_skeleton_buried",
+      "y": 180
+    },
+    "exposed=true,facing=south": {
+      "model": "deepwell:block/praying_skeleton",
+      "y": 180
+    },
+    "exposed=false,facing=west": {
+      "model": "deepwell:block/praying_skeleton_buried",
+      "y": 270
+    },
+    "exposed=true,facing=west": {
+      "model": "deepwell:block/praying_skeleton",
+      "y": 270
+    }
+  }
+}

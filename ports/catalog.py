@@ -1,15 +1,39 @@
 """Generate a download catalog from exact verified production bytes, never from file names alone."""
 from __future__ import annotations
-import argparse, json, os, re, sys, tomllib, zipfile
+import argparse, json, os, re, sys, tomllib, zipfile, struct, zlib
 from pathlib import Path
 from bundle import ROOT, OUT, MOD_VERSION, jar_name, encode
 from fetch import CACHE, configs, digest
-from prepare import version
+from prepare import version, needs_registry_preparation
 from port_data import RETIRED_BOSSES,RETIRED_RECIPES,site_profiles
 
 REPORTS=CACHE/'reports'
 INDEX=ROOT/'wiki-src/distributions.json'
 BOTH=('server','client')
+
+def verify_texture(path,data):
+    """All generated mod PNGs are RGBA8. Check their actual decoded rows too.
+    A valid zip and a valid PNG signature alone do not rule out a broken model."""
+    assert data[:8]==b'\x89PNG\r\n\x1a\n',path
+    assert data[12:16]==b'IHDR' and data[24:29]==b'\x08\x06\0\0\0',path
+    width,height=struct.unpack('>II',data[16:24])
+    assert width and height,path
+    if path.endswith('/entity/remnant.png'):assert (width,height)==(64,16),path
+    cursor=8
+    compressed=bytearray()
+    last=None
+    while cursor<len(data):
+        size=struct.unpack_from('>I',data,cursor)[0]
+        end=cursor+8+size
+        tag=data[cursor+4:cursor+8]
+        assert end+4<=len(data) and zlib.crc32(data[cursor+4:end])==struct.unpack_from('>I',data,end)[0],path
+        if tag==b'IDAT':compressed.extend(data[cursor+8:end])
+        last=tag
+        cursor=end+4
+    assert last==b'IEND' and cursor==len(data),path
+    raw=zlib.decompress(compressed)
+    stride=1+width*4
+    assert len(raw)==height*stride and max(raw[::stride])<5,path
 
 def pairs():
     for v,cfg in reversed(list(configs().items())):
@@ -39,9 +63,10 @@ def proofs(row,kinds=BOTH):
             old=version(row['game'])<(1,20,0)
             if sum(f'MATRIX recipes={833 if old else 832} biomes=7' in s for s in events)!=2:continue
             if old and sum('MATRIX brush=feather+copper+stick' in s for s in events)!=2:continue
-            counts=f'MATRIX blocks=496 items={829 if old else 828} eggs=67 mobs=75 other=2'
+            if sum('MATRIX notes=96 sounds=8' in s for s in events)!=2:continue
+            counts=f'MATRIX blocks=531 items={919 if old else 918} eggs=88 mobs=96 other=5'
             if sum(counts in s for s in events)!=2:continue
-            if not all(any(f'MATRIX journal round={n} profiles=75 eggs=67 slots=72+73+74' in s for s in events)
+            if not all(any(f'MATRIX journal round={n} profiles=96 eggs=88 slots=72+73+74+75..95' in s for s in events)
                        for n in (1,2)):continue
         if kind=='client':
             if not test.get('screenshots') or not any('PASS. Returned' in s for s in events):continue
@@ -55,7 +80,30 @@ def inspect(row):
     with zipfile.ZipFile(jar) as z:
         keys=set(z.namelist())
         assert len(keys)==len(z.namelist()) and z.testzip() is None,jar
+        for path in keys:
+            if path.startswith('assets/deepwell/') and path.endswith('.png'):
+                verify_texture(path,z.read(path))
         assert 'dev/deepwell/Deepwell.class' in keys
+        warm=needs_registry_preparation(v,row['loader'])
+        assert ('dev/deepwell/RegistryPreparation.class' in keys)==warm,jar
+        assert 'dev/deepwell/client/HollowForm.class' in keys and 'assets/deepwell/textures/entity/hollow.png' in keys
+        assert 'dev/deepwell/client/BalloonRenderer.class' in keys and 'assets/deepwell/textures/entity/dispatch.png' in keys
+        for feature in ('client/BasinMist','client/FaultVision','explore/StillBottle','explore/CampScope','world/CupBasin',
+                        'client/RemnantRenderer','explore/RemnantEntity','explore/CurseVessel','explore/PrayerRemains','world/BurialTower','world/SpringRuins','explore/DiveTime'):
+            assert 'dev/deepwell/'+feature+'.class' in keys,(jar,feature)
+        for tex in ('block/cave_rope','block/praying_skeleton','block/curse_vessel','entity/remnant','block/cup_vapour','block/dairakazura_fibre','item/geburo_tuft',
+                    'mob_effect/blessing','mob_effect/deprivation',
+                    'mob_effect/diving','mob_effect/fault_vision','mob_effect/hollowing','mob_effect/masked_trail'):
+            assert z.read('assets/deepwell/textures/'+tex+'.png').startswith(b'\x89PNG\r\n\x1a\n'),(jar,tex)
+        cues=json.loads(z.read('assets/deepwell/sounds.json'))
+        assert set(cues)=={'peep','signal','resonance','talons','wings','shell','quills','bellow'}
+        for name,event in cues.items():
+            assert event['sounds']==['deepwell:'+name]
+            clip=z.read('assets/deepwell/sounds/'+name+'.ogg')
+            assert clip.startswith(b'OggS') and clip[29:35]==b'vorbis' and clip[39]==1 and len(clip)>3600
+        for locale in ('en_us','zh_cn'):
+            lang=json.loads(z.read('assets/deepwell/lang/'+locale+'.json'))
+            assert all(lang.get(event['subtitle']) for event in cues.values())
         for k in keys:
             assert not ('..' in k.split('/') or k.startswith(('/','\\')) or '\\' in k)
             if k.endswith('.class'):
@@ -76,6 +124,7 @@ def inspect(row):
             assert 'META-INF/mods.toml' not in keys
             meta=json.loads(z.read('fabric.mod.json'))
             assert meta['id']=='deepwell' and meta['version']==MOD_VERSION
+            assert meta['entrypoints'].get('server')==(['dev.deepwell.RegistryPreparation'] if warm else None),jar
             assert meta['depends']['minecraft']=='='+v
             assert meta['depends']['java']=='>='+str(row['java'])
             assert 'fabric-api' in meta['depends'] or mc<(1,19,2) and 'fabric' in meta['depends']
@@ -106,12 +155,12 @@ def inspect(row):
             for recipe in ('field_brush','brush_kit'):
                 assert json.loads(z.read('data/deepwell/recipes/'+recipe+'.json'))['result']=={'item':'deepwell:brush','count':1}
         assert len(files('data/deepwell/worldgen/biome'))==7
-        assert len(files('assets/deepwell/blockstates'))==496
-        item_count=829 if mc<(1,20,0) else 828
+        assert len(files('assets/deepwell/blockstates'))==531
+        item_count=919 if mc<(1,20,0) else 918
         models=files('assets/deepwell/models/item')
         assert len(models)==item_count
         eggs={k for k in models if k.endswith('_spawn_egg.json')}
-        assert len(eggs)==67 and len(models-eggs)==(762 if mc<(1,20,0) else 761)
+        assert len(eggs)==88 and len(models-eggs)==item_count-len(eggs)
         for model in eggs:
             assert json.loads(z.read(model))['parent']=='minecraft:item/template_spawn_egg',model
         sites=site_profiles(z.read('deepwell-site-fauna.json'))
@@ -121,7 +170,7 @@ def inspect(row):
             assert f'assets/deepwell/textures/entity/{name}.png' in keys
         for lang in ('zh_cn','en_us'):
             names=json.loads(z.read('assets/deepwell/lang/'+lang+'.json'))
-            assert '67' in names['deepwell.journal.progress'] and '75' not in names['deepwell.journal.progress']
+            assert '28' in names['deepwell.journal.progress'] and '96' not in names['deepwell.journal.progress']
             for animal in sites:
                 name=animal['id']
                 assert all(names[k].strip() for k in ('entity.deepwell.'+name,'item.deepwell.'+name+'_spawn_egg',

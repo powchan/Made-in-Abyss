@@ -8,7 +8,8 @@ from collections import Counter
 from pathlib import Path
 import json,re,zipfile
 
-from bundle import OUT
+from bundle import OUT,ROOT
+from functools import lru_cache
 from catalog import identity,pairs
 from fetch import digest
 
@@ -114,6 +115,21 @@ def messages(z,keys,items,legacy):
     return {'zh_cn':zh,'en_us':en}
 
 
+@lru_cache(maxsize=1)
+def expected_ids():
+    source=ROOT/'src/main/resources/data'
+    loot=source/'deepwell/loot_tables'
+    tags=source/'minecraft/tags'
+    tables={p.relative_to(loot).with_suffix('').as_posix() for p in loot.rglob('*.json')}
+    labels=set()
+    for path in tags.rglob('*.json'):
+        kind,sub=path.relative_to(tags).with_suffix('').as_posix().split('/',1)
+        labels.add(kind.removesuffix('s')+'/'+sub)
+    counts=Counter(k.split('/')[0] for k in tables)
+    require(counts=={'blocks':529,'entities':96} and len(labels)==48,(counts,len(labels)))
+    return tables,labels
+
+
 def read(row):
     jar=OUT/row['filename']
     require(digest(jar,'sha256')==row['sha256'],jar.name)
@@ -156,7 +172,9 @@ def read(row):
                     require('assets/deepwell/'+ref in keys,(jar.name,k,ref))
                     assets.add(ref)
         translated=messages(z,keys,items,legacy)
-        require(len(loot)==569 and len(tags)==48,jar.name+' loot or tag count')
+        loot_ids,tag_ids=expected_ids()
+        for kind,expected,observed in [('loot',loot_ids,loot.keys()),('tag',tag_ids,tags.keys())]:
+            require(observed==expected,(jar.name,kind,'unexpected or missing',sorted(expected^observed)[:5]))
         layers='rim forest fault goblets sea city vortex'.split()
         split_equipment=tuple(map(int,row['game'].split('.')))>=(1,21,2)
         require(repair==({k:{'values':['deepwell:'+k+'_ingot']} for k in layers} if split_equipment else {}),jar.name+' repair tags')

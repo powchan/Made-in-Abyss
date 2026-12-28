@@ -56,7 +56,6 @@ def build(v,loader,compile_only=False):
     print('Building',v,loader,flush=True)
     cp=build_cp(v,loader)
     folder=Path(tempfile.mkdtemp(dir=devdir(v,loader),prefix='build-'))
-    (devdir(v,loader)/'latest.txt').write_text(str(folder),'utf8')
     classes=compile_src(v,loader,folder,java_sources(v,loader),cp)
     if compile_only: return classes
     raw=folder/'named.jar'
@@ -64,7 +63,17 @@ def build(v,loader,compile_only=False):
     mapped=folder/'runtime.jar'
     tiny_map(configs()[v]['java'],raw,mapped,devdir(v,loader)/'mappings.tiny',
              'named','intermediary' if loader=='fabric' else 'srg',cp)
-    return package(OUT/jar_name(v,loader),mapped,resources(v,loader),loader)
+    # A compile-only or failed rebuild must never make a working probe
+    # pick an unfinished directory. Publish only a completely checked JAR.
+    target=OUT/jar_name(v,loader)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent,prefix='packing-') as stage:
+        archive=package(Path(stage)/target.name,mapped,resources(v,loader),loader)
+        archive.replace(target)
+    marker=folder/'latest.txt'
+    marker.write_text(str(folder),'utf8')
+    marker.replace(devdir(v,loader)/'latest.txt')
+    return target
 
 if __name__=='__main__':
     arguments=[arg for arg in sys.argv[1:] if not arg.startswith('--')]

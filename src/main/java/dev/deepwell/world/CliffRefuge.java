@@ -88,11 +88,13 @@ final class CliffRefuge {
     private void giantCup(int x,int z,int y) {
         b.fill(x-1,-10,z-1,x+1,y-1,z+1,STRIPPED_JUNGLE_WOOD.getDefaultState());
         for(int h=0;h<4;h++) {
-            b.disc(x,y+h,z,h+2,h==3?PINK_TERRACOTTA.getDefaultState():cloth);
+            b.disc(x,y+h,z,h+2,h==3?Catalog.CUP_SKIN.getDefaultState():cloth);
             if(h>0) b.disc(x,y+h,z,h+1,air);
         }
-        b.set(x,y+1,z,lamp);
-        b.set(x,y+2,z,bud);
+        b.set(x,y,z,Catalog.STEAM);
+        b.disc(x,y+1,z,2,WATER.getDefaultState());
+        b.disc(x,y+2,z,3,WATER.getDefaultState());
+        b.set(x+2,y+1,z,lamp);
         for(int side=-1;side<=1;side+=2) {
             b.set(x+side*5,y+4,z,cloth);
             b.set(x,y+4,z+side*5,cloth);
@@ -100,7 +102,7 @@ final class CliffRefuge {
     }
 
     private void approach() {
-        // A detour along the exposed lip. A hunter can roam here without starting in the house.
+        // The exposed lip connects the garden to the sheltered approach.
         b.disc(-18,-9,-23,4,b.mat("crag"));
         b.disc(-18,-8,-23,5,b.mat("crag"));
         b.fill(-21,-7,-25,-15,-2,-20,b.mat("crag"));

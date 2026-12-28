@@ -9,8 +9,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
 
-final class InscribedBlockItem extends BlockItem {
-    InscribedBlockItem(Block block) { super(block,new Settings()); }
+public final class InscribedBlockItem extends BlockItem {
+    public InscribedBlockItem(Block block) { super(block,new Settings()); }
     @Override public void appendTooltip(ItemStack stack,World world,List<Text> lines,TooltipContext context) {
         lines.add(Text.translatable(getTranslationKey()+".tip").formatted(Formatting.GRAY));
     }

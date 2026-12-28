@@ -8,15 +8,15 @@ import shutil
 import subprocess
 import sys
 from zipfile import ZipFile
-from catalog import identity, pairs, proofs, inspect
+from catalog import identity, pairs, proofs, inspect, catalog
 from parity import verify
 from bundle import OUT, ROOT, MOD_VERSION
 from fetch import CACHE, digest
 
-DEST=ROOT/'review'/'大穴'
+DEST=ROOT/'review'/'探窟纪行'
 PACK=DEST/'安装包'
 SITES=('rim','forest','fault','goblets','sea','city','vortex')
-VER='2.2.0-beta.4'
+VER='2.2.0-beta.5'
 
 def save(name,obj):
     (DEST/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n','utf8')
@@ -27,7 +27,10 @@ def package(rows):
         inspect(row)
         with ZipFile(OUT/row['filename']) as archive:
             keys=set(archive.namelist())
-            for file in ('wild/Shallows','world/Landmark','world/FossilCity','wild/AerialHunt','world/HollowVillage','world/LastDive','world/CliffRefuge','ruins/SiteUse'):
+            for file in ('wild/Shallows','world/Landmark','world/FossilCity','wild/AerialHunt','world/HollowVillage','world/LastDive','world/CliffRefuge','ruins/SiteUse',
+                         'world/FossilGrove','world/BurialTower','world/FaultMouth','world/SpringRuins','world/WindForest',
+                         'world/Orth','world/CrownWalk','world/Whorl','explore/DivingBellEntity','explore/GondolaEntity',
+                         'wild/ShellLizard','wild/Swoop','explore/MemoryItem','field/ExpeditionWeather'):
                 assert f'dev/deepwell/{file}.class' in keys
             assert 'deepwell-site-fauna.json' in keys
             assert b'containsLandmarks' in archive.read('dev/deepwell/world/Landform.class')
@@ -39,7 +42,8 @@ def package(rows):
             assert 'dev/deepwell/item/LegacyCompassItem.class' in keys
             assert not any(k.endswith('/bedrock_drill.json') and k.startswith('data/') for k in keys)
             assert sum(k.startswith('data/deepwell/recipe') and k.endswith('/star_compass.json') for k in keys)==1
-            assert 'dev/deepwell/field/RelayIndex.class' not in keys
+            for cls in ('RelayIndex','FlowGrid'):
+                assert 'dev/deepwell/field/'+cls+'.class' not in keys
             assert b'<clinit>' not in archive.read('dev/deepwell/world/FossilCity.class')
             for kind in ('relay','deep_relay'):
                 loot,=[q for q in keys if q.endswith('/blocks/'+kind+'.json') and q.startswith('data/deepwell/loot_table')]
@@ -63,89 +67,124 @@ def package(rows):
     (PACK/'SHA256SUMS.txt').write_text(''.join(row['sha256']+'  '+row['filename']+'\n' for row in rows),'ascii',newline='\n')
     save('安装包校验.json',data)
 
-def photos(row):
-    runs=[]
-    shots={digest(p,'sha256'):p.name for p in sorted((DEST/'实拍').glob('*.png'))}
-    for summary in sorted((CACHE/'play').glob('1.20.4-fabric-*/landmarks.json')):
-        wd=summary.parent
-        jar=wd/'mods'/row['filename']
-        if not jar.is_file() or digest(jar,'sha256')!=row['sha256']:continue
-        data=json.loads(summary.read_bytes())
-        if data['diagnostics'] or not any('all seven sites checked again' in msg for msg in data['events']):continue
-        match={}
-        for f in sorted((wd/'proof').glob('*/*.png')):
-            sha=digest(f,'sha256')
-            if sha in shots:match[shots[sha]]=dict(source=f.name,sha256=sha)
-        runs.append(dict(result='pass',screenshots=data['screenshots'],files=match,
-                         events=[e for e in data['events'] if e.startswith('[PLAYTEST]') and 'survival world' not in e]))
-    assert {'turbinid.png','crimsonjaw.png','mist.png','nest.png','vortex.png'} <= set(shots.values())
-    assert runs,'No screenshot session matched these exact bytes'
-    assert set(shots.values())=={k for item in runs for k in item['files']},'Unattributed photos'
-    return runs
-
-def report(rows):
-    previous=json.loads((DEST/'安装包校验.json').read_bytes())
-    assert [r['sha256'] for r in rows]==[r['sha256'] for r in previous['checked']]
-    for row in rows:
-        assert digest(PACK/row['filename'],'sha256')==row['sha256']
+def suites():
     import xml.etree.ElementTree as ET
-    suites={}
+    checked={}
     tests=sorted((ROOT/'build/test-results/test').glob('TEST-*.xml'))
-    for kind,files in [('unit',tests),('gameTest',[ROOT/'build/gametest.xml'])]:
-        suites[kind]=[]
+    for kind,files,minimum in [('unit',tests,44),('gameTest',[ROOT/'build/gametest.xml'],90)]:
+        checked[kind]=[]
         for xml in files:
             doc=ET.parse(xml)
             for case in doc.iter('testcase'):
                 failures=[el.tag for el in case if el.tag in ('error','failure','skipped')]
                 assert not failures,(case.attrib,failures)
-                suites[kind].append(case.get('classname')+' '+case.get('name'))
-    assert len(suites['unit'])>=34 and len(suites['gameTest'])>=40
-    tested=[]
+                checked[kind].append(case.get('classname')+' '+case.get('name'))
+        assert len(checked[kind])>=minimum,(kind,len(checked[kind]))
+    return checked
+
+
+def result(row,record):
+    """Export only public test identifiers and measurements. Leave raw game logs in the test profile."""
+    from save_check import inspect_save
+    assert record['kind'] in ('server','client') and record['result']=='pass'
+    assert all(row[k]==record[k] for k in row) and not record['diagnostics']
+    keep=('MATRIX blocks=', 'MATRIX recipes=', 'MATRIX compass round=', 'MATRIX ascent round=',
+          'MATRIX rooms round=', 'MATRIX village round=', 'MATRIX PASS round=', 'MATRIX notes=',
+          'MATRIX journal round=', 'MATRIX brush=', '[PLAYTEST] all six boundaries crossed',
+          '[PLAYTEST] landing and departure persisted', '[PLAYTEST] survival drop ', '[PLAYTEST] PASS. Returned')
+    events=[s for s in record['events'] if s.startswith(keep)]
+    if record['kind']=='server':
+        assert all(any('MATRIX compass round='+str(n)+' shared-landing=ok independent-origins=ok' in e
+                       for e in events) for n in (1,2))
+    else:
+        for expected in ('all six boundaries crossed','landing and departure persisted','PASS. Returned'):
+            assert any(expected in e for e in events),(row['filename'],expected)
+    return dict(row,result='pass',diagnostics=[],events=events,closed_save=inspect_save(record))
+
+
+def report(rows,cases=None,link_test=False):
+    previous=json.loads((DEST/'安装包校验.json').read_bytes())
+    assert [r['sha256'] for r in rows]==[r['sha256'] for r in previous['checked']]
+    for row in rows:
+        assert digest(PACK/row['filename'],'sha256')==row['sha256']
     clients=[]
+    servers=[]
     for row in rows:
         checks=proofs(row)
-        for kind in ['client']:
-            if kind in checks:
-                clients.append({k:checks[kind][k] for k in ('game','loader','sha256','filename','events','result','diagnostics')})
-        server=checks.get('server')
-        if server:
-            tested.append({k:server[k] for k in ('game','loader','sha256','filename','events','result','diagnostics')})
-    client=next(q for q in rows if q['game']=='1.20.4' and q['loader']=='fabric')
-    sessions=photos(client)
-    assert any('aerial fauna passed' in e for run in sessions for e in run['events'])
-    assert all(any('MATRIX ascent round='+str(n) in e for run in tested for e in run['events']) for n in (1,2))
-    assert any('debt-reload+reparation' in e for run in tested for e in run['events'])
-    save('实测记录.json',dict(version=VER,archive_count=len(rows),server=tested,suites=suites,round_trip_clients=clients,
-        client=dict(filename=client['filename'],sha256=client['sha256'],sessions=sessions)))
+        servers.append(result(row,checks['server']))
+        clients.append(result(row,checks['client']))
+    assert len(clients)==len(servers)==32
+    settlement=next(r for r in servers if r['game']=='1.20.4' and r['loader']=='fabric')
+    for expected in ('MATRIX ascent round=1','MATRIX ascent round=2','debt-reload+reparation','MATRIX rooms round=2'):
+        assert any(expected in e for e in settlement['events']),expected
+    tests=suites()
+    out=dict(version=VER,archive_count=len(rows),server=servers,suites=tests,round_trip_clients=clients)
+    if cases:
+        from field_cases import checks
+        from field_bench import results as timings
+        from section_probe import verification as section_check
+        out['additional_play']=checks(cases)
+        out['terrain_sample']=section_check(cases)
+        out['timings']=timings()
+        out['scope']=[
+            'Profiles were created for testing. Some routes used staged positions, equipment and controlled spawns.',
+            'The compass and legacy pair cases in additional_play use one local client and a second registered survival player with a simulated connection.',
+            'In the 32-build matrix the individual clients run separately from the dedicated server restarts.',
+            'Timing samples are local callback durations, not a server capacity guarantee.',
+            'The terrain sample compares block identifiers in two intersecting strips in one seed. No block properties, biomes or NBT were compared there.'
+        ]
+    if link_test:
+        if not cases:raise ValueError('Loopback report requires the field test profiles')
+        from loopback import results as link_results
+        out['dedicated_pairs']=link_results()
+        out['scope'].append('dedicated_pairs uses separate clients and a loopback server. Each side has its own process. '
+                            'Results cover three Fabric builds and one Forge build and include a check of the closed worlds.')
+    save('实测记录.json',out)
     counts=Counter(r['loader'] for r in rows)
-    versions=len({r['game'] for r in rows})
-    names='、'.join(f"{s['game']} {s['loader'].title()}" for s in tested)
-    extra='、'.join(f"{c['game']} {c['loader'].title()}" for c in clients)
-    round_trip=f"另用 {extra} 客户端复测了七层连通、自然力场、读档和返回主世界。\n" if extra else ""
-    (DEST/'先读我.txt').write_text(f"""来自深渊   {VER}   大穴
+    games=len({r['game'] for r in rows})
+    (DEST/'先读我.txt').write_text(f"""来自深渊　·　探窟纪行
+Made in Abyss　v{VER}　Minecraft Java 版非官方同人模组
 
-先双击《七层地标手记.html》。手记可以离线看，里面有七层实拍、主副手对照和选包入口。下载时请保留旁边的“安装包”文件夹，也可以直接在文件夹里取包。
+1. 先把整个压缩包解压到新文件夹。打开《入门手册.html》，选游戏版本和加载器。
+   也可以直接去「安装包」里挑一个文件名完全对得上的 JAR。不要把整个文件夹放进 mods。
+   1.19 到 1.20.4 使用 Java 17，其后使用 Java 21。Fabric 还要装匹配的 Fabric API。
+   1.20.5 和 1.21.2 只提供 Fabric。联机请让客户端和服务器使用相同版本。
 
-第一次试建议用 Minecraft Java 1.20.4 Fabric，并在对应的游戏实例里安装 Fabric API。喜欢 Forge 也可以用 1.20.1 Forge。请按游戏小版本和加载器各自匹配，mods 目录只留一份来自深渊。多人联机时，客户端和服务端用相同的模组包。
+2. 第一次下井，主手拿星之罗盘，在主世界站稳后朝空气右键。找木桥尽头两盏灯之间的绳子。
+   想走得更远，打开《七层探窟手记.html》。能查 Y 坐标、出没层、配方、返程代价和安装包的校验值。
+   点「大穴剖面」，选一层看看实物。两张图都取自种子 750714 拍摄存档，坐标只供参考。
+   手机上可以打开《入门手册.pdf》。目录能跳页，第 17 页讲回家，第 18 页查遗物。
+   图片和教程都能离线看。要打开发布页、下载依赖或查看原作网页才需要联网。
 
-这一版把每隔 176 格重复的井口合为一座大穴。一层警戒石只会响，二层最多引来附近已有的一只泣尸鸟。\n打开《设定对照.html》查名称、玩法和出处。原始资料在 canon-review.md 和 registry-audit.tsv。\n\n新旧存档里的导流锚均已失效。七到六、六到五，上升前都要主手拿一件一级或特级遗物，潜行朝空气右键消耗。每件只保护当前层。未受保护时触发上升诅咒，或直接上穿层界，七层会死亡，六层会成骸。回到主世界后再用同样方法消耗一件才能复原。\n\n用新世界，或者先备份再用存档副本。旧区块不会补建。新旧区块的交界处可能只有半座地标。升级后请勿把同一个存档交回旧版打开。
-在工作台正中放指南针，正上方放钻石，正下方放红石粉，指南针两侧各放一块铜锭。主世界里站在安全地面上，拿星之罗盘朝空气右键就能进入第一层。主世界不会放置入口方块。记住深渊侧的返程锚门，右键它就能回到这次出发的位置。多人共用时各自返回。旧存档里的基岩钻首次朝空气使用会换成罗盘。
-进深渊后，主手测线盘，副手纸，朝空气右键。每层只生成一处主地标，潜行也指向同一处。主手换成纸点地标台面能带走拓片。收齐七种，加一枚指南针，在工作台做七层立体地图。可以跳过收集，全程没有剧情锁。
+3. 别空手从六层或七层往上爬。上升前主手拿一级或特级遗物，潜行朝空气右键。
+   七到六、六到五各用一件，每个人都要单独用。没保护，六层会成骸，七层会死。
+   导流锚已经停用。旧门仍能通行。升级前先备份并在副本里试，新地形请在新世界体验。
 
-这个版本有 {versions} 个游戏版本，Fabric {counts['fabric']} 份、Forge {counts['forge']} 份。所有 JAR 都核对了内容、配方、战利品、双语资源和哈希值。文件名与详情见《安装包校验.json》。
-1.20.4 Fabric 开发环境通过 {len(suites['unit'])} 项单元测试和 {len(suites['gameTest'])} 项 GameTest。\n{round_trip}地标实拍用的是 1.20.4 Fabric 客户端。测试先在主世界使用星之罗盘，再用测试程序移到自然生成的地标，切换创造模式和夜视拍摄。野兽由测试程序摆位拍摄，广场两位居民由游戏生成。
-实际启动并重载独立服的组合有 {names}。其中 1.20.4 Fabric 以两名模拟玩家另测越层保护、成骸存档、诊疗、交易、刻名、欠账与还款。完整记录在发布页对应的 report.json 里。没有逐包进入游戏，也没有用纯生存从头走完七层。
+4. 《设定对照.html》按层列出资料来源、待核项和模组改编。封面和首页长图是示意插画。
+   正文使用游戏画面，部分展示机位使用夜视和测试摆位。
+   要看更新和下载最新版，请打开 https://github.com/powchan/Made-in-Abyss/releases/latest
 
-这是 2.2.0 预发布版。GitHub 正式包和在线攻略仍对应 2.1.0。
-""",'utf-8-sig')
-    print('Dedicated reloads:',names,'photo sessions:',len(sessions))
-    subprocess.run([sys.executable,'-X','utf8',str(ROOT/'tools/landmark_guide.py'),'--packages'],check=True)
+本版覆盖 {games} 个游戏版本，Fabric {counts['fabric']} 份，Forge {counts['forge']} 份。
+32 个成品逐个实测客户端与本机独立服，独立服每组启动两轮。保存并退出后另核对测试存档。
+1.20.4 Fabric 开发环境通过 {len(tests['unit'])} 项单元测试和 {len(tests['gameTest'])} 项 GameTest。
+测试有预设物资、受控移动和模拟玩家，详细范围见《实测记录.json》和发布页说明。
+""",'utf-8-sig',newline='\n')
+    print('Verified',len(clients),'clients,',len(servers),'dedicated servers,',len(tests['gameTest']),'GameTests')
+    subprocess.run([sys.executable,'-X','utf8',str(ROOT/'tools/landmark_guide.py'),'--packages','--web'],check=True)
+
 
 if __name__=='__main__':
     if not __debug__ or MOD_VERSION!=VER:raise RuntimeError('Use the matching preview source and enable assertions')
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step',choices=['package','report'])
+    parser.add_argument('--field-cases',type=Path,help='Check extra play profiles and attach both timing runs')
+    parser.add_argument('--link-test',action='store_true',help='Attach all four local multiplayer profiles after --field-cases')
     option=parser.parse_args()
-    rows=[identity(v,l) for v,l in pairs()]
-    assert len(rows)==32
-    (package if option.step=='package' else report)(rows)
+    if option.link_test and not option.field_cases:parser.error('--link-test also requires --field-cases')
+    if option.field_cases and option.step!='report':parser.error('Extra verification is for report only')
+    if option.step=='package':
+        rows=[identity(v,l) for v,l in pairs()]
+        assert len(rows)==32
+        package(rows)
+    else:
+        report(catalog(),option.field_cases,option.link_test)

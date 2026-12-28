@@ -1,0 +1,34 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "have": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "deepwell:ottobasu_meat"
+            ]
+          }
+        ]
+      }
+    },
+    "known": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "deepwell:ottobasu_roast_campfire_cooking"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "have",
+      "known"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "deepwell:ottobasu_roast_campfire_cooking"
+    ]
+  }
+}

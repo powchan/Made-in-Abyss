@@ -10,12 +10,8 @@ import static java.lang.Math.*;
 final class Outposts {
     private Outposts(){}
     private static final BlockState AIR=net.minecraft.block.Blocks.AIR.getDefaultState();
-    private static void foot(SiteBuilder b,int width,BlockState floor) {
+    private static void foot(SiteBuilder b,BlockState floor) {
         b.fill(-2,-1,-31,2,0,0,floor);
-        for(int s=-1;s<=1;s+=2)for(int z=-29;z<-width;z+=4) {
-            b.fill(s*2,-2,z,s*2,1,z,b.mat("log"));
-            b.set(s*2,2,z,b.mat("lamp"));
-        }
     }
     private static void altar(SiteBuilder b) {
         b.fill(-2,0,3,2,0,3,b.mat("mosaic"));
@@ -25,39 +21,72 @@ final class Outposts {
         }
     }
     static void burial(SiteBuilder b) {
-        var turf=MOSS_BLOCK.getDefaultState();var stone=Catalog.PRAYER.getDefaultState();
-        var flint=Catalog.ENGRAVED.getDefaultState();var bone=BONE_BLOCK.getDefaultState();
-        var roof=b.mat("tiles");
-        foot(b,18,stone);
-        for(int y=-11;y<=0;y++)b.disc(0,y,0,19+y/2,y==0?turf:b.mat("crag"));
-        b.fill(-2,0,-21,2,0,17,stone);
-        b.fill(-16,0,-2,16,0,1,stone);
-        // Rows of kneeling effigies and little flower-filled niches below each stela.
-        for(int s:new int[]{-1,1})for(int row=-12;row<=12;row+=6)
-            for(int j=0;j<2;j++) {
-                int x=(5+6*j)*s;
-                if(!b.intersects(x-3,row-3,x+3,row+3))continue;
-                b.fill(x-2,0,row-1,x+2,0,row+2,flint);
-                b.fill(x-1,1,row+2,x+1,1,row+2,stone);
-                b.fill(x,1,row+2,x,3+j,row+2,flint);
-                b.set(x,3+j,row+2,b.mat("lamp"));
-                b.set(x,1,row,bone);
-                b.set(x,2,row,bone);
-                b.set(x,2,row-1,QUARTZ_SLAB.getDefaultState());
-                for(int i:new int[]{-1,1}){
-                    b.set(x+i,1,row-1,SMOOTH_SANDSTONE_SLAB.getDefaultState());
-                    b.set(x+i*2,1,row,Catalog.FLOWER.getDefaultState());
+        b.fill(-2,-2,-31,2,0,-16,Catalog.PRAYER);
+        b.fill(-2,1,-31,2,4,-16,AIR);
+        // The path runs between an eroding line of ossuaries and a spring.
+        // The oldest silhouettes are exposed in a section of the bank.
+        for(int x=max(-25,b.left);x<=min(25,b.right);x++)
+            for(int z=max(-24,b.front);z<=min(24,b.back);z++){
+                double d=hypot(.94*x,z)+1.6*sin(x*.33+z*.2)+cos(z*.49);
+                if(d>22.8)continue;
+                double pool=hypot((x+11)*.92,z+3);
+                int bank=pool<7?0:max(0,(int)floor((d-14)*.7+cos(.6*x)*sin(.34*z)));
+                if(abs(x)<=3&&z<10)bank=0;
+                int y=pool<=4.7?pool<3.9?-3:-1:bank;
+                b.fill(x,-15+(int)(d*.37),z,x,y,z,b.mat("crag"));
+                b.set(x,y,z,pool<5.7?CLAY:MOSS_BLOCK);
+                b.fill(x,y+1,z,x,max(y+5,6),z,AIR);
+                if(y<0)b.fill(x,y+1,z,x,0,z,WATER);
+                if(abs(x)<=1&&z<15){
+                    b.set(x,0,z,(x+z)%4==0?Catalog.PRAYER:DIRT_PATH);
+                    b.fill(x,1,z,x,6,z,AIR);
+                }else if(abs(x)>3&&pool>6.1) {
+                    long h=Noise.hash(44,x,1,z);
+                    if((h&15)==0)b.set(x,y+1,z,FERN);
+                    else if((h&15)==2)b.set(x,y+1,z,Catalog.FLOWER.getDefaultState()
+                            .with(dev.deepwell.explore.CavePlant.RIPE,true));
+                    else if((h&63)==3)b.set(x,y+1,z,FLOWERING_AZALEA);
                 }
             }
-        for(int x:new int[]{-3,3})for(int z:new int[]{-16,7,13})
-            b.fill(x,1,z,x,6,z,b.mat("pillar"));
-        for(int z:new int[]{-16,7,13}) {
-            b.fill(-4,6,z,4,6,z,roof);
-            b.fill(-2,7,z,2,7,z,stone);b.set(0,5,z,b.mat("lamp"));
+        for(int[] a:new int[][]{{-6,-12,0},{7,-11,1},{12,-7,2},{7,-3,1},{6,5,0},
+                {-7,7,1},{-10,9,2},{-6,13,2},{7,12,1},{11,10,2}}){
+            int x=a[0],z=a[1],buried=a[2];
+            int side=x>0?-1:1;
+            b.fill(x-1,-3,z-1,x+1,0,z+1,TUFF);
+            b.set(x+side,1,z-1,SMOOTH_SANDSTONE_SLAB);
+            b.set(x+side,1,z+1,SMOOTH_SANDSTONE_SLAB);
+            b.set(x,1,z,buried==0?CALCITE:ROOTED_DIRT);
+            BurialTower.figure(b,x,2,z,x<0?-1:1,buried==0);
+            if(buried>0){
+                b.fill(x-side,1,z-1,x-side,buried+2,z+1,DRIPSTONE_BLOCK);
+                b.fill(x,1,z+1,x,buried,z+1,ROOTED_DIRT);
+                b.set(x,buried+1,z+1,AZALEA);
+                if(buried>1)b.set(x,1,z-1,MOSS_BLOCK);
+            }
         }
-        b.fill(-3,6,7,3,6,13,roof);b.fill(-2,7,8,2,7,12,flint);
-        b.fill(-1,1,12,1,4,12,flint);b.set(0,3,11,b.mat("glyph"));
-        b.set(2,1,10,b.mat("cache"));altar(b);
+        for(int[] a:new int[][]{{-17,5,10},{-12,-13,13},{12,3,14},{12,13,8}}){
+            int x=a[0],z=a[1],h=a[2];
+            b.fill(x-1,-2,z,x+1,1,z,CALCITE);
+            b.fill(x,1,z,x,h,z,BONE_BLOCK);
+            for(int s:new int[]{-1,1}) {
+                b.line(x,h-4,z,x+s*3,h-1,z+s,0,CALCITE.getDefaultState());
+                b.line(x,h-4,z,x-s,h-2,z+s*3,0,BONE_BLOCK.getDefaultState());
+                b.set(x+s*3,h,z+s,AZALEA);
+            }
+            b.set(x,h-2,z,Catalog.STONE_LIGHT.getDefaultState()
+                    .with(dev.deepwell.explore.VibrationLamp.ON,true));
+        }
+        BurialTower.build(b);
+        // The damp threads stop short of the central trail.
+        b.fill(9,-1,0,15,0,3,MOSS_BLOCK);
+        b.fill(9,1,0,11,2,2,AIR);
+        b.fill(9,1,1,11,1,1,Catalog.SILK_LINE);
+        b.set(12,1,2,Catalog.SILK_LINE);
+        b.fill(1,-1,8,3,0,11,Catalog.ENGRAVED);
+        b.set(2,1,10,b.mat("cache"));
+        b.fill(-2,0,3,2,0,3,Catalog.PRAYER);
+        b.set(0,1,3,b.trim());
+        b.set(2,1,3,Catalog.STONE_LIGHT.getDefaultState().with(dev.deepwell.explore.VibrationLamp.ON,true));
     }
     static void camp(SiteBuilder b) {
         var bark=b.mat("log");var planks=b.mat("planks");
@@ -75,7 +104,7 @@ final class Outposts {
             }
         }
         b.fill(-2,5,2,2,20,6,bark);
-        foot(b,10,planks);
+        foot(b,planks);
         b.fill(-15,-1,-2,15,0,2,planks);b.fill(-1,-1,0,1,0,16,planks);
         for(int n=0;n<4;n++){
             int x=n==1?-15:n==2?15:0,z=n==3?15:0,r=n==0?8:5;
@@ -109,7 +138,7 @@ final class Outposts {
     static void wreck(SiteBuilder b) {
         var keel=DARK_OAK_LOG.getDefaultState();var ribs=b.mat("log");var planks=b.mat("planks");
         var canvas=WHITE_WOOL.getDefaultState();var copper=OXIDIZED_COPPER.getDefaultState();
-        foot(b,9,b.mat("tiles"));
+        foot(b,b.mat("tiles"));
         // A split boat wedged sideways into the cliff, with an open hold and two walkable decks.
         for(int x=max(-21,b.left);x<=min(21,b.right);x++) {
             int width=8-max(0,abs(x)-10)*6/11;
@@ -142,14 +171,27 @@ final class Outposts {
         b.fill(-7,0,2,-2,0,4,AIR);
         for(int k=0;k<4;k++)b.fill(-2-k,-k-1,2,-2-k,-k-1,4,planks);
         b.set(-8,-3,3,b.mat("cache"));b.set(-10,-1,0,b.mat("lamp"));b.set(4,-1,1,b.mat("lamp"));
-        for(int x:new int[]{-21,21}) b.fill(x,-9,-8,x,5,8,b.mat("crag"));
+        // Stones pin the stern to the wall; the bow projects into the
+        // void. The deck nest is reachable along the forward railing.
+        for(int x=17;x<=23;x++)for(int z=-8;z<=8;z++){
+            int top=max(-4,x-18-abs(z)/2+(int)round(sin(.72*z+.53*x)*2));
+            b.fill(x,-11,z,x,top,z,b.mat("crag"));
+        }
+        b.disc(-14,0,1,3,DARK_OAK_WOOD.getDefaultState());
+        b.disc(-14,1,1,3,MANGROVE_ROOTS.getDefaultState());
+        b.disc(-14,1,1,2,HAY_BLOCK.getDefaultState());
+        b.fill(-15,2,0,-13,6,2,AIR);
+        b.set(-12,2,1,BONE_BLOCK);
+        b.set(-16,2,1,QUARTZ_BLOCK);
+        b.set(-18,1,-1,WEATHERED_COPPER);
+        b.fill(-16,-1,-2,-12,-1,0,AIR);
         altar(b);
     }
     static void eye(SiteBuilder b) {
         // A field sketch of the rim. The fall below the path is open to view.
         var rock=BLACKSTONE.getDefaultState();
         var ledge=POLISHED_BASALT.getDefaultState();
-        foot(b,21,rock);
+        foot(b,rock);
         for(int x=max(-24,b.left);x<=min(24,b.right);x++)
             for(int z=max(-21,b.front);z<=min(24,b.back);z++) {
                 double d=hypot(x,z-6),a=atan2(z-6,x);

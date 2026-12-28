@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "deepwell:block/vibration_stone"
+    },
+    "lit=true": {
+      "model": "deepwell:block/vibration_stone_lit"
+    }
+  }
+}

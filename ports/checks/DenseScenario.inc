@@ -10,10 +10,13 @@
 
     private static void setupLoad(ServerWorld w,int run) {
         int historical=0;
+        boolean control=Boolean.getBoolean("deepwell.test.stoneControl");
+        long loadStart=System.nanoTime();
         for (int cx=4;cx<=5;cx++) for(int cz=4;cz<=5;cz++) {
             w.setChunkForced(cx,cz,true);
             w.getChunk(cx,cz);
         }
+        long wait=System.nanoTime()-loadStart;
         Direction[] directions={Direction.NORTH,Direction.EAST,Direction.SOUTH,Direction.WEST};
         for (int y=270;y<=273;y++) for (int x=64;x<96;x++) for(int z=64;z<96;z++) {
             int facing=(x+y+z*3)&3;
@@ -21,15 +24,20 @@
             var pos=new BlockPos(x,y,z);
             var state=(tall?Content.DEEP_RELAY:Content.RELAY).getDefaultState()
                     .with(RelayBlock.FACING,directions[facing]).with(RelayBlock.POWERED,(z&2)!=0);
+            if (control) state=net.minecraft.block.Blocks.DEEPSLATE.getDefaultState();
             if (run==1) w.setBlockState(pos,state,net.minecraft.block.Block.NOTIFY_LISTENERS);
-            check(w.getBlockState(pos)==state && w.getBlockEntity(pos) instanceof RelayEntity,"Missing relay "+pos);
-            historical++;
+            check(w.getBlockState(pos)==state,"Fixture block changed at "+pos);
+            if (control) check(w.getBlockEntity(pos)==null,"Block entity at control position "+pos);
+            else {
+                check(w.getBlockEntity(pos) instanceof RelayEntity,"Missing relay "+pos);
+                historical++;
+            }
         }
-        check(historical==4096,"Incomplete historical relay fixture");
+        check(historical==(control?0:4096),"Incomplete historical relay fixture");
         long t=System.nanoTime();
         var survey=new Survey(w,CENTER,Survey.RANGE);
         long cold=System.nanoTime()-t;
-        var ref=new dev.deepwell.field.FieldModel(w.getSeed(),dev.deepwell.field.Expeditions.config().stratumStrength);
+        var ref=new dev.deepwell.field.FieldModel(dev.deepwell.ruins.Surveyor.seed(w),dev.deepwell.field.Expeditions.config().stratumStrength);
         double sum=0;
         for(int z=-12;z<=12;z+=2)for(int x=-12;x<=12;x+=2) {
             var p=CENTER.add(x,0,z);
@@ -39,7 +47,7 @@
                     "Legacy block affected natural field on run "+run+" at "+p);
             sum+=sample.strength();
         }
-        Deepwell.LOG.info("MATRIX dense round={} relays={} firstScanNs={} referenceSum={}",run,historical,cold,sum);
+        Deepwell.LOG.info("MATRIX dense round={} relays={} requestChunksNs={} firstScanNs={} referenceSum={}",run,historical,wait,cold,sum);
         cycle=run;
         measured=w;
     }

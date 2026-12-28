@@ -185,7 +185,7 @@ def driver(v,loader,name,code,mode='client',target=MOD_VERSION):
              'intermediary' if loader=='fabric' else 'srg',cp)
     return jar
 
-def play(v,loader,jar,timeout=1200,*,control=False):
+def play(v,loader,jar,timeout=1200,*,control=False,language="zh_cn"):
     cfg=configs()[v]
     base=CACHE/('client_control' if control else 'play')
     base.mkdir(parents=True,exist_ok=True)
@@ -199,7 +199,7 @@ def play(v,loader,jar,timeout=1200,*,control=False):
     if not control:shutil.copyfile(main,wd/'mods'/main.name)
     shutil.copyfile(jar,wd/'mods'/jar.name)
     opts=(ROOT/'tools/probe-options.txt').read_text('utf8')
-    (wd/'options.txt').write_text(opts.replace('renderDistance:7','renderDistance:5'),'utf8')
+    (wd/'options.txt').write_text(opts.replace('renderDistance:7','renderDistance:5').replace('lang:zh_cn','lang:'+language),'utf8')
     if loader=='fabric':
         api=api_distribution(v)
         shutil.copyfile(api,wd/'mods'/api.name)

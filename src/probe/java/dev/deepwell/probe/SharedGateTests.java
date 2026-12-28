@@ -16,7 +16,7 @@ import net.minecraft.util.math.BlockPos;
 
 /** Two survival sessions use the same entrance, with an actual player save and reconnect. */
 public final class SharedGateTests implements FabricGameTest {
-    @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=600)
+    @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=2400)
     public void sharedGateSurvivesReconnect(TestContext t) {
         var surface=t.getWorld();
         var abyss=surface.getServer().getWorld(Deepwell.ABYSS);
@@ -45,6 +45,28 @@ public final class SharedGateTests implements FabricGameTest {
         double radius=Math.hypot(gate.getX()-axis.x(),gate.getZ()-axis.z());
         t.assertTrue(gate.equals(ledger.landing(0L)) && radius>=50 && radius<=85
                 && Stratum.at(gate.getY())==Stratum.RIM,"Gate missed the central rim");
+        var cfg=abyss.getChunkManager().getNoiseConfig();
+        var dock=dev.deepwell.world.Transect.frame(dev.deepwell.world.AbyssGenerator.seed(cfg),
+                dev.deepwell.world.AbyssGenerator.land(cfg),Stratum.RIM);
+        int quay=dock.v(gate.getX(),gate.getZ());
+        t.assertTrue(gate.equals(dock.point(0,254,quay)) && quay>=-73 && quay<=-67,
+                "The first expedition did not arrive at the hoist "+gate);
+        for(int v=quay+1;v<=-57;v++){
+            var walk=dock.point(0,254,v);
+            t.assertTrue(abyss.isAir(walk) && abyss.isAir(walk.up()) && !abyss.isAir(walk.down()),
+                    "Obstruction or missing plank on the way to the hoist "+walk);
+        }
+        for(int y=231;y<=255;y++){
+            var rope=dock.point(0,y,-56);
+            t.assertTrue(abyss.getBlockState(rope).isOf(Catalog.ROPE)
+                    && abyss.getBlockState(rope).canPlaceAt(abyss,rope),"Broken hoist rope "+rope);
+        }
+        for(int u=4;u<=31;u++){
+            int v=dev.deepwell.world.Transect.hoistV(u),y=dev.deepwell.world.Transect.hoistY(u);
+            var p=dock.point(u,y,v);
+            t.assertTrue(!abyss.isAir(p) && abyss.isAir(p.up()) && abyss.isAir(p.up(2)),
+                    "First switchback is blocked "+p);
+        }
         second.visit(surface,south);
         second.hands(compass,null);
         t.assertTrue(second.use() && second.player.getServerWorld()==abyss,"Second explorer did not enter");

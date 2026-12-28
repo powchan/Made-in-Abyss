@@ -42,6 +42,46 @@ final class PairCase {
     private long clicked,lastStart;
     private static final boolean SEAL=SCOPE.equals("seal");
     private static final int WATER=-346;
+    private static final boolean COMPASS=SCOPE.equals("compass");
+    private static final BlockPos HOME_A=new BlockPos(60,96,0);
+    private static final BlockPos HOME_B=new BlockPos(-34,91,-24);
+
+    private static void supply(ServerPlayerEntity p,boolean host) {
+        p.setStackInHand(Hand.MAIN_HAND,COMPASS?new ItemStack(Catalog.relic(Relic.STAR_COMPASS)):ItemStack.EMPTY);
+        p.setStackInHand(Hand.OFF_HAND,new ItemStack(Content.METER));
+        p.getInventory().setStack(8,host?new ItemStack(Items.COPPER_INGOT,7):new ItemStack(Items.AMETHYST_SHARD,11));
+        p.getInventory().setStack(6,new ItemStack(Catalog.relic(Relic.IRON_SHEARS)));
+        p.getInventory().setStack(5,new ItemStack(Catalog.relic(Relic.GHOST_SEEK)));
+        p.playerScreenHandler.sendContentUpdates();
+    }
+
+    /** Use one item in survival. Only the test harness moves players to the next staging platform. */
+    private static void spend(ServerPlayerEntity p,int layer){
+        var id=p.getUuid();
+        var book=dev.deepwell.explore.Folio.get(p.getServerWorld());
+        var item=Catalog.relic(layer==7?Relic.IRON_SHEARS:Relic.GHOST_SEEK);
+        int slot=layer==7?6:5;
+        verify(p.getMainHandStack().isEmpty() && p.getInventory().getStack(slot).isOf(item),"Missing offering");
+        verify(!p.isCreative() && !p.isSpectator() && book.pass(id)==0 && !book.hollow(id),"Unexpected previous protection");
+        p.setStackInHand(Hand.MAIN_HAND,p.getInventory().removeStack(slot));
+        p.setSneaking(true);
+        try {
+            verify(p.interactionManager.interactItem(p,p.getServerWorld(),p.getMainHandStack(),Hand.MAIN_HAND).isAccepted(),
+                    "The relic did not respond");
+        } finally {
+            p.setSneaking(false);
+        }
+        verify(p.getMainHandStack().isEmpty() && book.pass(id)==layer,"Personal offering not spent");
+        p.playerScreenHandler.sendContentUpdates();
+    }
+
+    private static void keepCompass(ServerPlayerEntity p){
+        verify(p.getMainHandStack().isOf(Catalog.relic(Relic.STAR_COMPASS)),"Compass lost");
+        p.getInventory().setStack(7,p.getMainHandStack());
+        p.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
+        p.playerScreenHandler.sendContentUpdates();
+    }
+
 
     PairCase(Audit driver){this.driver=driver;}
     private void go(int stage,int ticks){state=stage;age=0;delay=ticks;}
@@ -105,6 +145,13 @@ final class PairCase {
                 firstServer=server;abyss=w;
                 verify(host.getWorld()==ow,"Unexpected initial dimension");
                 joined(server,host);
+                if(COMPASS){
+                    landing(ow,HOME_A);landing(ow,HOME_B);
+                    place(host,ow,HOME_A,0);place(guest.player,ow,HOME_B,0);
+                    supply(host,true);supply(guest.player,false);
+                    go(50,45);
+                    return;
+                }
                 var pos=new BlockPos(60,-59,0);
                 while(pos.getY()>-64&&!ow.getBlockState(pos).isOf(Blocks.BEDROCK))pos=pos.down();
                 bed=pos;
@@ -117,13 +164,36 @@ final class PairCase {
                 ow.setBlockState(bed.south(2),Blocks.SEA_LANTERN.getDefaultState());
                 place(host,ow,bed.up().south(2),35);
                 place(guest.player,ow,bed.up().north(2),35);
-                host.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
-                for(var p:new ServerPlayerEntity[]{host,guest.player}){
-                    p.setStackInHand(Hand.OFF_HAND,new ItemStack(Content.METER));
-                    p.getInventory().setStack(8,p==host?new ItemStack(Items.COPPER_INGOT,7):new ItemStack(Items.AMETHYST_SHARD,11));
-                    p.playerScreenHandler.sendContentUpdates();
-                }
+                supply(host,true);supply(guest.player,false);
                 go(1,50);
+            }
+            case 50 -> {
+                verify(host.getBlockPos().equals(HOME_A) && other.getBlockPos().equals(HOME_B),"Departures shifted");
+                driver.useItem();
+                go(51,16);
+            }
+            case 51 -> {
+                if(host.getWorld()!=w)return;
+                gate=ledger.arrival(owner);
+                verify(HOME_A.equals(ledger.origin(owner)) && gate!=null && w.getBlockEntity(gate) instanceof AnchorEntity a
+                        && a.compass() && a.partner()==null && host.getBlockPos().equals(gate.up()),"Host arrival or origin");
+                verify(ledger.arrival(Guest.ID)==null && other.getWorld()==ow,"Guest travelled with the host");
+                keepCompass(host);
+                var look=gate.up().south(3);
+                landing(w,look);
+                place(host,w,look,14);
+                guest.useItem();
+                go(52,16);
+            }
+            case 52 -> {
+                checkPair(host,other,ledger);
+                verify(other.getBlockPos().equals(gate.up()),"Guest arrived away from the common gate");
+                verify(HOME_A.equals(ledger.origin(owner)) && HOME_B.equals(ledger.origin(Guest.ID)),"Origins merged");
+                keepCompass(other);
+                verify(ow.getBlockState(HOME_A.down()).isOf(Blocks.SEA_LANTERN)
+                        && ow.getBlockState(HOME_B.down()).isOf(Blocks.SEA_LANTERN),"Overworld platform modified");
+                log("separate compass uses, different starting blocks, same return gate {}",gate);
+                go(5,19);
             }
             case 1 -> {
                 // This profile exercises retained legacy gates. Only an old
@@ -196,6 +266,8 @@ final class PairCase {
                 go(9,30);
             }
             case 9 -> {
+                spend(host,7);
+                verify(dev.deepwell.explore.Folio.get(w).pass(Guest.ID)==0,"Guest received host protection");
                 driver.photo("03-layer-seven");
                 checkPair(host,other,ledger);
                 disconnect();
@@ -221,14 +293,86 @@ final class PairCase {
                 verify(other.getBlockPos().equals(hostDrop.withY(-341).north(3)),"Wrong guest return coordinates");
                 verify(host.getInventory().getStack(8).isOf(Items.COPPER_INGOT)&&host.getInventory().getStack(8).getCount()==7,"Host inventory changed");
                 verify(other.getInventory().getStack(8).isOf(Items.AMETHYST_SHARD)&&other.getInventory().getStack(8).getCount()==11,"Guest inventory changed");
-                verify(w.getBlockEntity(gate) instanceof AnchorEntity a && bed.equals(a.partner()),"Pair lost during reload");
+                verify(w.getBlockEntity(gate) instanceof AnchorEntity a && (COMPASS ? a.compass() && a.partner()==null
+                                : bed.equals(a.partner())),"Pair lost during reload");
                 log("new server loaded both independent inventories, distinct positions and both return records at y={}",host.getBlockY());
+                go(53,3);
+            }
+            // Each person needs two independent activations, with the first player's
+            // protection kept across the restart. The upward positions are test fixtures.
+            case 53 -> {
+                checkPair(host,other,ledger);
+                var book=dev.deepwell.explore.Folio.get(w);
+                verify(book.pass(owner)==7 && book.pass(Guest.ID)==0,"Offer shared or lost on restart");
+                if(COMPASS)verify(HOME_A.equals(ledger.origin(owner)) && HOME_B.equals(ledger.origin(Guest.ID)),
+                        "Personal origins lost on reload");
+                spend(other,7);
+                verify(book.pass(owner)==7 && book.pass(Guest.ID)==7,"Companion payment erased host");
+                var staging=hostDrop.withY(-283);
+                landing(w,staging);landing(w,staging.north(3));
+                place(host,w,staging,0);place(other,w,staging.north(3),0);
+                go(54,10);
+            }
+            case 54 -> {
+                checkPair(host,other,ledger);
+                var book=dev.deepwell.explore.Folio.get(w);
+                verify(host.isAlive() && other.isAlive() && book.pass(owner)==0 && book.pass(Guest.ID)==0,
+                        "First crossing did not spend both passes");
+                spend(other,6);
+                verify(book.pass(owner)==0,"Received another player's protection");
+                spend(host,6);
+                var staging=hostDrop.withY(-190);
+                landing(w,staging);landing(w,staging.north(3));
+                place(host,w,staging,0);place(other,w,staging.north(3),0);
+                go(55,10);
+            }
+            case 55 -> {
+                checkPair(host,other,ledger);
+                var book=dev.deepwell.explore.Folio.get(w);
+                for(var p:new ServerPlayerEntity[]{host,other}){
+                    verify(p.isAlive() && !book.hollow(p.getUuid()) && book.pass(p.getUuid())==0,"Failed second crossing");
+                    verify(p.getInventory().getStack(6).isEmpty() && p.getInventory().getStack(5).isEmpty(),"Refunded offering");
+                    if(COMPASS)verify(p.getInventory().getStack(7).isOf(Catalog.relic(Relic.STAR_COMPASS)),"Lost compass");
+                }
+                log("two independent pairs of offerings spent at staged crossings, neither player hollow");
                 place(host,w,gate.up(),88);
                 go(13,28);
+            }
+            case 56 -> {
+                verify(ledger.arrival(owner)==null && ledger.origin(owner)==null
+                        && HOME_B.equals(ledger.origin(Guest.ID)) && gate.equals(ledger.arrival(Guest.ID)),"Guest lost while offline");
+                joined(server,host);
+                go(57,18);
+            }
+            case 57 -> {
+                verify(other.getWorld()==w && HOME_B.equals(ledger.origin(Guest.ID)),"Rejoining guest lost personal exit");
+                place(other,w,gate.up(),88);
+                guest.use(gate);
+                verify(other.getWorld()==ow && HOME_B.equals(other.getBlockPos()),"Guest returned to somebody else's home");
+                verify(ledger.origin(Guest.ID)==null && ledger.arrival(Guest.ID)==null && !ledger.inUse(gate),"Left a stale return");
+                go(58,20);
+            }
+            case 58 -> {
+                verify(HOME_A.equals(host.getBlockPos()) && HOME_B.equals(other.getBlockPos()),"Return position changed");
+                verify(w.getBlockEntity(gate) instanceof AnchorEntity a && a.compass(),"Shared landing did not persist");
+                log("two separate homes restored, offline guest rejoined, both reservations cleared");
+                driver.photo("04-own-home");
+                go(59,8);
+            }
+            case 59 -> {
+                disconnect();
+                go(99,0);driver.finish();
             }
             case 13 -> {driver.use(gate);go(14,25);}
             case 14 -> {
                 if(host.getWorld()!=ow)return;
+                if(COMPASS){
+                    verify(HOME_A.equals(host.getBlockPos()) && ledger.origin(owner)==null,"Host returned elsewhere");
+                    verify(HOME_B.equals(ledger.origin(Guest.ID)) && gate.equals(ledger.arrival(Guest.ID)),"Returning erased guest");
+                    disconnect();
+                    go(56,15);
+                    return;
+                }
                 verify(host.getBlockPos().equals(bed.up()),"Host returned elsewhere");
                 verify(ledger.arrival(owner)==null && gate.equals(ledger.arrival(Guest.ID)),"Returning host erased guest");
                 verify(!AnchorBlock.seal(ow,bed,host).isAccepted(),"Allowed closing guest's live gate");

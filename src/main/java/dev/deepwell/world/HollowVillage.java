@@ -11,7 +11,7 @@ import static net.minecraft.block.Blocks.*;
  * street rises towards +Z. Each column is determined in site coordinates, even
  * where a chunk boundary cuts through the membrane, a shop, or a doorway.
  */
-final class HollowVillage {
+public final class HollowVillage {
     private final SiteBuilder b;
     private final BlockState road, brick, tile, braid, glyph, timber, wood, window, lantern, cloth;
     private final BlockState ivory=BONE_BLOCK.getDefaultState(), cream=WHITE_TERRACOTTA.getDefaultState(),
@@ -42,6 +42,33 @@ final class HollowVillage {
             house(s,9,6,20,5,s<0?amber:cream,s<0?sienna:wine);
         }
         square();
+        rooms();
+        underEye();
+    }
+
+    /** Only the skin and stair of the actual settlement interrupt the field.
+     * A mineshaft below its floor or above its shell is still in layer VI. */
+    public static boolean indoors(Landmark site,int px,int py,int pz) {
+        int u=site.u(px,pz),v=site.v(px,pz),h=py-site.y();
+        int d=u*u+v*v;
+        if(d>812 || h>23 || h< -9)return false;
+        if(h>=floorAt(v))return h<ceiling(u,v,d);
+        if(h>=-4 && d<22*22 && h>=floorAt(v)-4)return true;
+        if(u>=-1 && u<=9 && v>=20 && v<=27) {
+            int stair;
+            if(v>=25)stair=u<=1?1:Math.max(-5,2-u);
+            else if(u<=1)stair=26-v;
+            else if(u>=7)stair=v-30;
+            else return false;
+            return h>=stair && h<=stair+5;
+        }
+        int r=(u-8)*(u-8)+(v-12)*(v-12);
+        return r<=69 && h<=-3-r/24;
+    }
+
+    private static int ceiling(int x,int z,int d) {
+        if(d<16)return 24;
+        return 4+(int)round(20*sqrt(max(0,1-d/930.0))+cos(atan2(x,z)*12));
     }
 
     private static int floorAt(int z) {
@@ -57,7 +84,7 @@ final class HollowVillage {
                 double r=sqrt(d), a=atan2(x,z);
                 // Undulating vault. Twelve bone ribs converge on a luminous iris.
                 double wave=cos(a*12);
-                int roof=4+(int)round(20*sqrt(max(0,1-d/930.0))+wave);
+                int roof=ceiling(x,z,d);
                 int root=wave>.86?-12:-10;
                 b.fill(x,root,z,x,h-1,z,r>28?umber:brick);
                 BlockState p=road;
@@ -117,6 +144,7 @@ final class HollowVillage {
             b.line(s*7,0,-19,s*11,0,-14,0,braid);
         }
         b.fill(0,8,-27,0,8,-23,lantern);
+        b.set(-3,1,-28,Catalog.TOLL);
         b.set(0,9,-28,glyph);
     }
 
@@ -136,7 +164,7 @@ final class HollowVillage {
                 b.set(s*7,1,z,wood);
             }
         }
-        b.set(s*7,1,-2,s<0?b.mat("workshop"):Catalog.SCALE.getDefaultState());
+        b.set(s*7,1,-2,s<0?SPRUCE_PLANKS.getDefaultState():Catalog.SCALE.getDefaultState());
         b.set(s*7,0,-2,glyph);
         b.set(s*7,1,-4,s<0?CRAFTING_TABLE.getDefaultState():Catalog.BENCH.getDefaultState());
         b.set(s*10,1,-4,s<0?LOOM.getDefaultState():BOOKSHELF.getDefaultState());
@@ -199,6 +227,113 @@ final class HollowVillage {
         b.set(wall,y+2,z-2,y==6?BOOKSHELF.getDefaultState():cloth);
         b.line(x-s,y+1,z+radius-2,x+s,y+1,z+radius-2,0,cap);
         b.line(x-s,y+1,z-radius+2,x+s,y+1,z-radius+2,0,cloth);
+    }
+
+    /** The four lower doors lead somewhere useful, even without the ledger. */
+    private void rooms() {
+        if(b.intersects(-21,-15,-10,-5)) {
+            // Hanging bunks and a padded lower berth. No vanilla bed in this dimension.
+            for(int v:new int[]{-13,-7}) {
+                b.fill(-17,2,v,-15,2,v,wine);
+                b.fill(-17,4,v,-15,4,v,cloth);
+                for(int u:new int[]{-18,-14})b.fill(u,1,v,u,5,v,timber);
+                b.set(-16,5,v,honey);
+            }
+            b.set(-16,1,-11,Catalog.COCOON);
+            b.set(-17,1,-11,rose);
+            b.set(-18,2,-11,lantern);
+            b.fill(-17,5,-11,-16,5,-11,honey);
+            b.set(-11,4,-10,rose);
+        }
+        if(b.intersects(10,-15,21,-5)) {
+            b.set(16,1,-11,Catalog.HEATER.getDefaultState().with(dev.deepwell.explore.HeatStone.ON,true));
+            b.set(16,2,-11,Catalog.POT);
+            b.fill(15,1,-8,17,1,-8,wood);
+            b.set(16,2,-8,FLOWER_POT);
+            b.set(18,1,-11,CRAFTING_TABLE);
+            b.set(11,4,-10,honey);
+        }
+        if(b.intersects(-24,3,-10,15)){
+            for(int u=-20;u<=-16;u+=2){
+                b.fill(u,4,5,u,8,5,u==-18?cloth:wine);
+                b.set(u,4,12,LOOM);
+            }
+            b.set(-11,7,9,wine);
+        }
+        if(b.intersects(10,3,24,15)){
+            b.fill(17,4,8,17,4,10,wood);
+            b.set(17,4,9,Catalog.LAP);
+            b.set(17,5,8,ivory);
+            b.set(17,5,10,ivory);
+            for(int u:new int[]{17,19}) {
+                b.set(u,5,13,GRINDSTONE);
+                b.set(u,4,13,wood);
+            }
+            b.set(11,7,9,pearl);
+        }
+    }
+
+    /** Down from the last pair of houses. The stair has two broad, flat turns
+     * so neighbouring columns never disagree about the floor in a corner. */
+    private void underEye() {
+        if(!b.intersects(-2,3,18,28))return;
+        BlockState dark=BLACKSTONE.getDefaultState(),iris=PURPLE_TERRACOTTA.getDefaultState(),
+                shade=BLACK_STAINED_GLASS.getDefaultState(),pupil=OBSIDIAN.getDefaultState();
+        for(int x=max(-1,b.left);x<=min(17,b.right);x++)
+            for(int z=max(3,b.front);z<=min(21,b.back);z++) {
+                int u=x-8,v=z-12,d=u*u+v*v;
+                if(d>90)continue;
+                double radius=sqrt(d);
+                boolean vein=cos(atan2(u,v)*10)>.78;
+                int top=-3-(int)(d/24);
+                b.fill(x,-13,z,x,top+1,z,dark);
+                if(d>69)continue;
+                b.fill(x,-9,z,x,top-1,z,air);
+                b.set(x,top,z,vein?wine:umber);
+                b.set(x,-10,z,vein?iris:d<8?pupil:radius<4?wine:dark);
+                if(d>=8&&d<=18){
+                    b.set(x,-11,z,vein?pearl:iris);
+                    b.set(x,-10,z,shade);
+                }
+                if(vein&&d>=43){
+                    b.fill(x,-9,z,x,top,z,pupil);
+                    b.set(x,-7,z,lantern);
+                }
+            }
+        for(int s:new int[]{-1,1}){
+            b.line(8+s*5,-10,9,8+s*2,-6,8,0,pupil);
+            b.line(8+s*2,-6,8,8,-5,8,0,pupil);
+            b.line(8+s*5,-10,9,8+s*4,-9,11,0,iris);
+            b.set(8+s,-6,8,pearl);
+            b.set(8+s,-9,9,braid);
+        }
+        b.set(8,-9,9,Catalog.DARK_EYE);
+        b.set(8,-6,8,shade);
+        b.set(8,-6,7,lantern);
+        // The top flight is cut through the street. Lower flights keep the
+        // original terrace overhead, including its balustrade.
+        for(int z=21;z<=24;z++)step(-1,z,1,z,26-z,true);
+        step(-1,25,1,27,1,true);
+        for(int x=2;x<=6;x++)step(x,25,x,27,2-x,false);
+        step(7,25,9,27,-5,false);
+        for(int z=24;z>=20;z--)step(7,z,9,z,z-30,false);
+        b.fill(7,-9,18,9,-6,20,air);
+        b.fill(7,-10,18,9,-10,20,tile);
+        for(int x:new int[]{-1,1}){
+            b.fill(x,8,25,x,10,26,ivory);
+            b.fill(x*2,7,21,x*2,7,27,braid);
+            b.set(x*2,8,21,lantern);
+            b.set(x,8,25,lantern);
+        }
+        b.set(0,7,25,glyph);
+        b.set(0,8,25,lantern);
+    }
+
+    private void step(int x,int z,int X,int Z,int h,boolean open) {
+        b.fill(x,h-1,z,X,h-1,Z,brick);
+        b.fill(x,h,z,X,h,Z,tile);
+        b.fill(x,h+1,z,X,open?max(h+4,7):h+4,Z,air);
+        if(h%3==1||h%3==-2)b.set(x,h,z,lantern);
     }
 
     private void square() {

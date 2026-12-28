@@ -47,7 +47,11 @@ def inspect_run(wd,kind,game=None,loader=None):
     if controls:report['loader_control']=controls
     if kind=='client':
         report['screenshots']=len(list((wd/'proof').glob('*/*.png')))
-        report['notes']=next((wd/'proof').glob('*/PASS.txt')).read_text('utf8').strip()
+        proof=next((wd/'proof').glob('*/PASS.txt'),None)
+        if proof is None:
+            cause=next((line for line in reversed(lines) if 'Caused by:' in line or '[PLAYTEST] failed' in line),None)
+            raise RuntimeError(f'No client PASS in {wd.name}: {cause or events[-2:] or problems[-2:]}')
+        report['notes']=proof.read_text('utf8').strip()
     return report
 
 def verify(v,loader,kind):

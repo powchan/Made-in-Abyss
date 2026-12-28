@@ -1,10 +1,16 @@
-# Made in Abyss 《来自深渊》2.1.0 离线资料
+# 来自深渊 Wiki 维护说明
 
-在玩家包里直接打开 `来自深渊-Wiki.html` 或 `来自深渊-探窟入门.pdf` 就能阅读。不需要联网或运行下面的命令。
+[下载最新版](https://github.com/powchan/Made-in-Abyss/releases/latest)　[在线 Wiki](https://powchan.github.io/made-in-abyss/wiki/)　[按游戏版本选包](https://powchan.github.io/made-in-abyss/wiki/#install)
 
-## 从源码和实测包重新生成
+当前手记、网页版和离线包共用 `tools/landmark_guide.py` 与 `tools/guide`。安装包、实拍图和网页清单的重建步骤见[构建手记与核验发布目录](../ports/README.md#构建手记与核验发布目录)。博客只需发布清单对应的文件，放在 `made-in-abyss/wiki/`。
 
-在项目根目录中使用 Windows PowerShell、Python 3.11 和 Java 17。用 `python ports/build.py fabric 1.20.4` 构建资料所需的 JAR，或从发布页下载 `Made-in-Abyss-1.20.4-Fabric-2.1.0.jar` 放进 `build/ports`。资料生成器从这个 JAR 读取语言、配方、模型和材质。`distributions.json` 对应发布时通过双端测试的文件，复建同一版时无需重写。
+本目录中的 `art` 仍提供封面和剖面插画。其余脚本用于复核早期存档和旧资料，不能用旧入口、配方或图鉴数据覆盖当前手记。
+
+## 历史资料的本地复核
+
+以下步骤适用于自己留有完整历史资料的维护者。公开下载入口只提供最新版。
+
+在项目根目录中使用 Windows PowerShell、Python 3.11 和 Java 17。用 `python ports/build.py fabric 1.20.4` 构建资料所需的 JAR，或使用归档中的 `Made-in-Abyss-1.20.4-Fabric-2.1.0.jar` 放进 `build/ports`。资料生成器从这个 JAR 读取语言、配方、模型和材质。`distributions.json` 对应发布时通过双端测试的文件，复建同一版时无需重写。
 
 1. 将本版 `Made-in-Abyss-2.1.0-report.zip` 解压到工作目录下的 `report`，确认存在 `report\screenshots\atlas`。也可以用自己运行四个测试场景所得的原图目录。
 2. 运行下方命令，将游戏截图转为 JPEG 并嵌入单文件 Wiki。脚本选取 68 张原始截图。只做编码转换，保留实际拍摄内容。第一版截图与旧缓存均不需要。
@@ -29,10 +35,10 @@ python -X utf8 wiki-src/primer.py
 
 ## 探窟教程
 
-[七层全程攻略](https://powchan.github.io/made-in-abyss/wiki/#journey) 从第一次下井讲到带冠冕回家。[分项教程](https://powchan.github.io/made-in-abyss/wiki/#guides) 可以单独查安装、发掘、七层机关、装备与救援。勾选进度、行囊清单和笔记由浏览器保管，页面不会读取玩家存档。
+七层全程攻略 从第一次下井讲到带冠冕回家。分项教程 可以单独查安装、发掘、七层机关、装备与救援。勾选进度、行囊清单和笔记由浏览器保管，页面不会读取玩家存档。
 
 - `journey_data.py` 编写十章路线。`journey.py` 把每章的三个路标、对应配方、七层地图和分项教程连起来。`journey.js`、`journey.css` 负责接续阅读、筛选和排版。保留章节键名和路标顺序，以免读者勾选的进度错位。
-- `handbook.py` 维护 [主副手速查](https://powchan.github.io/made-in-abyss/wiki/#hands) 的 55 种操作。主手、副手、准星目标与是否潜行要分别对照对应交互代码。
+- `handbook.py` 维护 主副手速查 的 55 种操作。主手、副手、准星目标与是否潜行要分别对照对应交互代码。
 - `primer.py` 和 `primer.css` 输出 A4 入门手册。游戏版本、合成格、物品名、图标和图片取自 Wiki 使用的同一份数据。重新输出后核对七层高度、机关示例、内部目录、页脚间距和所有链接。
 
 - `tutorial_start.py` 编写入门流程。索引以 1.20.4 的 869 条通用配方为准，刷子页另画了 1.19 系列的竖排羽毛配方。
@@ -40,15 +46,3 @@ python -X utf8 wiki-src/primer.py
 - `tutorial_projects.py` 讲解装备、营地、寄货、白笛、交易、两类首领和返程救援。
 - `tutorials.py` 生成目录、步骤与相关词条链接。调整步骤次序时请兼顾浏览器里已保存的勾选记录。`tutorials.js` 和 `tutorials.css` 提供交互和版式。
 - `checks.js` 检查全程攻略、30 个路标、速查检索、下载入口、教程筛选、进度导出、练习反馈、用料与负荷等计算。线上版和单文件版都能从首页跳到 [GitHub 最新发布页](https://github.com/powchan/Made-in-Abyss/releases/latest)。
-
-## 发布到静态站点
-
-使用以上步骤从当前分支重新生成的 `wiki/来自深渊-Wiki.html`。原版 v2.0.0 玩家整包内保留了发布当天的离线 Wiki，当前分支另外包含安装选择器、插画地图和教程。命令的第二个参数是要新建的输出目录。
-
-```powershell
-python -X utf8 wiki-src/export_web.py "wiki/来自深渊-Wiki.html" "dist/made-in-abyss/wiki" --public-url "https://powchan.github.io/made-in-abyss/wiki/"
-```
-
-脚本会生成首页、图鉴数据、独立插画和实机图片。下载链接直接写入首页，即使图鉴数据暂时无法加载也能使用。`--public-url` 用于生成分享时的链接和封面。部署到其它位置时请改成对应地址，或省略这个可选参数。把整个 `made-in-abyss/wiki/` 目录放到博客发布根目录，保持子目录结构。用 Hexo 重新发布博客时，请在生成后、部署前把该目录复制到 `public/made-in-abyss/wiki/`，以免生成过程清空已有的 Wiki。也可以把它放在 Hexo 的 `source/made-in-abyss/wiki/`，在原有 `skip_render` 配置中追加 `made-in-abyss/wiki/**` 并确认资源原样输出。
-
-[阅读在线版](https://powchan.github.io/made-in-abyss/wiki/)　·　[下载对应版本的模组和实测包](https://github.com/powchan/Made-in-Abyss/releases/tag/v2.1.0)

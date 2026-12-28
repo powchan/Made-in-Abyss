@@ -75,6 +75,11 @@ final class Guest {
             throw new IllegalStateException("Guest connection closed unexpectedly");
     }
     boolean receivesMap() {return ServerPlayNetworking.canSend(player,Deepwell.SCAN);}
+    void useItem() {
+        drain();
+        channel.writeInbound(new PlayerInteractItemC2SPacket(Hand.MAIN_HAND,++sequence));
+        drain();
+    }
     void use(BlockPos pos) {
         drain();
         channel.writeInbound(new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND,

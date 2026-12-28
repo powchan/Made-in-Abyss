@@ -16,7 +16,13 @@ import net.minecraft.world.World;
 
 public final class StandBlock extends Block implements BlockEntityProvider {
     private static final MapCodec<StandBlock> CODEC = createCodec(StandBlock::new);
-    public StandBlock(Settings settings) { super(settings); }
+    public StandBlock(Settings settings) {
+        super(settings);
+        setDefaultState(getDefaultState().with(net.minecraft.state.property.Properties.LIT,false));
+    }
+    @Override protected void appendProperties(net.minecraft.state.StateManager.Builder<Block,BlockState> b) {
+        b.add(net.minecraft.state.property.Properties.LIT);
+    }
     @Override public MapCodec<StandBlock> getCodec() { return CODEC; }
     @Override public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext ctx) {
         return createCuboidShape(1,0,1,15,12,15);

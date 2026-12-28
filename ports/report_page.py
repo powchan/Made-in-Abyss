@@ -58,7 +58,7 @@ def page(matrix,checks,micro,paired):
     stats=''.join(f'<tr><td>{text}</td><td>{reading(key,"2.0.0")}</td><td>{reading(key,MOD_VERSION)}</td></tr>'
         for key,text in [('firstScanNs','布置或重载后的首次建表'),('query50ns','查询耗时中位数'),('query95ns','查询耗时 P95'),
         ('idle50ns','空闲刻中位数'),('active50ns','查询刻中位数'),('active95ns','查询刻 P95')])
-    depth_names=['深渊边缘','诱惑之森','大断层','巨人之杯','亡骸之海','还来之都','最终之涡']
+    depth_names=['深渊边缘','诱惑之森','大断层','巨人之杯','亡骸之海','不归之都','尽头之漩']
     shots=['base/00-compass','pair/02-together','base/11-survey','base/06-strain','base/07-rest','atlas/seven-sets']
     captions=['手持星之罗盘准备下潜','共用旧版锚门，第二人使用模拟连接','力场测绘','沿梯子上升时受伤','回到梯底休息','七层装备']
     photos=''.join(f'<a href="screenshots/{key}.png"><img loading="lazy" src="screenshots/{key}.png" alt="{label}">{label}</a>' for key,label in zip(shots,captions))

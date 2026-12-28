@@ -2,6 +2,7 @@ package dev.deepwell.ruins;
 
 import dev.deepwell.Deepwell;
 import dev.deepwell.depth.Band;
+import dev.deepwell.explore.Catalog;
 import dev.deepwell.wild.*;
 import dev.deepwell.world.Stratum;
 import net.minecraft.block.*;
@@ -65,7 +66,14 @@ public class Mechanism extends Block {
             case "cache" -> {
                 if(!p.getMainHandStack().isEmpty()){tell(p,"free");break;}
                 if(w.setBlockState(pos,b.state("glyph"),NOTIFY_ALL)){
-                    p.getInventory().offerOrDrop(b.stack("fruit",3));
+                    var rations=switch(b.layer){
+                        case FAULT -> new ItemStack(Catalog.FRUIT,3);
+                        case SEA -> new ItemStack(Catalog.CURED,2);
+                        case CITY -> new ItemStack(Catalog.ROAST_EGG,2);
+                        case VORTEX -> new ItemStack(Items.DRIED_KELP,4);
+                        default -> b.stack("fruit",3);
+                    };
+                    p.getInventory().offerOrDrop(rations);
                     p.getInventory().offerOrDrop(b.stack("ingot",1));
                     p.getInventory().offerOrDrop(new ItemStack(Items.TORCH,6));
                     w.playSound(null,pos,SoundEvents.BLOCK_CHEST_OPEN,SoundCategory.BLOCKS,.75f,1f);
@@ -110,19 +118,8 @@ public class Mechanism extends Block {
             if(w.getDifficulty()!=Difficulty.PEACEFUL&&!p.isCreative()&&!p.isSpectator())alertBird(w,p);
             return true;
         }
-        if(w.getDifficulty()==Difficulty.PEACEFUL||!w.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)
-                ||w.getEntitiesByClass(Hunter.class,new Box(pos).expand(14),Entity::isAlive).size()>=5)return false;
-        int k=w.random.nextInt(4);
-        for(int i=0;i<4;i++){
-            var species=Species.get(b,4+((i+k)&3));
-            for(Direction d:Direction.Type.HORIZONTAL)for(int dy:new int[]{1,0,-1}){
-                var q=pos.offset(d,2).up(dy);
-                if(Stratum.at(q.getY())!=b.layer)continue;
-                var hunter=species.spawn(w,q,SpawnReason.TRIGGERED);
-                if(hunter!=null){if(!p.isCreative())hunter.setTarget(p);return true;}
-            }
-        }
-        return false;
+        // A surviving alarm can make noise. It never creates an animal.
+        return true;
     }
     @Override public void onSteppedOn(World level,BlockPos pos,BlockState s,Entity e){
         if(!form.equals("trap")||!(level instanceof ServerWorld w)||!(e instanceof ServerPlayerEntity p)

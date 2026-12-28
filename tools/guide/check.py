@@ -1,0 +1,136 @@
+"""Exercise the offline books and the Pages build in a disposable browser profile.
+
+Run after tools/landmark_guide.py --packages --web. The test harness is only
+ever appended to temporary copies and never to a distributed file.
+"""
+import argparse
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+BOOKS = ROOT / 'review/探窟纪行'
+SITE = BOOKS / '网页'
+CASES = (
+    ('index.html', (1440, 900, 768, 390, 320)),
+    ('primer.html', (375,)),
+    ('canon.html', (1200, 380)),
+    ('七层探窟手记.html', (1240,)),
+    ('入门手册.html', (390,)),
+    ('设定对照.html', (320,)),
+)
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def check_data():
+    files = json.loads((BOOKS/'网页清单.json').read_bytes())
+    assert len(files) == len(set(files))
+    assert {k for k in files if not k.startswith('assets/')} == {'index.html','canon.html','primer.html'}
+    for name in files:
+        if name.startswith('assets/'):
+            match = re.fullmatch(r'assets/[a-z0-9-]+\.([a-f0-9]{12})\.(?:jpg|png)',name)
+            assert match and sha((SITE/name).read_bytes()).startswith(match[1]),name
+    entries = {}
+    for web, offline in [('index.html','七层探窟手记.html'),('primer.html','入门手册.html')]:
+        def directory(text):
+            return json.loads(text.split('id="directory">')[1].split('</script>')[0])
+        page = directory((SITE/web).read_text('utf8'))
+        local = directory((BOOKS/offline).read_text('utf8'))
+        pdf = page['url']+'Made-in-Abyss-'+page['version']+'-Guide.pdf'
+        assert (SITE/web).read_text('utf8').count('href="'+pdf+'"') == 2
+        offline_pdf='入门手册.pdf' if (BOOKS/'入门手册.pdf').is_file() else pdf
+        assert (BOOKS/offline).read_text('utf8').count('href="'+offline_pdf+'"') == 2
+        for html,button in [((SITE/web).read_text('utf8'),'https://github.com/powchan/Made-in-Abyss/releases/latest'),((BOOKS/offline).read_text('utf8'),'#install')]:
+            assert 'class="action get" href="'+button+'"' in html
+            assert '预发布版' not in html and '/wiki/beta/' not in html and '2.1 正式版' not in html
+            assert 'href="#install"' in html and 'href="https://github.com/powchan/Made-in-Abyss/releases/latest"' in html
+        assert page.pop('url') == 'https://github.com/powchan/Made-in-Abyss/releases/download/v'+page['version']+'/'
+        assert local.pop('url') == '安装包/'
+        assert page == local
+        assert len(local['catalog']) == 17
+        for game, options in local['catalog'].items():
+            for loader, entry in options.items():
+                file = 'Made-in-Abyss-'+game+'-'+loader+'-'+local['version']+'.jar'
+                assert entry['file'] == file
+                assert entry['sha'] == sha((BOOKS/'安装包'/file).read_bytes()),file
+                if file in entries:
+                    assert entries[file] == entry
+                entries[file] = entry
+    assert len(entries) == 32
+    portraits=json.loads((ROOT/'docs/field/journal/manifest.json').read_bytes())
+    assert len(portraits['pages'])==28
+    assert len([x for x in files if x.endswith('.png')])==28
+    for record in portraits['pages'].values():
+        name='assets/journal-'+str(record['page'])+'.'+record['sha256'][:12]+'.png'
+        assert name in files and sha((SITE/name).read_bytes())==record['sha256']
+    assert portraits['sha256']==entries[portraits['jar']]['sha']
+    data = (BOOKS/'设定对照.html').read_text('utf8')
+    assert data.replace('七层探窟手记.html','index.html') == (SITE/'canon.html').read_text('utf8')
+    index=json.loads(data.split('id="data" type="application/json">')[1].split('</script>')[0])
+    active={('life' if row[0]=='生物' else 'finds')+'/'+row[1].split(':')[1]
+            for row in index['rows'] if row[5]=='否' and
+            (row[0]=='生物' or row[0]=='物品' and row[1].split(':')[1] in index['terms'])}
+    assert len(active)==42
+    for path, target in [(SITE/'index.html','canon.html'),(BOOKS/'七层探窟手记.html','设定对照.html')]:
+        deep_links=re.findall(r'href="'+re.escape(target)+r'#(.*?)"',path.read_text('utf8'))
+        assert len(deep_links)==len(active) and set(deep_links)==active
+
+
+def check(browser, temp, source, width):
+    web = source.isascii()
+    markup = ((SITE if web else BOOKS)/source).read_text('utf8')
+    script = 'check-canon.js' if source in ('canon.html','设定对照.html') else 'check-book.js'
+    markup = markup.replace('loading="lazy"','loading="eager"')
+    # Load the same local image directory even when testing the Pages copy.
+    assets = (SITE/'assets').as_uri()+'/'
+    markup = markup.replace('src="assets/', 'src="'+assets)
+    markup = markup.replace('</body>', '<script>'+(HERE/script).read_text('utf8')+'</script></body>')
+    path = temp/'test.html'
+    path.write_text(markup,'utf8')
+    if width < 520:
+        # Some desktop Chromium builds clamp the native window width.
+        path = temp/'frame.html'
+        path.write_text('<!doctype html><meta charset="utf-8"><pre id="qa-report"></pre>'
+                        '<script>onmessage=e=>{document.querySelector("pre").textContent=e.data}</script>'
+                        f'<iframe src="test.html" width="{width}" height="844"></iframe>','utf8')
+    command = [str(browser),'--headless=new','--no-first-run','--no-default-browser-check',
+        '--disable-background-networking','--disable-gpu','--disable-sync','--disable-extensions',
+        '--hide-scrollbars','--force-device-scale-factor=1','--user-data-dir='+str(temp/'profile'),
+        '--window-size='+str(max(540,width))+',920','--virtual-time-budget=6400',
+        '--run-all-compositor-stages-before-draw','--dump-dom',path.as_uri()]
+    proc = subprocess.run(command, cwd=temp, capture_output=True, timeout=110, check=True,
+                          creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+    match = re.search(r'<pre id="qa-report">([^<>]+)</pre>',proc.stdout.decode('utf8','replace'))
+    if not match:
+        raise RuntimeError('Browser did not finish the checks for '+source)
+    data = json.loads(html.unescape(match[1]))
+    print(source,data,flush=True)
+    assert data['checks']>200 and not data['errors'],(source,width,data)
+    assert width>=520 or data['width']==width
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser',type=Path,help='Local Edge or Chromium executable')
+    args=parser.parse_args()
+    if not __debug__:parser.error('Run with assertions enabled')
+    check_data()
+    default = Path(os.environ.get('ProgramFiles(x86)',''))/'Microsoft/Edge/Application/msedge.exe'
+    browser = args.browser or (default if default.is_file() else shutil.which('chromium'))
+    if not browser or not Path(browser).is_file():parser.error('Specify a Chromium executable with --browser')
+    base=ROOT/'.cache'
+    base.mkdir(exist_ok=True)
+    for page, widths in CASES:
+        for size in widths:
+            with tempfile.TemporaryDirectory(prefix='guide-qa-',dir=base,ignore_cleanup_errors=True) as directory:
+                check(Path(browser).resolve(),Path(directory),page,size)

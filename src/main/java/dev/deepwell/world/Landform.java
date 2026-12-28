@@ -42,6 +42,20 @@ public final class Landform {
         this.shiftZ = (int)(unit(mix(seed - 5)) * 40) - 20;
     }
 
+    private double bentX(int x,int z){return x+shiftX+16*n(seed+8,x/79.0,z/79.0);}
+    private double bentZ(int x,int z){return z+shiftZ+16*n(seed-6,x/79.0,z/79.0);}
+
+    /** Terrain and strain use the same coordinates. Sampling the field
+     * does not need a complete terrain column or any block lookups. */
+    public double exposure(int x,int y,int z) {
+        double u=bentX(x,z),v=bentZ(x,z);
+        double width=PROFILE[Math.max(0,Math.min(PROFILE.length-1,y-MIN_Y+PAD))];
+        double t=(Math.sqrt(u*u+v*v)-12)/(width*.78+24);
+        if(t<=0)return 1.08;
+        if(t>=1)return .51;
+        return 1.08-.57*t*t*(3-2*t);
+    }
+
     public Column column(int x, int z) { return new Column(x, z); }
     // Preserve historical blueprints and block positions without repeating the world.
     public int cellX(int x) { return Math.floorDiv(x+shiftX+PITCH/2,PITCH); }
@@ -81,8 +95,8 @@ public final class Landform {
         private Column(int x, int z) {
             this.x = x;
             this.z = z;
-            double wx = x + shiftX + 16 * n(seed + 8, x / 79.0, z / 79.0);
-            double wz = z + shiftZ + 16 * n(seed - 6, x / 79.0, z / 79.0);
+            double wx = bentX(x,z);
+            double wz = bentZ(x,z);
             radius = Math.sqrt(wx * wx + wz * wz);
             double angle = Math.atan2(wz, wx);
             double continental = n(seed + 3, x / 37.0, z / 37.0);

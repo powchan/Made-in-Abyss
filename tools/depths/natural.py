@@ -8,19 +8,9 @@ decor=[
 rocks=[('crag','',''),('ashlar','磨制','Polished'),('bricks','砖','Bricks'),('tiles','瓦','Tiles'),('rubble','碎块','Cobbles'),('mosaic','拼花砖','Mosaic')]
 details=[('pillar','石柱','Pillar'),('glyph','浮雕','Relief'),('lamp','灯','Lamp'),('glass','玻璃','Glass'),('pane','玻璃板','Glass Pane'),('grate','花格','Grate'),('weave','锦缎','Brocade'),('carpet','地毯','Rug'),('ore','矿','Ore'),('metal','块','Block')]
 crops=['berry','herb','cap']
-tips=[
-('贴着地面弹起，潜行可以踩稳。','Launches you. Sneak to stay put.'),
-('踩上后获得缓降。','Grants Slow Falling.'),
-('气流沿你的朝向把你向前送。潜行停用。','Launches you forward. Sneak to stay put.'),
-('站上去稍等，获得再生。','Stand on it for Regeneration.'),
-('潜水时在孔上补充氧气。','Restores air underwater.'),
-('踏过时获得急迫。','Grants Haste when crossed.'),
-('短暂漂浮。往上飘仍会增加负荷。','Brief levitation. Ascent still causes strain.')]
-medic=[
-('瞬间恢复 4 点生命','Recover 4 health'),('隐身 25 秒','Invisibility for 25 seconds'),
-('缓降 20 秒','Slow Falling for 20 seconds'),('清除中毒和凋零','Cures poison and wither'),
-('水下呼吸 40 秒','Water Breathing for 40 seconds'),('幸运 60 秒','Luck for 60 seconds'),
-('夜视 60 秒','Night Vision for 60 seconds')]
+tips=[["踩稳后轻轻弹起，潜行可停用。","A small hop. Sneak to stay put."],["借上升气流慢慢落地。","Catch the updraft to slow a fall."],["沿面朝方向起跳，潜行可停用。","Launches you forward. Sneak to stay put."],["踏过水雾可扑灭身上的火。","A burst of mist extinguishes flames."],["水下踏住气孔可慢慢换气，离开后不再补气。","Restores air while you stand here underwater."],["踏过热气，减轻冻结。","A warm vent that helps you thaw."],["向前跳时会受气流推动。先看看前面还有没有路。","A forward jump catches the draft. Check the path ahead."]]
+medic=[["止血芹叶泡的。喝下回复 2 点生命。","Restores 2 health."],["喝下后双手会好受些，解除挖掘疲劳。","Relieves Mining Fatigue."],["旧存档留下的饮品。","A drink from an older expedition."],["解除中毒。剧痛和上升负荷得另想办法。","Removes poison. It cannot prevent ascent strain."],["旧存档留下的饮品。","A drink from an older expedition."],["旧存档留下的饮品。","A drink from an older expedition."],["旧存档留下的饮品。","A drink from an older expedition."]]
+nests=[["在本层放上铃穗果，试着引来附近的动物。","Offer local fruit on this layer to attract nearby animals."],["在本层放上倒蜜果，试着引来附近的动物。","Offer local fruit on this layer to attract nearby animals."],["在本层放上蔷子果，试着引来附近的动物。","Offer baracocha on this layer to attract nearby animals."],["在本层放上蜜莲子，试着引来附近的动物。","Offer local fruit on this layer to attract nearby animals."],["在本层放上海带，试着引来附近的动物。","Offer kelp on this layer to attract nearby animals."],["在本层放上蔷子果，试着引来附近的动物。","Offer baracocha on this layer to attract nearby animals."],["旧存档的巢。这里没有会回应诱饵的动物。","A legacy nest. No local wildlife takes its bait."]]
 def natural(i,band):
     prefix=B.keys[i]+'_'
     w,st,m,ep,plants=B.wood[i],B.stone[i],B.metal[i],B.epithet[i],B.plants[i]
@@ -123,15 +113,10 @@ def natural(i,band):
     item('leaf',lbl(plants[4:6],'叶','Leaf'))
     item('mushroom',lbl(plants[6:8],'片','Slice'),kind='mushroom')
     item('tea',lbl(ep,'药饮','Infusion'),medic[i],kind='tea')
-    make('tea',1,'leaf fruit minecraft:glass_bottle')
-    make('fiber',3,'leaf mushroom')
     for ix,(form,slot) in enumerate(zip(crops,[0,4,6])):
         k=block(form,plants[slot:slot+2],shape='crop',tool=None,tip=('右键成熟植株收获，骨粉可以催熟。','Use to harvest. Bone meal speeds up regrowth.'))
         cross(k,k,True)
     q=B.wonders[i]
     simple(block('jet',q[2:4],tip=tips[i]))
     simple(block('thorn',q[0:2],tip=('潜行避开，普通靴子不能保护你。','Sneak to avoid the trap. Boots alone will not help.')))
-    simple(block('nest',lbl(ep,'兽巢','Nest'),tool='axe',tip=('在原产层拿当地鲜果引来巢主。','Offer a local fruit on its own layer to lure wildlife.')))
-    make('jet',2,'ingot crag leaf',[' B ','ACA',' B '])
-    make('thorn',2,'mushroom rubble',['A','B'])
-    make('nest',1,'planks fiber fruit',['ABA','ACA','AAA'])
+    simple(block('nest',lbl(ep,'兽巢','Nest'),tool='axe',tip=nests[i]))

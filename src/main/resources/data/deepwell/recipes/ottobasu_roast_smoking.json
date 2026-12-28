@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "deepwell:ottobasu_meat"
+  },
+  "result": "deepwell:ottobasu_roast",
+  "experience": 0.35,
+  "cookingtime": 100
+}

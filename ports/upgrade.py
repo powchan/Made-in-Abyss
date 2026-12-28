@@ -1,11 +1,11 @@
 """Full Fabric 1.20.4 integration suite. Only uses fresh project-local profiles.
 
 Run Gradle's remapClientDriver and build the 1.20.4 Fabric variant first.
-For pair, build remapReview using review/qa.init.gradle.
+For pair, compass or density, build remapReview using review/qa.init.gradle.
 The migration test requires a pre-existing archived mod jar, never a saved game.
 """
 from __future__ import annotations
-import argparse,os,shutil,subprocess,tempfile,zipfile,json,time
+import argparse,re,os,shutil,subprocess,tempfile,zipfile,json,time
 from pathlib import Path
 from runtime import ASSETS,asset_name,fabric_args
 from toolchain import launch,configs,CACHE,ROOT,local,digest
@@ -25,7 +25,7 @@ def exercise(which,old=None):
     (base/(which+'.txt')).write_text(str(wd),'utf8')
     mods=wd/'mods'
     mods.mkdir()
-    paired=which=='pair'
+    paired=which in ('pair','compass','density')
     driver=ROOT/('build/review/review.jar' if paired else 'build/probe/client-driver.jar')
     jar=OUT/jar_name(V,'fabric')
     api=local(f"net.fabricmc.fabric-api:fabric-api:{cfg['api']}")
@@ -48,17 +48,19 @@ def exercise(which,old=None):
         with (wd/log).open('wb') as fp:
             launch(cfg['java'],cmd,cwd=wd,stdout=fp,stderr=subprocess.STDOUT,timeout=1200,
                    startupinfo=startup,stdin=subprocess.DEVNULL)
-    flags=['review=true','scope=seal','runs=1'] if paired else [which+'=true']
+    scope={'pair':'seal','compass':'compass','density':'timing'}
+    flags=['review=true','scope='+scope[which],'runs='+('2' if which=='density' else '1')] if paired else [which+'=true']
     if which=='migration':
         old=Path(old or ROOT/'build/libs/deepwell-1.20.4-2.0.0.jar')
         with zipfile.ZipFile(old) as z:
             m=json.loads(z.read('fabric.mod.json'))
         previous=m['version']
-        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1'):raise ValueError(str(old))
+        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1','2.2.0-beta.4'):raise ValueError(str(old))
         flags+=['previous='+previous,'current='+MOD_VERSION]
         copy=mods/'legacy-test.jar'
         shutil.copyfile(old,copy)
-        boot([*flags,'seedLegacy=true'],'previous.txt')
+        seeding='seedPreview=true' if previous=='2.2.0-beta.4' else 'seedLegacy=true'
+        boot([*flags,seeding],'previous.txt')
         if not (wd/'legacy-meta.txt').exists():raise AssertionError('Previous release could not create test save')
         if copy.resolve().parent!=mods.resolve() or not copy.resolve().is_relative_to(wd):
             raise ValueError('Unexpected temporary copy')
@@ -70,7 +72,21 @@ def exercise(which,old=None):
     shutil.copyfile(jar,mods/jar.name)
     boot(flags,'output.txt')
     report=inspect_run(wd,'client')
-    if paired:
+    if which=='migration':
+        # The Minecraft recipe book deliberately purges retired entries on
+        # the first load. Preserve the exact messages in this report alone.
+        retired=re.compile(r'^\[\d\d:\d\d:\d\d\] \[Server thread/ERROR\]: Tried to load unrecognized recipe: deepwell:(?:deep_)?relay removed now\.$')
+        report['retired_recipe_messages']=[l for l in report['diagnostics'] if retired.fullmatch(l)]
+        report['diagnostics']=[l for l in report['diagnostics'] if not retired.fullmatch(l)]
+        if not any('840 solid samples across seven layers' in event for event in report['events']):
+            raise AssertionError('New terrain not verified')
+    if which in ('compass','density'):
+        required=('separate compass uses','both players crossed all six','new server loaded both independent',
+                  'two independent pairs of offerings spent','two separate homes restored') if which=='compass' else (
+                    'bench PASS, 3200 measured steady ticks', 'all four chunks naturally evicted','reloaded four chunks')
+        for message in (*required,'PASS ending isolated world'):
+            if not any(message in event for event in report['events']):raise AssertionError(message)
+    elif which=='pair':
         for message in ('staged legacy gate on bedrock','both players crossed all six','new server loaded both independent',
                         'offline guest protected','guest first, seal second in same tick','putting away the compass cancelled',
                         'owner first, guest second in same tick','bedrock restored','PASS ending isolated world'):
@@ -79,7 +95,13 @@ def exercise(which,old=None):
         proof,=(wd/'proof').glob('*/PASS.txt')
         # The migration profile still starts on an actual historical release.
         # A fresh vanilla world, in contrast, must enter with the compass.
-        required=('00-bedrock','before','after','return','sealed') if which=='migration' else ('00-compass',)
+        required=('00-compass',)
+        if which=='migration':
+            required=(('00-compass','before','after','return') if previous=='2.2.0-beta.4'
+                      else ('00-bedrock','before','after','return','sealed'))
+            if previous=='2.2.0-beta.4':
+                for marker in ('preview retained personal arrival, paid VII','crossed staged VII and VI with two payments'):
+                    if not any(marker in event for event in report['events']):raise AssertionError(marker)
         for shot in required:
             if not proof.with_name(shot+'.png').is_file():raise AssertionError('Missing '+shot)
     sha=digest(jar,'sha256')
@@ -95,7 +117,7 @@ def exercise(which,old=None):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('checks',nargs='+',choices=['migration','upgrade','expedition','atlas','sites','loadout','route','pair'])
+    parser.add_argument('checks',nargs='+',choices=['migration','upgrade','expedition','atlas','sites','loadout','route','pair','compass','density'])
     parser.add_argument('--old',type=Path)
     options=parser.parse_args()
     for scenario in options.checks:exercise(scenario,options.old)

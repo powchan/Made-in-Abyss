@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "deepwell:hamashirama"
+    },
+    {
+      "item": "deepwell:sea_salt"
+    }
+  ],
+  "result": {
+    "item": "deepwell:salt_hamashirama",
+    "count": 1
+  }
+}

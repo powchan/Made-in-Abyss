@@ -190,7 +190,9 @@
             int air=fish.getMaxAir();
             for(int t=0;t<air+40;t++)fish.baseTick();
             require(fish.isSubmergedInWater()&&fish.canBreatheInWater()&&fish.getHealth()==life
-                    &&fish.getAir()==air,"Lurefin lost air or health underwater");
+                    &&fish.getAir()==air,"Lurefin controls at "+from+" in "+w.getBlockState(from)+"/"+w.getBlockState(from.up())
+                    +" wet="+fish.isSubmergedInWater()+" canBreathe="+fish.canBreatheInWater()+" contact="+fish.isTouchingWater()
+                    +" life="+fish.getHealth()+"/"+life+" air="+fish.getAir()+"/"+air+" feet="+fish.getPos());
             fish.setTarget(dry);tick(fish);
             require(fish.getTarget()==null,"Lurefin kept a dry target");
             charge(fish,wet,dev.deepwell.wild.Hunter.Move.LUREFIN);
@@ -222,8 +224,6 @@
         require(sky.getClosestPlayer(origin.x,origin.y,origin.z,32,false)==null,
                 "Keep players out of the temporary flock trial");
         try(var trial=new SpeciesTrial(sky)){
-            trial.spines(origin,false);
-            trial.spines(origin,true);
             trial.flock(origin);
         }
         try(var trial=new SpeciesTrial(sky)){trial.pursuit(origin);}
@@ -233,16 +233,35 @@
         var abyss=server.getWorld(Deepwell.ABYSS);
         require(abyss!=null,"Missing Abyss dimension");
         long seed=dev.deepwell.ruins.Surveyor.seed(abyss);
-        var site=dev.deepwell.world.Landmark.forCell(seed,new Landform(seed),0,0,Stratum.SEA);
-        int side=player.squaredDistanceTo(Vec3d.ofCenter(site.point(18,-2,0)))<24*24?-18:18;
-        var from=site.point(side,-2,-3);
+        var land=new Landform(seed);
+        // The prediction depends on the field now. Use a live strong pocket
+        // in the open shaft at layer IV instead of empty overworld sky.
+        int x=land.centreX(0),z=land.centreZ(0);
+        Vec3d field=null;
+        for(int y=-8;y>-86;y--){
+            BlockPos at=new BlockPos(x+3,y,z+3);
+            var read=new Survey(abyss,at,0);
+            if(read.read(at).strength()<1.68||read.read(at.north()).strength()<1.68)continue;
+            boolean open=true;
+            for(var pos:BlockPos.iterate(at.add(-9,0,-10),at.add(2,2,6)))if(!abyss.isAir(pos)){open=false;break;}
+            if(open){field=new Vec3d(x-3.5,y,z+.5);break;}
+        }
+        require(field!=null,"No open field for the quill trial");
+        try(var trial=new SpeciesTrial(abyss)){
+            trial.spines(field,false);
+            trial.spines(field,true);
+        }
+        var site=dev.deepwell.world.Transect.frame(seed,land,Stratum.SEA);
+        int side=8;
+        var from=site.point(side,-137,-61);
         require(abyss.getClosestPlayer(from.getX()+.5,from.getY(),from.getZ()+.5,14,false)==null,
                 "Keep players out of the observation tank");
         try(var trial=new SpeciesTrial(abyss)){
-            trial.pool(from,site.point(side,-2,3));
+            // Historical lurefin regression only. No natural lurefin spawn or guide photo.
+            trial.pool(from,site.point(side,-137,-55));
             var city=dev.deepwell.world.Landmark.forCell(seed,new Landform(seed),0,0,Stratum.CITY);
             trial.ward(city.point(0,4,0));
         }
         Deepwell.LOG.info("[PLAYTEST] aerial fauna passed: dive, pincers, wall and roof cover, collision, vertical bite, membrane, village ward");
-        Deepwell.LOG.info("[PLAYTEST] fauna passed: spine prediction, poison, dodge, call, dive, submersion, dry target, decoy and darkness");
+        Deepwell.LOG.info("[PLAYTEST] fauna passed: spine prediction, poison, dodge, call, dive; legacy lurefin submersion, dry target, decoy and darkness");
     }

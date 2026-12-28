@@ -71,8 +71,8 @@ public final class AbyssGenerator extends ChunkGenerator {
                 scene.decorate();
                 understory.populate();
                 DigSites.generate(chunk, land, seed);
-                Monuments.generate(chunk,land,seed);
                 SiteBuilder.generate(chunk,land,seed);
+                NaturalSites.generate(chunk,land,seed);
                 Heightmap.populateHeightmaps(chunk, EnumSet.of(Heightmap.Type.OCEAN_FLOOR_WG, Heightmap.Type.WORLD_SURFACE_WG));
                 return chunk;
             } finally {
@@ -102,6 +102,6 @@ public final class AbyssGenerator extends ChunkGenerator {
                                 StructureAccessor sa, Chunk chunk, GenerationStep.Carver step) {}
     @Override public void populateEntities(ChunkRegion region) {}
     @Override public void getDebugHudText(List<String> text, NoiseConfig noise, BlockPos pos) {
-        text.add("来自深渊 " + Stratum.at(pos.getY()).numeral + " / " + (TOP - 1 - pos.getY()) + " m");
+        text.add("来自深渊 " + Stratum.at(pos.getY()).numeral + " / " + (Stratum.at(pos.getY())==Stratum.VORTEX?"15,500+":"~"+Transect.depth(pos.getY())) + " m");
     }
 }

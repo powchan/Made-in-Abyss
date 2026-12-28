@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "guided=false": {
       "model": "deepwell:block/cave_rope"
+    },
+    "guided=true": {
+      "model": "deepwell:block/hoist_cable"
     }
   }
 }

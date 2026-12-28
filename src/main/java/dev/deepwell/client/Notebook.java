@@ -18,14 +18,16 @@ import org.lwjgl.glfw.GLFW;
 
 /** Field notes are optional and local to the reader. No story or reward gates. */
 public final class Notebook extends Screen {
-    private static final int W = 306, H = 216, PAGES = 19;
-    private static final int[] CHAPTERS={0,5,9,13,15};
-    private static final String[] LANDMARK_ICONS={"rune","workshop","prize","guide","vault","landmark","imprint"};
-    private static final int PAPER = 0xFFEAE1C6, INK = 0x182B30, TEAL = 0x145C5F, GOLD = 0xA45D30;
+    private static final int W = 306, H = 234;
+    public static final int PAGES=33;
+    public static final int AREA_X=40, DEPTH_X=151, NOTE_X=219;
+    private static final int[] CHAPTERS={0,5,9,13,15,18};
+    private final ButtonWidget[] route=new ButtonWidget[7], chapters=new ButtonWidget[6];
+    private static final int PAPER = 0xFFF3EEE4, INK = 0x243744, TEAL = 0x31546A, GOLD = 0x963D32;
     private final float grace, limit, seconds;
     private final int known, visited, mail;
     private final boolean strict;
-    private int page, x, y;
+    private int page, x, y, top;
     private ItemStack hover;
     private ButtonWidget prev, next;
 
@@ -46,18 +48,30 @@ public final class Notebook extends Screen {
 
     @Override protected void init() {
         x = (width - W) / 2;
-        y = (height - H) / 2;
+        top = (height - H) / 2;
+        y = top + 18;
+        for(int i=0;i<chapters.length;i++){
+            final int index=i;
+            chapters[i]=addDrawableChild(ButtonWidget.builder(Text.translatable("deepwell.book.tab."+i),
+                    b -> turn(CHAPTERS[index]-page)).dimensions(x+10+i*48,top+28,46,18).build());
+        }
+        for(int i=0;i<route.length;i++){
+            final int index=i;
+            route[i]=addDrawableChild(ButtonWidget.builder(Text.translatable("deepwell.book.go"),
+                    b -> turn(19+index*2-page)).dimensions(x+250,y+36+21*i,45,17).build());
+        }
         prev = addDrawableChild(ButtonWidget.builder(Text.translatable("deepwell.book.prev"), b -> turn(-1))
-                .dimensions(x+10,y+H-26,70,18).build());
+                .dimensions(x+10,top+H-26,70,18).build());
         next = addDrawableChild(ButtonWidget.builder(Text.translatable("deepwell.book.next"), b -> turn(1))
-                .dimensions(x+W-80,y+H-26,70,18).build());
+                .dimensions(x+W-80,top+H-26,70,18).build());
         addDrawableChild(ButtonWidget.builder(Text.translatable("gui.done"), b -> close())
-                .dimensions(x+W/2-28,y+H-26,56,18).build());
+                .dimensions(x+W/2-28,top+H-26,56,18).build());
         turn(0);
     }
 
     private void turn(int delta) {
         page = Math.max(0,Math.min(PAGES-1,page+delta));
+        for(var button:route)button.visible=page==18;
         prev.active = page > 0;
         next.active = page < PAGES-1;
     }
@@ -67,7 +81,7 @@ public final class Notebook extends Screen {
             turn(key == GLFW.GLFW_KEY_RIGHT ? 1 : -1);
             return true;
         }
-        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_5) {
+        if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_6) {
             turn(CHAPTERS[key-GLFW.GLFW_KEY_1]-page);
             return true;
         }
@@ -80,15 +94,20 @@ public final class Notebook extends Screen {
 
     @Override public void renderBackground(DrawContext d,int mx,int my,float dt) {
         super.renderBackground(d,mx,my,dt);
+        int y=top;
         d.fill(x+3,y+4,x+W+3,y+H+4,0x990A1017);
-        d.fill(x-2,y-2,x+W+2,y+H+2,0xFF372D2C);
+        d.fill(x-2,y-2,x+W+2,y+H+2,0xFF283A48);
         d.fill(x,y,x+W,y+H,PAPER);
-        d.drawBorder(x+3,y+3,W-6,H-6,0xFFB69F79);
-        d.fill(x+4,y+4,x+W-4,y+29,0xFF14383D);
-        d.drawText(textRenderer,Text.translatable("deepwell.book." + page),x+12,y+12,0xF9E8BF,false);
+        d.drawBorder(x+3,y+3,W-6,H-6,0xFFA9B3B5);
+        d.fill(x+4,y+4,x+W-4,y+29,0xFF405A6B);
+        d.drawText(textRenderer,Text.translatable("deepwell.book." + page),x+12,y+12,0xFFFBED,false);
         String count=(page+1)+" / "+PAGES;
-        d.drawText(textRenderer,count,x+W-12-textRenderer.getWidth(count),y+12,0x7CE9D5,false);
-        d.fill(x+10,y+183,x+W-10,y+184,0xFFB69F79);
+        d.drawText(textRenderer,count,x+W-12-textRenderer.getWidth(count),y+12,0xEAD6AE,false);
+        d.fill(x+10,y+201,x+W-10,y+202,0xFFA9B3B5);
+        d.fill(x+4,y+4,x+8,y+28,0xFFBA594B);
+        int tab=0;
+        for(int i=1;i<CHAPTERS.length;i++)if(page>=CHAPTERS[i])tab=i;
+        d.fill(x+10+48*tab,y+47,x+56+48*tab,y+49,0xFFB04739);
     }
 
     @Override public void render(DrawContext d,int mx,int my,float dt) {
@@ -115,21 +134,21 @@ public final class Notebook extends Screen {
             }
             case 3 -> {
                 recipe(d,mx,my,13,37,Catalog.ROPE.asItem(),8, null,Items.STRING,null,null,Items.STRING,null,null,Items.STRING,null);
-                recipe(d,mx,my,163,37,Content.CHIME,1, null,Content.STAR,null,
-                        Items.GOLD_INGOT,Content.PRISM,Items.GOLD_INGOT, null,Items.FEATHER,null);
+                recipe(d,mx,my,163,37,Catalog.HEATER.asItem(),1,null,Content.ECHO,null,
+                        Items.BRICK,Catalog.SHARD,Items.BRICK,null,Items.COPPER_INGOT,null);
                 paragraph(d,111,Text.translatable("deepwell.book.advanced"),INK);
             }
             case 4 -> {
                 int row = y + 36;
                 for (var band : Stratum.values()) {
-                    d.fill(x+10,row,x+W-10,row+18,band.ordinal()%2==0 ? 0xFFDCD3B9 : 0xFFEAE1C6);
+                    d.fill(x+10,row,x+W-10,row+18,band.ordinal()%2==0 ? 0xFFE2E5E2 : 0xFFF3EEE4);
                     d.fill(x+10,row,x+13,row+18,0xFF000000|band.color);
                     boolean seen = (visited & 1<<band.ordinal()) != 0;
                     d.drawText(textRenderer,band.numeral,x+17,row+5,seen ? TEAL : GOLD,false);
-                    if (seen) d.fill(x+15,row+15,x+34,row+16,0xFF1A7760);
-                    d.drawText(textRenderer,Text.translatable(band.key()),x+40,row+5,TEAL,false);
-                    d.drawText(textRenderer,band.top()+" ~ "+band.bottom(),x+135,row+5,INK,false);
-                    d.drawText(textRenderer,Text.translatable("deepwell.note."+band.id),x+219,row+5,INK,false);
+                    if (seen) d.fill(x+15,row+15,x+34,row+16,0xFF954238);
+                    d.drawText(textRenderer,Text.translatable(band==Stratum.CITY?"deepwell.book.city_short":band.key()),x+AREA_X,row+5,TEAL,false);
+                    d.drawText(textRenderer,band.top()+" ~ "+band.bottom(),x+DEPTH_X,row+5,INK,false);
+                    d.drawText(textRenderer,Text.translatable("deepwell.note."+band.id),x+NOTE_X,row+5,INK,false);
                     row+=21;
                 }
             }
@@ -157,11 +176,11 @@ public final class Notebook extends Screen {
             case 8 -> {
                 recipe(d,mx,my,13,37,Catalog.POT.asItem(),1, null,null,null,Items.IRON_INGOT,null,Items.IRON_INGOT,
                         null,Items.COPPER_INGOT,null);
-                recipe(d,mx,my,163,37,Catalog.ROPE.asItem(),8, null,Items.STRING,null,null,Items.STRING,null,null,Items.STRING,null);
+                recipe(d,mx,my,163,37,Catalog.STONE_LIGHT.asItem(),2,null,null,null,Content.ECHO,Items.GLOWSTONE_DUST,Items.AMETHYST_SHARD,null,null,null);
                 paragraph(d,111,Text.translatable("deepwell.book.cook"),INK);
             }
             case 9 -> {
-                note(d,mx,my,39,Catalog.BERRY,"forest");
+                note(d,mx,my,39,Catalog.MIST_BUD.asItem(),"forest");
                 note(d,mx,my,86,Catalog.SPINE,"spines");
                 note(d,mx,my,133,Catalog.SHELL,"shell");
             }
@@ -194,27 +213,52 @@ public final class Notebook extends Screen {
                 note(d,mx,my,133,Band.at(0).item("helmet"),"suit");
             }
             case 17 -> {
-                note(d,mx,my,39,Band.at(0).item("guide"),"runestone");
-                note(d,mx,my,86,Band.at(0).item("vault"),"chest");
+                note(d,mx,my,39,Band.CHART,"runestone");
+                note(d,mx,my,86,Catalog.RIM_SEAL.asItem(),"chest");
                 note(d,mx,my,133,Band.at(0).item("imprint"),"map");
             }
             case 18 -> {
                 for (var layer : Stratum.values()) {
                     var band=Band.of(layer);
                     int yy=y+35+21*band.index();
-                    if(band.index()%2==0)d.fill(x+10,yy,x+W-10,yy+19,0xFFDCD3B9);
+                    if(band.index()%2==0)d.fill(x+10,yy,x+247,yy+19,0xFFE2E5E2);
                     d.fill(x+10,yy,x+13,yy+19,0xFF000000|layer.color);
                     d.drawText(textRenderer,layer.numeral,x+17,yy+5,TEAL,false);
-                    d.drawText(textRenderer,Text.translatable("deepwell.hall."+layer.id),x+39,yy+5,INK,false);
-                    int xx=x+157;
-                    for(String name : LANDMARK_ICONS) {
-                        slot(d,mx,my,xx,yy+1,band.item(name));
-                        xx+=20;
-                    }
+                    d.drawText(textRenderer,Text.translatable("deepwell.book.area."+layer.id),x+39,yy+5,INK,false);
+                    d.drawText(textRenderer,"Y "+layer.top()+" / "+layer.bottom(),x+163,yy+5,TEAL,false);
+                }
+            }
+            default -> {
+                for(int i=0;i<3;i++){
+                    int row=37+i*48;
+                    if(i==1)d.fill(x+10,y+row-3,x+W-10,y+row+42,0xFFE0E7E8);
+                    note(d,mx,my,row,travelIcon(page-19,i),"page."+page+"."+i);
                 }
             }
         }
         if (!hover.isEmpty()) d.drawItemTooltip(textRenderer, hover, mx, my);
+    }
+
+    private Item travelIcon(int leaf,int row) {
+        var layer=Stratum.values()[leaf/2];
+        if((leaf&1)==0 && row==0)return Band.of(layer).item("landmark");
+        if((leaf&1)==0 && row==1)return Band.CHART;
+        return switch(leaf){
+            case 0 -> Catalog.ROPE.asItem();
+            case 1 -> row==0?Catalog.WHISTLES.get(0):row==1?Catalog.SEALED:Catalog.SILK_LINE.asItem();
+            case 2 -> Catalog.UPSTREAM.asItem();
+            case 3 -> row==0?Catalog.SCOPE.asItem():row==1?Catalog.FLUFF:FieldJournal.BOOK;
+            case 4 -> Catalog.ROOT.asItem();
+            case 5 -> row==0?Catalog.FRUIT:row==1?Catalog.PITCHER.asItem():Items.SHIELD;
+            case 6 -> Band.of(layer).item("leaf");
+            case 7 -> row==0?Catalog.SPINE:row==1?Catalog.WATER_CAP.asItem():Catalog.NEST.asItem();
+            case 8 -> Catalog.relic(Relic.LIFE_STONE);
+            case 9 -> row==0?Catalog.WHISTLES.get(3):row==1?Catalog.WHISTLES.get(4):Catalog.CRADLE.asItem();
+            case 10 -> Catalog.IRON_RAIN.asItem();
+            case 11 -> row==0?Catalog.SAMPLE:row==1?Catalog.SPRING_EGG:Catalog.TOLL.asItem();
+            case 12 -> Catalog.RIB.asItem();
+            default -> row==0?Catalog.ORGAN.asItem():row==1?Catalog.BOAT:Catalog.relic(Relic.IRON_SHEARS);
+        };
     }
 
     private static String format(float n) {
@@ -227,20 +271,21 @@ public final class Notebook extends Screen {
 
     private void note(DrawContext d,int mx,int my,int dy,Item item,String name) {
         slot(d,mx,my,x+14,y+dy+4,item);
-        paragraph(d,dy,Text.translatable("deepwell.book."+name),dy==86 ? TEAL:INK,38);
+        paragraph(d,dy,Text.translatable("deepwell.book."+name),dy==86||dy==85 ? TEAL:INK,38);
     }
 
     private void catalogue(DrawContext d,int mx,int my,int start) {
-        var all=Relic.values();
-        paragraph(d,38,Text.translatable("deepwell.book.index",Integer.bitCount(known & ~Relic.ABYSS_CROWN.bit),Integer.bitCount(visited)),TEAL);
-        for (int i=start; i<Math.min(all.length,start+8); i++) {
-            var relic=all[i];
-            if (relic==Relic.ABYSS_CROWN) continue;
+        var all=Relic.JOURNAL;
+        paragraph(d,38,Text.translatable("deepwell.book.index",Relic.counted(known),Integer.bitCount(visited)),TEAL);
+        for (int i=start; i<Math.min(all.size(),start+8); i++) {
+            var relic=all.get(i);
             boolean found=(known & relic.bit)!=0;
             int xx=x+13+(i%2)*142, yy=y+60+((i-start)/2)*26;
-            d.fill(xx,yy,xx+138,yy+21,found ? 0xFFC9D8BB:0xFFE2D6B8);
+            d.fill(xx,yy,xx+138,yy+21,found ? 0xFFCDDFDD:0xFFE3DED2);
             slot(d,mx,my,xx+2,yy+2,Catalog.relic(relic));
-            d.drawText(textRenderer,Catalog.relic(relic).getName(),xx+23,yy+7,found ? TEAL:INK,false);
+            String label=Catalog.relic(relic).getName().getString();
+            if(textRenderer.getWidth(label)>90)label=textRenderer.trimToWidth(label,81)+"…";
+            d.drawText(textRenderer,label,xx+23,yy+7,found ? TEAL:INK,false);
             d.drawText(textRenderer,Stratum.values()[i/2].numeral,xx+116,yy+7,GOLD,false);
         }
         paragraph(d,167,Text.translatable("deepwell.book.hover"),GOLD);

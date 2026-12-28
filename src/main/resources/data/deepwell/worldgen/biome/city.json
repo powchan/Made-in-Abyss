@@ -3,12 +3,12 @@
   "temperature": 1.4,
   "downfall": 0.3,
   "effects": {
-    "fog_color": 11173710,
-    "sky_color": 14195032,
-    "water_color": 4497053,
-    "water_fog_color": 2575431,
-    "grass_color": 13216870,
-    "foliage_color": 13732166,
+    "fog_color": 12098174,
+    "sky_color": 13217418,
+    "water_color": 5280395,
+    "water_fog_color": 2903114,
+    "grass_color": 11509353,
+    "foliage_color": 11239766,
     "particle": {
       "probability": 0.002,
       "options": {
@@ -24,22 +24,8 @@
   },
   "spawners": {
     "monster": [],
-    "ambient": [
-      {
-        "type": "minecraft:bat",
-        "weight": 10,
-        "minCount": 1,
-        "maxCount": 3
-      }
-    ],
-    "creature": [
-      {
-        "type": "deepwell:city_lucky",
-        "weight": 26,
-        "minCount": 1,
-        "maxCount": 2
-      }
-    ]
+    "ambient": [],
+    "creature": []
   },
   "spawn_costs": {},
   "carvers": {},

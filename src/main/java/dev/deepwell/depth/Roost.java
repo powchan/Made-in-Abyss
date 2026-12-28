@@ -22,7 +22,12 @@ public final class Roost extends Block {
     Roost(Band b){super(Settings.copy(Blocks.OAK_PLANKS).strength(1));band=b;}
     @Override public ActionResult onUse(BlockState state,World world,BlockPos p,PlayerEntity player,Hand hand,BlockHitResult hit) {
         ItemStack offering=player.getStackInHand(hand);
-        if(!offering.isOf(band.item("fruit"))||!player.canModifyBlocks())return ActionResult.PASS;
+        var bait=switch(band.layer){
+            case FAULT,CITY -> dev.deepwell.explore.Catalog.FRUIT;
+            case SEA -> net.minecraft.item.Items.KELP;
+            default -> band.item("fruit");
+        };
+        if(!offering.isOf(bait)||!player.canModifyBlocks())return ActionResult.PASS;
         if(world instanceof ServerWorld w) {
             if(!Deepwell.inside(w)||Stratum.at(p.getY())!=band.layer) {
                 player.sendMessage(Text.translatable("deepwell.wild.nest"),true);

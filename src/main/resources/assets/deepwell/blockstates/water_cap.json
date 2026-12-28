@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=true": {
+      "model": "deepwell:block/water_cap"
+    },
+    "ripe=false": {
+      "model": "deepwell:block/water_cap_bud"
+    }
+  }
+}

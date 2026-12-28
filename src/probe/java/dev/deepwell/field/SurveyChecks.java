@@ -92,7 +92,7 @@ public final class SurveyChecks implements FabricGameTest {
             sites.add(new BlockPos(x,y,z));
         Collections.shuffle(sites,new Random(246810L));
         for (int x=3;x<=6;x++) for (int z=3;z<=6;z++) w.getChunk(x,z);
-        var model = new FieldModel(w.getSeed(),Expeditions.config().stratumStrength);
+        var model = new FieldModel(dev.deepwell.ruins.Surveyor.seed(w),Expeditions.config().stratumStrength);
         int placed=0;
         for(int n:new int[]{0,64,512,4096}) {
             while (placed<n) {

@@ -1,23 +1,7 @@
 """Equipment, provisions and gathering options. All output under deepwell."""
 from makers import *
-bonus=B.parse("""
-深渊套装 · 饱食度不低于 14 时，在地面赶路获得速度。|Abyss set · Walk faster on solid ground with 14 or more hunger points.
-深渊套装 · 潜行令普通深渊猎手更难发现你。离得过近仍会被发现。|Abyss set · Sneak past common hunters unless very close.
-深渊套装 · 下落时潜行张开滑翼，获得短暂缓降。|Abyss set · Sneak while falling to spread gliding vanes.
-深渊套装 · 每秒清除中毒，仍会承受直接伤害。|Abyss set · Cleanse poison every second. Direct damage still applies.
-深渊套装 · 头部没入水中时补氧，减轻冻结。|Abyss set · Refill air while submerged and resist freezing.
-深渊套装 · 副手持有价值珠时获得急迫Ⅱ。|Abyss set · Gain Haste II while carrying a value pearl in your offhand.
-深渊套装 · 潜行解除漂浮并压低坠速。仍会受上升负荷影响。|Abyss set · Crouch to cancel levitation and brake a fall. Does not cancel ascent strain.
-""")
-edge=B.parse("""
-命中敌怪为它标上 6 秒发光轮廓。|A hit outlines a hostile for 6 s.
-命中正在蓄力的普通深渊猎手可打断它，受打断抗性限制。|Interrupt a charging common hunter on hit. Respects stagger immunity.
-腾空命中敌怪时将它额外击退。|Airborne hits knock hostiles farther back.
-命中敌怪使其中毒 4 秒。|Poison a hostile for 4 s on hit.
-命中敌怪积累冻结并使其短暂迟缓。|Chill a hostile and slow it briefly.
-命中敌怪令它暂时虚弱，抢出换装备的时间。|Weaken a hostile on hit, buying time to switch equipment.
-命中敌怪使其短暂漂浮。深渊首领免疫此效果。|Briefly lift a hostile on hit. Elders are immune.
-""")
+bonus=[["穿齐四件，细丝绊不住脚。踩到触毛仍会惊动后光牙。","The full set prevents snare slowness. Stepping on a thread still alerts its owner."],["穿齐四件，潜行时猎手要靠近些才能发现你。","Wear all four pieces and sneak to stay out of a hunter’s sight a little longer."],["穿齐四件，踩进诱捕植物也能慢慢往外挪。别在里面逗留。","The full set makes it easier to escape a pitcher. It can still hurt you."],["穿齐四件，兽毒的持续时间减半。已经中的毒要另行处理。","The full set halves the duration of new venom attacks. It cannot cure existing poison."],["穿齐四件可减轻冻结。潜水前记得找好换气点。","The full set slows freezing. Plan a place to surface before diving."],["穿齐四件，铁雨伤害减半。先找屋檐。","The full set halves iron rain damage. Look for a roof."],["穿齐四件，踩中气孔后的眩晕时间减半。上升前仍要献上遗物。","The full set halves vertigo from a vent. You still need an offering before climbing."]]
+edge=[["适合井口附近的短程探窟。损坏后用青萤铜锭修补。","A light blade for the rim. Repair it with matching ingots."],["抓住蓄力的空当出手，能打断部分猎手的攻击。","A well-timed strike can interrupt a hunter winding up an attack."],["腾空击中敌怪时能把它推得更远。先留好落脚处。","An airborne hit pushes a hostile farther back. Check your landing first."],["适合在狭窄杯沿防身。棘针兽出刺前记得变向。","For close quarters. Sidestep just before the spines launch."],["在冰面上动手前，先看看身后的浮冰有没有裂开。","Check for cracks in the floe before backing away."],["带进市场前收起来，伤到商贩会引发清算。","Sheathe it in the market. Injuring a trader starts balancing."],["留意头顶的掠影。剑可以修，回程用的遗物要留好。","Watch for movement overhead. Keep a rare relic for the return."]]
 meals=B.parse("""
 风铃果脯|Candied Bellberry|铃穗菇串|Bellberry Skewer|烟熏菇串|Smoked Bellberry Skewer|速度 45 秒|Speed for 45 s
 倒蜜糖块|Pitcher Candy|蜜渍菌串|Honey Cap Skewer|炭烤蜜菌串|Glazed Honey Cap Skewer|夜视 90 秒|Night Vision for 90 s
@@ -48,9 +32,8 @@ def add(i,band):
     def make(out,n,source,pattern=None,suffix='',method='crafting'):
         recipe(k(out)+suffix,k(out),n,[a[1:] if a.startswith('@') else a if ':' in a else k(a) for a in source.split()],pattern,method)
     item('binding','base',lbl(m,'绑件','Fitting'))
-    # Either channel produces two fittings. Every local fauna material also has a use in call seals.
-    make('binding',2,'ingot ingot fiber wild_coat',suffix='_forage')
-    make('binding',2,'ingot ingot fiber wild_fang',suffix='_hunt')
+    import supplies
+    supplies.add(i)
     for part,cn,en,pattern in [
         ('helmet','头盔','Helmet',['ABA','A A']),
         ('chestplate','胸甲','Chestplate',['A A','ABA','AAA']),
@@ -71,7 +54,8 @@ def add(i,band):
         else:make(kind,1,'ingot binding minecraft:stick',pattern)
     item('ration','ration',g[0:2],('干粮 · 恢复 5 点饥饿值，进食较快。','Ration · Eat quickly and restore 5 hunger.'))
     item('skewer','tip',g[2:4],('用营火、烟熏炉或熔炉烤熟。','Cook on a campfire, in a smoker or furnace.'))
-    item('meal','meal',g[4:6],('恢复 9 点饥饿值，'+g[6]+'。','Restore 9 hunger. '+g[7]+'.'))
+    item('meal','meal',g[4:6],('趁热吃，恢复 9 点饥饿值。','Best served warm. Restores 9 hunger.'))
+    if i not in supplies.FARMS:return
     make('ration',2,'fruit fruit minecraft:wheat minecraft:sugar')
     make('skewer',1,'fruit mushroom leaf minecraft:stick')
     make('meal',1,'skewer',suffix='_furnace',method='smelting')

@@ -1,9 +1,9 @@
 package dev.deepwell;
 
 import dev.deepwell.field.Ascent;
-import dev.deepwell.field.FieldModel;
-import dev.deepwell.field.FieldModel.Bearing;
-import dev.deepwell.field.FieldModel.Relay;
+import dev.deepwell.field.HistoricalField;
+import dev.deepwell.field.HistoricalField.Bearing;
+import dev.deepwell.field.HistoricalField.Relay;
 import dev.deepwell.world.Stratum;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MechanicsTest {
     private final Tuning cfg = new Tuning();
-    private final FieldModel field = new FieldModel(74633, cfg.stratumStrength);
+    private final HistoricalField field = new HistoricalField(74633, cfg.stratumStrength);
 
     private Ascent climb() { return new Ascent(cfg.freeRise, cfg.strainPerPulse, cfg.restTicks); }
 
@@ -136,7 +136,7 @@ class MechanicsTest {
     }
 
     @Test void variationSeedAndDeepStrengthAreMeaningful() {
-        var other = new FieldModel(123, cfg.stratumStrength);
+        var other = new HistoricalField(123, cfg.stratumStrength);
         double previous = 0;
         for (Stratum band : Stratum.values()) {
             double sum = 0, low = 999, high = 0;
@@ -148,7 +148,7 @@ class MechanicsTest {
                     count++;
                     low = Math.min(s, low);
                     high = Math.max(s, high);
-                    assertTrue(s > 0 && s < 2 * FieldModel.TALL_CAPACITY);
+                    assertTrue(s > 0 && s < 2 * HistoricalField.TALL_CAPACITY);
                 }
             }
             assertTrue(high - low > .35);

@@ -48,7 +48,7 @@ public final class PotBlock extends Block {
         return switch (meal) { case 4 -> Catalog.HERB_SOUP; case 5 -> Catalog.SALT_STEW; default -> Catalog.CRAB_POT; };
     }
     private static boolean heated(WorldView world, BlockPos pos) {
-        return CampfireBlock.isLitCampfire(world.getBlockState(pos.down()));
+        return HeatStone.heated(world.getBlockState(pos.down()));
     }
 
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
@@ -91,7 +91,7 @@ public final class PotBlock extends Block {
 
     @Override public BlockState getStateForNeighborUpdate(BlockState state, Direction direction, BlockState neighbor,
             WorldAccess world, BlockPos pos, BlockPos other) {
-        if (direction == Direction.DOWN && state.get(MEAL) > 0 && state.get(MEAL) < 4 && CampfireBlock.isLitCampfire(neighbor))
+        if (direction == Direction.DOWN && state.get(MEAL) > 0 && state.get(MEAL) < 4 && HeatStone.heated(neighbor))
             world.scheduleBlockTick(pos, this, 160);
         return state;
     }

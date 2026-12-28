@@ -2,14 +2,12 @@ package dev.deepwell.depth;
 
 import com.google.gson.*;
 import dev.deepwell.Deepwell;
-import dev.deepwell.explore.Catalog;
 import dev.deepwell.item.ExplorerItem;
 import dev.deepwell.wild.Hunter;
 import dev.deepwell.world.Stratum;
 import java.util.*;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.*;
-import net.minecraft.entity.effect.*;
 import net.minecraft.entity.mob.HostileEntity;
 import net.minecraft.item.*;
 import net.minecraft.recipe.Ingredient;
@@ -61,20 +59,8 @@ public final class Gear implements ToolMaterial {
             case "pickaxe" -> new PickaxeItem(this,1,-2.8f,settings);
             case "hoe" -> new HoeItem(this,-(int)s.attack,-.5f,settings);
             case "ration" -> new ExplorerItem(settings.food(new FoodComponent.Builder().hunger(5).saturationModifier(.6f).snack().build()));
-            case "meal" -> new ExplorerItem(settings.food(new FoodComponent.Builder().hunger(9).saturationModifier(.75f)
-                    .alwaysEdible().statusEffect(meal(),1).build()));
+            case "meal" -> new ExplorerItem(settings.food(new FoodComponent.Builder().hunger(9).saturationModifier(.75f).build()));
             default -> throw new IllegalArgumentException(k);
-        };
-    }
-    private StatusEffectInstance meal(){
-        return switch(band.layer){
-            case RIM -> new StatusEffectInstance(StatusEffects.SPEED,900);
-            case FOREST -> new StatusEffectInstance(StatusEffects.NIGHT_VISION,1800);
-            case FAULT -> new StatusEffectInstance(StatusEffects.JUMP_BOOST,900,1);
-            case GOBLETS -> new StatusEffectInstance(StatusEffects.REGENERATION,160,1);
-            case SEA -> new StatusEffectInstance(StatusEffects.DOLPHINS_GRACE,900);
-            case CITY -> new StatusEffectInstance(StatusEffects.ABSORPTION,1800,1);
-            case VORTEX -> new StatusEffectInstance(StatusEffects.RESISTANCE,900);
         };
     }
     private static final class Piece extends ArmorItem {
@@ -88,21 +74,11 @@ public final class Gear implements ToolMaterial {
         @Override public boolean postHit(ItemStack stack,LivingEntity target,LivingEntity attacker){
             if(!target.getWorld().isClient&&target.isAlive()&&target instanceof HostileEntity){
                 switch(layer){
-                    case RIM->target.addStatusEffect(new StatusEffectInstance(StatusEffects.GLOWING,120));
+                    case RIM,GOBLETS,SEA,CITY,VORTEX -> { /* Ordinary, enchantable blades. */ }
                     case FOREST->{if(target instanceof Hunter h&&!h.kind().boss)h.interrupt(false);}
                     case FAULT->{
                         if(!attacker.isOnGround()&&!attacker.isTouchingWater())
                             target.takeKnockback(.85,attacker.getX()-target.getX(),attacker.getZ()-target.getZ());
-                    }
-                    case GOBLETS->target.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80));
-                    case SEA->{
-                        target.setFrozenTicks(Math.min(230,target.getFrozenTicks()+70));
-                        target.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS,40));
-                    }
-                    case CITY->target.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS,60));
-                    case VORTEX->{
-                        if(!(target instanceof Hunter h&&h.kind().boss)&&!target.hasStatusEffect(StatusEffects.LEVITATION))
-                            target.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION,22));
                     }
                 }
             }
@@ -117,31 +93,19 @@ public final class Gear implements ToolMaterial {
                 &&p.getEquippedStack(EquipmentSlot.LEGS).isOf(b.item("leggings"))
                 &&p.getEquippedStack(EquipmentSlot.FEET).isOf(b.item("boots"))?b.layer:null;
     }
-    private static void aid(ServerPlayerEntity p,StatusEffect effect,int duration,int power){
-        var old=p.getStatusEffect(effect);
-        if(old==null||old.getAmplifier()<power||old.getAmplifier()==power&&old.getDuration()<duration/2)
-            p.addStatusEffect(new StatusEffectInstance(effect,duration,power,true,false,true));
+    /** A lining reduces exposure at the source. It never dispels an active
+     * effect, replenishes air or issues a new potion every few ticks. */
+    public static int venomTicks(LivingEntity wearer,int duration) {
+        return worn(wearer)==Stratum.GOBLETS?(duration+1)/2:duration;
     }
-    /** Called by the existing Abyss tracker only. At most four equipment lookups, no area scans. */
+    public static float ironDamage(LivingEntity wearer) {
+        return worn(wearer)==Stratum.CITY?1.5f:3f;
+    }
+    public static int echoTicks(LivingEntity wearer) {
+        return worn(wearer)==Stratum.VORTEX?48:96;
+    }
     public static void tick(ServerPlayerEntity p){
-        var layer=worn(p);
-        if(layer==null)return;
-        switch(layer){
-            case RIM->{if(p.isOnGround()&&p.getHungerManager().getFoodLevel()>=14)aid(p,StatusEffects.SPEED,44,0);}
-            case FOREST->{} // Read only when a wild hunter chooses a target.
-            case FAULT->{if(p.isSneaking()&&p.getVelocity().y<-.2)aid(p,StatusEffects.SLOW_FALLING,22,0);}
-            case GOBLETS->{if(p.age%20==0)p.removeStatusEffect(StatusEffects.POISON);}
-            case SEA->{
-                if(p.isSubmergedInWater()&&p.getAir()<p.getMaxAir()-10)p.setAir(p.getMaxAir());
-                if(p.getFrozenTicks()>0)p.setFrozenTicks(Math.max(0,p.getFrozenTicks()-4));
-            }
-            case CITY->{if(p.getOffHandStack().isOf(Catalog.PEARL))aid(p,StatusEffects.HASTE,44,1);}
-            case VORTEX->{
-                if(p.isSneaking()){
-                    p.removeStatusEffect(StatusEffects.LEVITATION);
-                    if(p.getVelocity().y<-.6)aid(p,StatusEffects.SLOW_FALLING,16,0);
-                }
-            }
-        }
+        if(p.getFrozenTicks()>0&&worn(p)==Stratum.SEA)
+            p.setFrozenTicks(Math.max(0,p.getFrozenTicks()-4));
     }
 }

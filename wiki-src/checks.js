@@ -44,7 +44,8 @@
         }
         if(k==='home'||k==='settings'){
           const pick=(id,value)=>{by(id).value=value;by(id).dispatchEvent(new Event('change'))}
-          const stem='https://github.com/powchan/Made-in-Abyss/releases/download/v2.1.0/Made-in-Abyss-2.1.0-'
+          const version=DB.downloads[0].version
+          const stem='https://github.com/powchan/Made-in-Abyss/releases/download/v'+version+'/Made-in-Abyss-'+version+'-'
           t(by('build-guide').getAttribute('href')===(DB.web?stem+'Guide.pdf':'来自深渊-探窟入门.pdf'),'guide link')
           t(by('build-wiki').href===(DB.web?stem+'Wiki.zip':'https://powchan.github.io/made-in-abyss/wiki/'),'Wiki link')
           const original=[by('build-minecraft').value,by('build-loader').value]

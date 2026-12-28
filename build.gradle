@@ -128,7 +128,7 @@ def driver = tasks.register('clientDriver', Jar) {
     archiveFileName = 'client-driver-dev.jar'
     destinationDirectory = layout.buildDirectory.dir('probe')
     from(sourceSets.probe.output.classesDirs) {
-        include '**/ClientProbe*.class', '**/WorldProbe*.class', '**/ExpeditionProbe*.class', '**/MigrationProbe*.class', '**/AtlasProbe*.class', '**/LoadoutProbe*.class', '**/RouteProbe*.class'
+        include '**/ClientProbe*.class', '**/WorldProbe*.class', '**/ExpeditionProbe*.class', '**/MigrationProbe*.class', '**/PreviewMigrationProbe*.class', '**/AtlasProbe*.class', '**/LoadoutProbe*.class', '**/RouteProbe*.class'
     }
     from('src/packagedProbe')
 }

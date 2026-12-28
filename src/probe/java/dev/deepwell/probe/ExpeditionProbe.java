@@ -71,7 +71,25 @@ public final class ExpeditionProbe extends ClientProbe {
     }
     private static Vec3d feet(BlockPos p) { return Vec3d.ofBottomCenter(p); }
     static void verifyFreshChunk(ServerWorld world) {
-        nearest(world,Stratum.RIM,new BlockPos(1536,248,0));
+        // 2.1 repeated its well far beyond the landing. Generate fresh far-away
+        // chunks at multiples of that spacing and inspect the actual column in
+        // each layer. A discovery out here would now indicate a regression.
+        long seed=AbyssGenerator.seed(world.getChunkManager().getNoiseConfig());
+        var land=new Landform(seed);
+        int checks=0;
+        for(int[] offset:new int[][]{{1536,0},{-9*Landform.PITCH,0},{0,9*Landform.PITCH}}) {
+            int x=offset[0],z=offset[1];
+            var chunk=world.getChunk(x>>4,z>>4);
+            for(Stratum layer:Stratum.values()) {
+                require(Prospect.plan(seed,land,x>>4,z>>4,layer)==null,"Repeated site in "+layer);
+                for (int y=layer.bottom()+1;y<=layer.bottom()+40;y++) {
+                    var pos=new BlockPos(x,y,z);
+                    require(!chunk.getBlockState(pos).isAir(),"Repeated opening at "+pos);
+                    checks++;
+                }
+            }
+        }
+        Deepwell.LOG.info("[PLAYTEST] fresh distant terrain: {} solid samples across seven layers",checks);
     }
 
     @Override protected void step(MinecraftClient mc) throws Exception {
@@ -178,7 +196,7 @@ public final class ExpeditionProbe extends ClientProbe {
                 mc.options.sneakKey.setPressed(false);
                 if (!(mc.currentScreen instanceof Notebook book))return;
                 photo(mc,String.format("book-%02d",page+1));
-                if (++page<19) {
+                if (++page<Notebook.PAGES) {
                     book.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0);
                     wait=4;
                 } else {

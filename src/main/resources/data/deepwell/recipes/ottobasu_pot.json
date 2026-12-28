@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "deepwell:ottobasu_meat"
+    },
+    {
+      "item": "deepwell:sea_salt"
+    },
+    {
+      "item": "minecraft:carrot"
+    }
+  ],
+  "result": {
+    "item": "deepwell:ottobasu_pot",
+    "count": 1
+  }
+}

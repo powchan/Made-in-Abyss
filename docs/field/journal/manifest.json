@@ -1,0 +1,121 @@
+{
+  "version": "2.2.0-beta.5",
+  "game": "1.20.4",
+  "loader": "Fabric",
+  "jar": "Made-in-Abyss-1.20.4-Fabric-2.2.0-beta.5.jar",
+  "sha256": "afcde88bf1565e79b46295c6ddd751fb88926be93a978f4e65cb5454e0638361",
+  "pages": {
+    "forest_carrion": {
+      "page": 67,
+      "sha256": "835ccfb8b83a7ed8c7ec4672329dd58dc1f948f6d50f6147269843a8de8a9fe2"
+    },
+    "goblets_orbpiercer": {
+      "page": 68,
+      "sha256": "a7f312f8c1ca7bb5e0ce3bf5df77f39c9ce87e4ca3d46975e37ce1802b1f7a97"
+    },
+    "city_weaver": {
+      "page": 70,
+      "sha256": "7e2e1a970d68811d10376b99b02ad95af7b16007b01a82a013aecfa9bd3817f5"
+    },
+    "city_cook": {
+      "page": 71,
+      "sha256": "a6a1aaaa560fc3850910c2712843e446ec6b5b335f04f5a3ab083de4d9513e9d"
+    },
+    "city_turbinid": {
+      "page": 72,
+      "sha256": "5612c1e8465d0695586b364cd648346b2c61b4d2a1deed1f4201daafa17f4b6a"
+    },
+    "rim_crimsonjaw": {
+      "page": 73,
+      "sha256": "81e83aa9c7bd4a498f3c7634aafaaa3f52160ca20e8adce26922ca96f828fe3e"
+    },
+    "city_mist": {
+      "page": 74,
+      "sha256": "10d3621bf95d22997b919a8ab0a178ce70d9388ea1b85941f3956a5f7fd6caf3"
+    },
+    "rim_hammerbeak": {
+      "page": 75,
+      "sha256": "924a07c54a58910bd720e14d4d46345d898d97ea395947c8839b9effe1011104"
+    },
+    "rim_gankimasu": {
+      "page": 76,
+      "sha256": "e9dee78484f07844d626065f65e078109785748960dd2829e0ad0c49f9897607"
+    },
+    "rim_gokouge": {
+      "page": 77,
+      "sha256": "f9a9bb4f2da80205b5ff6d7e8a86d665dfb1910dd9ebf3b329ba19157a34827d"
+    },
+    "forest_rohana": {
+      "page": 78,
+      "sha256": "daea7d2f42cfdf54b0bb0edc0e6664699d8c6cc398f33b9a29b7ceba1f85e669"
+    },
+    "forest_ottobasu": {
+      "page": 79,
+      "sha256": "afa99c0917b9aeb6ff4a2d6ae575b957520d33523638f2849f5d8ad748a7f1b7"
+    },
+    "forest_inbyo": {
+      "page": 80,
+      "sha256": "246dfb153e3b508c53d48a35a53efa60395d812a854bd9276f91a013c2cc4f65"
+    },
+    "fault_madokajack": {
+      "page": 81,
+      "sha256": "590057685a94681a017494dcb2501658fb7801dc97a2022da4228888dc939196"
+    },
+    "fault_neritantan": {
+      "page": 82,
+      "sha256": "30cdcebc1256ca4fbc475261da1a497f443687fad78bf4ed70f793a952827185"
+    },
+    "goblets_takeguma": {
+      "page": 83,
+      "sha256": "aa39a2a1e8d50c7609f1885f052c61dd968deeb72ef9a3f1355574ef28593c42"
+    },
+    "goblets_onitsuchibashi": {
+      "page": 84,
+      "sha256": "3292c6b8a68fa64f1cc5e6b2ec6ef7446aea15c646cd329daed5a0d7bc7c558d"
+    },
+    "goblets_kuongatari": {
+      "page": 85,
+      "sha256": "59c56b872fb76e7a56696ab63a2cca222a57b954c7f935ed653a37e8b07c2910"
+    },
+    "sea_kassyogashira": {
+      "page": 86,
+      "sha256": "df9ee732195ad85756f72294574e935c3ba14c3338e1894ce608387c1aabc3f3"
+    },
+    "sea_hamashirama": {
+      "page": 87,
+      "sha256": "1eef606553da357c8be40e3d2d772b9591f386751477732b43a615a02647a799"
+    },
+    "city_mizoujack": {
+      "page": 88,
+      "sha256": "fa4972ebcf69085d8210c88e98f89f578ae3700c8d5957ea1b1fed11ce5f31c9"
+    },
+    "vortex_abductor": {
+      "page": 89,
+      "sha256": "c3ca40590b0d45bc01a18d45a1dd756822836edb67117eeecedef24b0de1d8bf"
+    },
+    "city_yadone": {
+      "page": 90,
+      "sha256": "dbbb0a422806d8f940fb54d0d26ef96ac8f54a278f75f87050f6921bcb022590"
+    },
+    "city_daiokaburi": {
+      "page": 91,
+      "sha256": "a27c75a14a1c93294b7dfe9f160ec795deab7aaa113c7061488747985d4dfce2"
+    },
+    "rim_sakawatari": {
+      "page": 92,
+      "sha256": "608f39fc8245af94f2eb36ec26cfbfe3b5522cd44fa7365342d73bd17b7aac5e"
+    },
+    "fault_amakagame": {
+      "page": 93,
+      "sha256": "0dae5aa9634fc7b3267991cd3bf6d21c33c6102946a8cd57217c22b232676a66"
+    },
+    "sea_edusan": {
+      "page": 94,
+      "sha256": "1afc81f3263b12d494cd9edab1e4bfe77dac80cb071406fac68c6a93a135dcd3"
+    },
+    "city_local": {
+      "page": 95,
+      "sha256": "e0bcd6a2236cd07655bb833cbd7e72bc6f6382adc5ab562bf1e3bb414ebf88a9"
+    }
+  }
+}

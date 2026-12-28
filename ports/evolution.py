@@ -50,11 +50,13 @@ def keys(name,s,version,loader):
         if version>=(1,21,4):
             s=re.sub(r'new (?:net\.minecraftforge\.common\.Forge)?SpawnEggItem\((?:\(\)->)?type,(?:tint,b\.layer\.color|base,flecks),', 'new net.minecraft.item.SpawnEggItem(type,',s)
     if name in ('Content','Catalog'):
-        s=re.sub(r'(block\((\w+|"[^"]+"), new \w+\((?:AbstractBlock\.Settings\.(?:copy|create)\([^)]*\)|machine\(\)|RelayBlock\.settings\(\)))',lambda m:m[1]+bid('id('+m[2]+')'),s)
-        s=re.sub(r'(item\((\w+|"[^"]+"), new \w+\(.*?new Item.Settings\(\))',lambda m:m[1]+item('id('+m[2]+')')+('.useBlockPrefixedTranslationKey()' if 'new BlockItem' in m[1] else ''),s)
+        s=re.sub(r'(block\((\w+|"[^"]+"),\s*new \w+\((?:AbstractBlock\.Settings\.(?:copy|create)\([^)]*\)|machine\(\)|RelayBlock\.settings\(\)))',lambda m:m[1]+bid('id('+m[2]+')'),s)
+        s=re.sub(r'(item\((\w+|"[^"]+"),\s*new \w+\(.*?new Item.Settings\(\))',lambda m:m[1]+item('id('+m[2]+')')+('.useBlockPrefixedTranslationKey()' if 'new BlockItem' in m[1] else ''),s)
         for k,t in [('gate','AnchorBlock'),('glow_spore','GlowBlock')]:
             head='new '+t+'(\n            AbstractBlock.Settings.create()'
             s=s.replace(head,head+bid(f'id("{k}")'))
+        s=s.replace('new dev.deepwell.depth.InscribedBlockItem(block)', 'new dev.deepwell.depth.InscribedBlockItem(block,id(name))')
+        s=s.replace(': new BlockItem(block, new Item.Settings())',': new BlockItem(block, new Item.Settings()'+item('id(name)')+'.useBlockPrefixedTranslationKey())')
         s=s.replace('new WhistleItem(WHISTLES.size())','new WhistleItem(WHISTLES.size(),color)')
         if loader=='forge':
             s=re.sub(r'net\.minecraft\.block\.entity\.BlockEntityType\.Builder\.create\(([^,]+),\s*([^)]+)\)\.build\(null\)',r'new net.minecraft.block.entity.BlockEntityType<>(\1,java.util.Set.of(\2))',s)
@@ -80,21 +82,47 @@ def keys(name,s,version,loader):
         s=s.replace('Settings.create()', 'Settings.create()'+bid(local('"relic_bed_" + layer.id')))
     if name=='Gear':
         s=s.replace('var settings=new Item.Settings()','var settings=new Item.Settings()'+item('band.id(k)'))
-    fixed={'FindItem':'"sealed_relic"','BalloonItem':'"mail_balloon"','WhistleItem':'color+"_whistle"',
+    fixed={'GeburoItem':'"geburo_tuft"','MemoryItem':'"recollection"','FindItem':'"sealed_relic"','BalloonItem':'"mail_balloon"','WhistleItem':'color+"_whistle"',
            'RelicItem':'relic.id','FieldJournal':'"field_journal"','Surveyor':'"ruin_chart"'}
     if name in fixed:
         s=s.replace('WhistleItem(int rank)', 'WhistleItem(int rank,String color)')
         s=s.replace('new Settings()', 'new Settings()'+item(local(fixed[name])))
+    # Compile success cannot detect unkeyed builders. Their constructors
+    # fail during registry bootstrap. The two reusable settings helpers
+    # receive their key at the call sites in Content and Catalog.
+    for line in s.splitlines():
+        if '.registryKey(' in line:continue
+        if name=='RelayBlock' and 'return Settings.create()' in line:continue
+        if name=='Catalog' and 'return AbstractBlock.Settings.create()' in line:continue
+        if re.search(r'(?:Settings\.(?:copy|create)\(|new (?:Item\.)?Settings\(\))',line):
+            raise ValueError(f'Missing registry key in {name} on {version}: {line.strip()}')
     return s
 
 def render(name,s,version):
+    if name=='HollowForm':
+        state='net.minecraft.client.render.entity.state.PlayerEntityRenderState'
+        s=s.replace('FeatureRenderer<AbstractClientPlayerEntity,PlayerEntityModel<AbstractClientPlayerEntity>>','FeatureRenderer<'+state+',PlayerEntityModel>')
+        old='AbstractClientPlayerEntity player,float swing,float distance,float delta,float age,float yaw,float pitch){'
+        s=s.replace(old,state+''' state,float yaw,float pitch){
+        var world=net.minecraft.client.MinecraftClient.getInstance().world;
+        if(world==null||!(world.getEntityById(state.id) instanceof AbstractClientPlayerEntity player))return;
+        float age=state.age;''')
+    if name in ('GondolaRenderer','DivingBellRenderer','BalloonRenderer','RemnantRenderer'):
+        s=s.replace('float t=entity.age+delta;','float t=state.age;')
+        state='net.minecraft.client.render.entity.state.EntityRenderState'
+        entity=name.replace('Renderer','Entity')
+        s=s.replace('EntityRenderer<'+entity+'>', 'EntityRenderer<'+entity+','+state+'>')
+        start=s.index('    @Override public Identifier getTexture')
+        end=s.index('MatrixStack m,',start)
+        s=s[:start]+('    @Override public '+state+' createRenderState(){return new '+state+'();}\n'
+                     '    @Override public void render('+state+' state,')+s[end:]
     s=s.replace('net.minecraft.client.render.entity.model.SinglePartEntityModel;', 'net.minecraft.client.render.entity.model.EntityModel;')
     if name in ('CavernModel','WildModel'):
         wild=name=='WildModel'
         s=s.replace(' extends SinglePartEntityModel<T>','')
         state='''    static final class Pose extends net.minecraft.client.render.entity.state.LivingEntityRenderState {
-        boolean charging, stunned;
-        float swing;
+        boolean charging, stunned, special, threat;
+        float swing, growth;
     }
     EntityModel<Pose> view() {
         return new EntityModel<Pose>(root) {
@@ -109,6 +137,9 @@ def render(name,s,version):
               age=pose.age, yaw=pose.yawDegrees, pitch=pose.pitch, handSwingProgress=pose.swing;
 '''
         if wild:
+            s=s.replace('mob instanceof dev.deepwell.wild.Resident r&&r.special()', 'pose.special')
+            s=s.replace('mob instanceof dev.deepwell.wild.ShellLizard l&&l.isAttacking()', 'pose.threat')
+            s=s.replace('dev.deepwell.wild.ShellLizard.sizeOf(e)', 'pose.growth')
             s=s.replace('        super(material(species));','')
             state=state.replace('new EntityModel<Pose>(root)', 'new EntityModel<Pose>(root,material(s))')
         s=re.sub(r'    @Override public ModelPart getPart.*?public void setAngles[^{]*\{\n',state,s,flags=re.S)
@@ -126,6 +157,9 @@ def render(name,s,version):
                 super.updateRenderState(mob,pose,partial);
                 pose.charging=mob instanceof CLASS h && h.charging();
                 pose.stunned=mob instanceof CLASS h && h.METHOD();
+                pose.special=mob instanceof dev.deepwell.wild.Resident r&&r.special();
+                pose.threat=mob instanceof dev.deepwell.wild.ShellLizard l&&l.isAttacking();
+                pose.growth=dev.deepwell.wild.ShellLizard.sizeOf(mob);
                 pose.swing=mob.getHandSwingProgress(partial);
             }
             @Override public Identifier getTexture(STATE pose)'''.replace('STATE',state).replace('TYPE',typ).replace('CLASS',test).replace('METHOD',method)
@@ -163,8 +197,22 @@ def mobs(name,s,version):
     s=s.replace('boolean tryAttack(Entity ', 'boolean tryAttack('+world+' attackWorld,Entity ').replace('super.tryAttack(', 'super.tryAttack(attackWorld,')
     s=s.replace('boolean damage(DamageSource ', 'boolean damage('+world+' damageWorld,DamageSource ').replace('super.damage(', 'super.damage(damageWorld,')
     s=re.sub(r'(new ActiveTargetGoal<>\(this,[^\n]+?,(?:true|false),\s*)(t|target)\s*->',r'\1(\2,goalWorld)->',s)
-    if name=='BalloonEntity':
-        s=s.replace('extends Entity implements FlyingItemEntity {','extends Entity implements FlyingItemEntity {\n    @Override public boolean damage('+world+' w,net.minecraft.entity.damage.DamageSource source,float amount) { return false; }')
+    # Since 1.21.2 Entity.startRiding rejects *types* marked no-save on
+    # the logical server, even for a forced mount. These two rides live
+    # only while occupied. Decline actual saves at the instance boundary,
+    # including RootVehicle, and leave all non-rideable types unchanged.
+    if name=='Fauna':
+        for ride in ('GondolaEntity','DivingBellEntity'):
+            s,n=re.subn(r'(\b'+ride+r'::new[^;]*?)\.disableSaving\(\)',r'\1',s)
+            if n!=1:raise ValueError('Missing transient ride registration: '+ride)
+    if name in ('GondolaEntity','DivingBellEntity'):
+        signature='extends Entity {'
+        if s.count(signature)!=1:raise ValueError('Missing transient ride: '+name)
+        s=s.replace(signature,signature+'''
+    @Override public boolean shouldSave(){return false;}
+    @Override public boolean saveSelfNbt(NbtCompound nbt){return false;}''')
+    if name in ('GondolaEntity','DivingBellEntity','BalloonEntity','RemnantEntity'):
+        s=s.replace('extends Entity {','extends Entity {\n    @Override public boolean damage('+world+' w,net.minecraft.entity.damage.DamageSource source,float amount){return false;}')
     if name=='SpineEntity':
         s=s.replace('target && target.damage(getDamageSources()', 'target && getWorld() instanceof '+world+' impact && target.damage(impact,getDamageSources()')
     s=s.replace('e.damage(w.getDamageSources()', 'e.damage(('+world+')w,w.getDamageSources()')
@@ -181,6 +229,7 @@ def modern_items(s):
     return s
 
 def adapt(name,s,version,loader):
+    s=s.replace('net.minecraft.client.option.ParticlesMode', 'net.minecraft.particle.ParticlesMode')
     s=blocks(name,s)
     s=mobs(name,s,version)
     s=modern_items(s)

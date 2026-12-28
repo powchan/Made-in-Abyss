@@ -12,7 +12,7 @@ def sources(loader):
 def with_item(match):
     params=match[1]
     args=','.join(arg.split()[-1] for arg in params.split(','))
-    return '''@Override public net.minecraft.util.ItemActionResult onUseWithItem(net.minecraft.item.ItemStack held,''' + params + ''') {
+    return '''@Override public net.minecraft.util.ItemActionResult onUseWithItem(net.minecraft.item.ItemStack interactionStack,''' + params + ''') {
         return switch (useDeepwell(''' + args + ''')) {
             case SUCCESS -> net.minecraft.util.ItemActionResult.SUCCESS;
             case CONSUME -> net.minecraft.util.ItemActionResult.CONSUME;
@@ -30,10 +30,11 @@ def data(name,s,version):
         s=s.replace('toInitialChunkDataNbt() { return createNbt(); }','toInitialChunkDataNbt('+lookup+') { return createNbt(registries); }')
         s=s.replace('ItemStack.fromNbt(', 'ItemStack.fromNbtOrEmpty(registries,')
         s=s.replace('.writeNbt(new NbtCompound())','.encode(registries)')
-    if name in ('BalloonItem','WhistleItem','FindItem','Treasure'):
+    if name in ('BalloonItem','WhistleItem','FindItem','Treasure','MemoryItem'):
         s=s.replace('package dev.deepwell.explore;', 'package dev.deepwell.explore;\nimport dev.deepwell.ItemData;')
         s=s.replace('package dev.deepwell.ruins;', 'package dev.deepwell.ruins;\nimport dev.deepwell.ItemData;')
         s=re.sub(r'(\w+)\.getOrCreateNbt\(\)\.(put\w+\([^;]+\));',r'ItemData.update(\1, data->data.\2);',s)
+        s=s.replace('stack.getOrCreateNbt().put(KEY,frame);','ItemData.update(stack, data->data.put(KEY,frame));')
         s=s.replace('var tag=item.getOrCreateNbt();','var tag=ItemData.read(item);')
         s=s.replace('tag.putString("Realm",id);','tag.putString("Realm",id); ItemData.write(item,tag);')
         s=s.replace('stack.setNbt(attune(player).getNbt());','ItemData.write(stack,ItemData.read(attune(player)));')
@@ -114,9 +115,18 @@ def forge(name,s,version):
 
 def adapt(name,s,version,loader):
     if name in ('FabricDisplays','ItemData'):return s
+    if name=='ShellLizard':
+        s=s.replace('getDimensions(', 'getBaseDimensions(')
+    if name=='StillBottle' and version>=(1,21,0):
+        s=s.replace('getMaxUseTime(ItemStack stack)','getMaxUseTime(ItemStack stack,LivingEntity user)')
+    if name=='Expeditions':
+        s=s.replace('EntityStatusEffectS2CPacket(p.getId(),current)','EntityStatusEffectS2CPacket(p.getId(),current,true)')
+    if name=='RelicItem':
+        s=s.replace('import net.minecraft.potion.PotionUtil;', 'import net.minecraft.component.type.PotionContentsComponent;')
+        s=s.replace('PotionUtil.setPotion(new ItemStack(Items.POTION),Potions.WATER)', 'PotionContentsComponent.createStack(Items.POTION,Potions.WATER)')
     s=s.replace('import net.minecraft.client.item.TooltipContext;', 'import net.minecraft.item.tooltip.TooltipType;')
     s=re.sub(r'(void appendTooltip\(ItemStack \w+,)\s*(World|BlockView) (\w+),\s*List<Text> (\w+),\s*TooltipContext (\w+)',r'\1 net.minecraft.item.Item.TooltipContext \3, List<Text> \4, TooltipType \5',s)
-    wrapper=with_item if version<(1,21,2) else r'@Override public ActionResult onUseWithItem(net.minecraft.item.ItemStack held,\1) {'
+    wrapper=with_item if version<(1,21,2) else r'@Override public ActionResult onUseWithItem(net.minecraft.item.ItemStack interactionStack,\1) {'
     s=re.sub(r'@Override public ActionResult onUse\((BlockState [^)]*)\)\s*{',wrapper,s)
     s=s.replace('net.minecraft.item.FoodComponent','net.minecraft.component.type.FoodComponent')
     if 'FoodComponent' in s and 'import net.minecraft.component.type.FoodComponent;' not in s:
@@ -128,11 +138,12 @@ def adapt(name,s,version,loader):
         s=s.replace('new Identifier(ID, path)','Identifier.of(ID, path)')
         s=s.replace('"9ee78722-bda2-4071-b422-d87cba2d531a"', 'id("hollow_slowdown")')
     s=re.sub(r'\bStatusEffect (effect|type)\b(?!\()', r'net.minecraft.registry.entry.RegistryEntry<StatusEffect> \1',s)
-    s=re.sub(r'\b(?:dev\.deepwell\.explore\.)?Catalog\.(NUMB|HOLLOW|BLESSING)\b',
+    s=re.sub(r'\b(?:dev\.deepwell\.explore\.)?Catalog\.(NUMB|HOLLOW|BLESSING|DIVING|MASKED|VISION)\b',
               r'net.minecraft.registry.Registries.STATUS_EFFECT.getEntry(dev.deepwell.explore.Catalog.\1)',s)
     s=s.replace('SoundEvents.ENTITY_GENERIC_EXPLODE,','SoundEvents.ENTITY_GENERIC_EXPLODE.value(),')
     s=s.replace('isSuitableFor(BlockState s)','isCorrectForDrops(net.minecraft.item.ItemStack tool,BlockState s)')
     s=s.replace('player.playSound(SoundEvents.ENTITY_PHANTOM_AMBIENT,','player.playSoundToPlayer(SoundEvents.ENTITY_PHANTOM_AMBIENT,')
+    s=s.replace('player.playSound(SoundEvents.BLOCK_STONE_STEP,','player.playSoundToPlayer(SoundEvents.BLOCK_STONE_STEP,')
     s=s.replace('player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos))\n                            <= ServerPlayNetworkHandler.MAX_BREAK_SQUARED_DISTANCE','player.canInteractWithBlockAt(pos,1.0)')
     s=s.replace('void initDataTracker()', 'void initDataTracker(net.minecraft.entity.data.DataTracker.Builder tracker)')
     s=s.replace('super.initDataTracker();','super.initDataTracker(tracker);').replace('dataTracker.startTracking(','tracker.add(')

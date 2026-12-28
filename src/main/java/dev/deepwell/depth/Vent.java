@@ -52,10 +52,18 @@ public final class Vent extends Block {
                 e.velocityModified=true;
             }
             case FOREST -> apply(e,StatusEffects.SLOW_FALLING,100,0);
-            case GOBLETS -> apply(e,StatusEffects.REGENERATION,120,0);
-            case SEA -> {e.setAir(e.getMaxAir());apply(e,StatusEffects.WATER_BREATHING,120,0);}
-            case CITY -> apply(e,StatusEffects.HASTE,160,0);
-            case VORTEX -> apply(e,StatusEffects.LEVITATION,32,2);
+            case GOBLETS -> {if(e.isOnFire())e.extinguish();}
+            case SEA -> {if(e.isSubmergedInWater())e.setAir(Math.min(e.getMaxAir(),e.getAir()+12));}
+            case CITY -> {if(e.getFrozenTicks()>0)e.setFrozenTicks(Math.max(0,e.getFrozenTicks()-15));}
+            case VORTEX -> {
+                // Do not throw a visitor upwards into the lethal field.
+                // Only a deliberate jump gets the small horizontal boost.
+                var v=e.getVelocity();
+                if(v.y>0&&v.y<.43&&v.horizontalLength()>.02&&v.horizontalLength()<.45){
+                    e.setVelocity(v.x*1.3,v.y,v.z*1.3);
+                    e.velocityModified=true;
+                }
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 package dev.deepwell.field;
 
-import static dev.deepwell.field.FieldModel.*;
+import static dev.deepwell.field.HistoricalField.*;
 import static org.junit.jupiter.api.Assertions.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +8,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 final class FlowPointTest {
-    private static final FieldModel FIELD=new FieldModel(217L,new double[]{1,2,.5,1.5,0,1,1});
+    private static final HistoricalField FIELD=new HistoricalField(217L,new double[]{1,2,.5,1.5,0,1,1});
 
     private void compare(int x,int y,int z,List<Relay> input) {
         var point=new FlowPoint(x,y,z);

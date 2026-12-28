@@ -23,10 +23,11 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.*;
 import net.minecraft.text.Text;
 import net.minecraft.util.*;
+import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 
 /** Stable indices 0..62 for the seven bands, 63..66 for the older cavern creatures,
- * 67..74 for the expedition species. New observations never shift existing bits.
+ * 67..95 for the expedition species. New observations never shift existing bits.
  * The book has no ownership tag. Every copy reads the holder's own server ledger.
  */
 public final class FieldJournal extends ExplorerItem {
@@ -35,6 +36,7 @@ public final class FieldJournal extends ExplorerItem {
         public Text notes(){return text("note."+Registries.ENTITY_TYPE.getId(type).getPath());}
         public boolean friendly(){return food!=null;}
         public boolean elder(){return seal!=null;}
+        public boolean archived(){return index<67||index==69;}
     }
     public static final int COUNT=67+Species.SITE_COUNT;
     private static final Profile[] PAGES=new Profile[COUNT];
@@ -58,8 +60,8 @@ public final class FieldJournal extends ExplorerItem {
         for(int i=0;i<Species.SITE_COUNT;i++){
             var s=Species.site(i);
             var d=s.data;
-            register(new Profile(67+i,s.type,s.trader?"trader":"hostile",d.motion(),d.health(),d.armor(),d.damage(),
-                    s.trader?s.food():null,s.reward(),null));
+            register(new Profile(67+i,s.type,s.trader?"trader":s.hunter?"hostile":d.damage()>0?"neutral":"friend",d.motion(),d.health(),d.armor(),d.damage(),
+                    s.hunter?null:s.food(),s.reward(),null));
         }
         ServerLivingEntityEvents.AFTER_DEATH.register((victim,source)->{
             if(source.getAttacker() instanceof ServerPlayerEntity p&&victim instanceof net.minecraft.entity.mob.HostileEntity)
@@ -70,6 +72,47 @@ public final class FieldJournal extends ExplorerItem {
         var profile=TYPES.get(entity.getType());
         if(profile!=null&&player instanceof ServerPlayerEntity p&&!p.isSpectator())
             Folio.get(p.getServerWorld()).observe(p.getUuid(),profile.index,true);
+    }
+    private record View(MobEntity animal,Profile entry,boolean known,double distance){}
+    /** The stand is aimed over the lip of the balcony. Start at the exit pupil,
+     * never at a player's feet. Do not force terrain between two loaded areas. */
+    public static void watch(ServerPlayerEntity p,BlockPos pos,Direction facing,boolean write){
+        var w=p.getServerWorld();
+        var origin=Vec3d.ofCenter(pos).add(.501*facing.getOffsetX(),.125,.501*facing.getOffsetZ());
+        var book=Folio.get(w);
+        var known=book.sightings(p.getUuid());
+        List<View> lens=new ArrayList<>();
+        for(var animal:w.getEntitiesByClass(MobEntity.class,new Box(pos).expand(64,44,64),
+                e->e.isAlive()&&!e.isInvisible()&&TYPES.containsKey(e.getType()))){
+            var entry=TYPES.get(animal.getType());
+            if(entry.archived())continue;
+            Vec3d offset=animal.getEyePos().subtract(origin);
+            double d=offset.lengthSquared();
+            double forward=offset.x*facing.getOffsetX()+offset.z*facing.getOffsetZ();
+            if(forward<=0||forward*forward<d*.5||d>64*64)continue;
+            lens.add(new View(animal,entry,known.get(entry.index),d));
+        }
+        lens.sort(Comparator.comparing(View::known).thenComparingDouble(View::distance));
+        int budget=12;
+        for(var view:lens){
+            if(budget--==0)break;
+            var to=view.animal.getBlockPos();
+            if(!loaded(w,pos,to))continue;
+            var ray=new RaycastContext(origin,view.animal.getEyePos(),RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE,p);
+            if(w.raycast(ray).getType()!=net.minecraft.util.hit.HitResult.Type.MISS)continue;
+            if(write)book.observe(p.getUuid(),view.entry.index,false);
+            p.sendMessage(text(!write?"scope_peek":view.known?"scope_known":"scope_new",
+                    view.animal.getType().getName(),Math.round(Math.sqrt(view.distance))),true);
+            return;
+        }
+        p.sendMessage(text("scope_empty"),true);
+    }
+    private static boolean loaded(ServerWorld w,BlockPos a,BlockPos b){
+        for(int x=Math.min(a.getX(),b.getX())>>4;x<=(Math.max(a.getX(),b.getX())>>4);x++)
+            for(int z=Math.min(a.getZ(),b.getZ())>>4;z<=(Math.max(a.getZ(),b.getZ())>>4);z++)
+                if(w.getChunkManager().getWorldChunk(x,z)==null)return false;
+        return true;
     }
     static MobEntity target(PlayerEntity p) {
         var a=p.getEyePos();var v=p.getRotationVector().multiply(32);

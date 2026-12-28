@@ -81,18 +81,16 @@ bulk={
 'ray':(1.42,.66),'frog':(.97,.78),'heron':(.88,1.66),'ox':(1.12,1.25),'snake':(.92,.93),'scorpion':(1.15,.85),'bud':(1.04,1.31),
 'drake':(1.17,1.21),'otter':(.85,.72),'fish':(.77,.66),'jelly':(.95,1.23),'turtle':(1.08,.68),'shark':(1.2,.87),'eel':(1.07,.63),
 'seal':(1.11,.87),'whale':(1.44,1.17),'hound':(.92,1.04),'ape':(1.18,1.34),'golem':(1.18,1.69),'armadillo':(.95,.75)}
-# New predators are placed by Habitat in suitable loaded terrain. The biome
-# list supplies ordinary animals and never recreates the old hostile pools.
-background=set('''rim_bloom rim_glow rim_dig forest_quiet forest_honey forest_feather forest_reveal
-    fault_twine fault_leap fault_find goblets_cleanse goblets_mend goblets_nectar
-    sea_air sea_swim sea_night sea_warm city_lucky vortex_light vortex_survey'''.split())
+# The original species stay registered for older saves only. Habitat places
+# active animals at local ledges and marker blocks, never the surface heightmap.
+background=set()
 def populate(i,band):
     k=B.keys[i]
     file=D/f'worldgen/biome/{k}.json'
     biome=j(file)
     groups=biome['spawners']
     groups['monster']=[]
-    for group in groups.values():group[:]=[e for e in group if not e['type'].startswith(dw(k+'_'))]
+    for group in groups.values():group[:]=[e for e in group if not e['type'].startswith('deepwell:')]
     for ix,row in enumerate(rows[i*9:i*9+9]):
         cn,enname,rig,skill,tint,drop,endrop,hp,armor,dmg,scale,tell=row
         form=k+'_'+skill

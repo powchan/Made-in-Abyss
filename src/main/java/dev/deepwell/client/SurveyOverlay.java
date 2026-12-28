@@ -1,8 +1,6 @@
 package dev.deepwell.client;
 
-import dev.deepwell.Content;
 import dev.deepwell.Deepwell;
-import dev.deepwell.field.FieldModel;
 import dev.deepwell.field.Survey;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -23,38 +21,36 @@ final class SurveyOverlay {
     private static final int TTL = 120;
     private static SurveyOverlay active;
 
-    private final BlockPos center, anchor;
-    private final Direction direction;
+    private final BlockPos center;
     private final byte[] field;
     private final float[] profile;
     private int ticks;
 
-    private SurveyOverlay(BlockPos center, BlockPos anchor, Direction direction, byte[] field, float[] profile) {
+    private SurveyOverlay(BlockPos center, byte[] field, float[] profile) {
         this.center=center;
-        this.anchor=anchor;
-        this.direction=direction;
         this.field=field;
         this.profile=profile;
     }
 
     static void init() {
+        dev.deepwell.explore.FieldBlock.vapour=BasinMist::emit;
         for (int i=0;i<COLORS.length;i++) {
             int col=COLORS[i];
             DUST[i]=new DustParticleEffect(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),1.05f);
         }
         ClientPlayNetworking.registerGlobalReceiver(Deepwell.SCAN,(mc,handler,buf,sender)->{
             BlockPos center=buf.readBlockPos();
-            BlockPos anchor=buf.readBoolean()?buf.readBlockPos():null;
-            Direction dir=anchor==null ? null : buf.readEnumConstant(Direction.class);
+            if(buf.readBoolean()){buf.readBlockPos();buf.readEnumConstant(Direction.class);} // Reserved packet fields.
             byte[] data=buf.readBoolean() ? new byte[Survey.WIDTH*Survey.WIDTH] : null;
             float[] profile=new float[3];
             if (data!=null) {
                 buf.readBytes(data);
                 for(int i=0;i<profile.length;i++)profile[i]=buf.readFloat();
             }
-            mc.execute(()->active=new SurveyOverlay(center,anchor,dir,data,profile));
+            mc.execute(()->active=new SurveyOverlay(center,data,profile));
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->active=null);
+        ClientTickEvents.END_CLIENT_TICK.register(FaultVision::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             if (active==null || mc.isPaused()) return;
             if (mc.world==null || !Deepwell.inside(mc.world) || ++active.ticks>TTL) active=null;
@@ -66,21 +62,7 @@ final class SurveyOverlay {
     }
 
     private void particles(MinecraftClient mc) {
-        if(anchor!=null && ticks<57 && ticks%5==1) {
-            BlockPos spill=anchor.offset(direction,FieldModel.REACH);
-            for(int i=0;i<20;i++) {
-                double angle=i*Math.PI/10+ticks*.035;
-                double dx=.5+FieldModel.RADIUS*Math.cos(angle);
-                double dz=.5+FieldModel.RADIUS*Math.sin(angle);
-                mc.world.addParticle(DUST[0],anchor.getX()+dx,center.getY()+1.08,anchor.getZ()+dz,0,.024,0);
-                mc.world.addParticle(DUST[4],spill.getX()+dx,center.getY()+1.08,spill.getZ()+dz,0,.024,0);
-            }
-            for (int i=0;i<=FieldModel.REACH;i+=2) {
-                BlockPos p=anchor.offset(direction,i);
-                mc.world.addParticle(DUST[i<6?0:4],p.getX()+.5,p.getY()+1.24,p.getZ()+.5,
-                        .12*direction.getOffsetX(),0,.12*direction.getOffsetZ());
-            }
-        } else if(anchor==null && field!=null && ticks<=13) {
+        if(field!=null && ticks<=13) {
             int row=ticks-1;
             for(int i=0;i<Survey.WIDTH;i++) {
                 var p=center.add(i*Survey.STEP-Survey.RANGE,0,row*Survey.STEP-Survey.RANGE);
@@ -95,7 +77,7 @@ final class SurveyOverlay {
     }
 
     private void render(MinecraftClient mc,DrawContext d) {
-        if (mc.player==null || field==null || !mc.player.isHolding(Content.METER) || mc.player.isSpectator()
+        if (mc.player==null || field==null || !Survey.instrument(mc.player) || mc.player.isSpectator()
                 || mc.player.hasStatusEffect(dev.deepwell.explore.Catalog.NUMB)
                 || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud() || mc.currentScreen!=null) return;
         int x=8,y=88,step=5;
@@ -115,18 +97,11 @@ final class SurveyOverlay {
             d.drawBorder(left+u*step-1,top+v*step-1,6,6,0xFFFFFFFF);
             d.fill(left+u*step+1,top+v*step+1,left+u*step+3,top+v*step+3,0xFF101A24);
         }
-        if(anchor!=null) {
-            for(int i=0;i<COLORS.length;i++) {
-                d.fill(x+81,y+20+i*13,x+86,y+25+i*13,0xFF000000|COLORS[i]);
-                d.drawText(font,Text.translatable("deepwell.key."+i),x+90,y+18+i*13,0xE4E3CF,false);
-            }
-        } else {
-            d.drawText(font,Text.translatable("deepwell.profile"),x+81,y+19,0xE4E3CF,false);
-            for(int i=0;i<3;i++) {
-                String line="+"+i*6+"  "+Survey.number(profile[i]);
-                int color=profile[i]<.001 ? COLORS[0] : profile[i]<1.2? COLORS[1]:profile[i]<2 ? COLORS[2] : COLORS[3];
-                d.drawText(font,line,x+81,y+35+i*14,color,false);
-            }
+        d.drawText(font,Text.translatable("deepwell.profile"),x+81,y+19,0xE4E3CF,false);
+        for(int i=0;i<3;i++) {
+            String line="+"+i*6+"  "+Survey.number(profile[i]);
+            int color=profile[i]<.001 ? COLORS[0] : profile[i]<1.2? COLORS[1]:profile[i]<2 ? COLORS[2] : COLORS[3];
+            d.drawText(font,line,x+81,y+35+i*14,color,false);
         }
         d.fill(x,y+87,x+(TTL-ticks)*146/TTL,y+88,0xFF86C2BB);
     }

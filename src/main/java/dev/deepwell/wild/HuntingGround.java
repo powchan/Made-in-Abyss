@@ -20,11 +20,12 @@ final class HuntingGround {
     private final Landmark[] villages=new Landmark[9];
     private int count;
 
-    HuntingGround(ServerWorld w,BlockPos home) {
+    HuntingGround(ServerWorld w,BlockPos home) {this(w,home,false);}
+    HuntingGround(ServerWorld w,BlockPos home,boolean invited) {
         seed=Deepwell.inside(w)?Surveyor.seed(w):0;
         land=new Landform(seed);
         x=land.cellX(home.getX());z=land.cellZ(home.getZ());
-        if(!Deepwell.inside(w))return;
+        if(invited||!Deepwell.inside(w))return;
         for(int i=x-1;i<=x+1;i++)for(int j=z-1;j<=z+1;j++) {
             var v=Landmark.historical(seed,land,i,j,Stratum.CITY);
             if(v.present())villages[count++]=v;

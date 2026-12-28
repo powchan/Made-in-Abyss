@@ -1,11 +1,12 @@
 package dev.deepwell.explore;
 
 import dev.deepwell.Deepwell;
-import dev.deepwell.fauna.Fauna;
 import dev.deepwell.item.ExplorerItem;
 import dev.deepwell.world.AbyssGenerator;
 import dev.deepwell.world.Prospect;
 import dev.deepwell.world.Stratum;
+import dev.deepwell.world.Transect;
+import dev.deepwell.world.Landform;
 import java.util.List;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.player.PlayerEntity;
@@ -14,7 +15,7 @@ import net.minecraft.particle.ParticleTypes;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
+import dev.deepwell.ExpeditionSounds;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Hand;
@@ -32,11 +33,34 @@ public final class WhistleItem extends ExplorerItem {
         super(new Settings().maxCount(1).rarity(rank == 4 ? Rarity.EPIC : rank > 1 ? Rarity.RARE : Rarity.UNCOMMON));
         this.rank = rank;
     }
+    /** A stone is already formed when found. Appraisal identifies the
+     * explorer it answers. No living entity is consumed by this recipe. */
+    public static ItemStack stone(PlayerEntity player) {
+        var result=new ItemStack(Catalog.relic(Relic.LIFE_STONE));
+        result.getOrCreateNbt().putUuid("Keeper", player.getUuid());
+        result.getOrCreateNbt().putString("Inscription", player.getName().getString());
+        return result;
+    }
+    public static boolean answers(ItemStack stack,PlayerEntity player) {
+        // Old saves can have uninscribed stones. Bind once when carved.
+        return stack.isOf(Catalog.relic(Relic.LIFE_STONE)) && (!stack.hasNbt() ||
+                !stack.getNbt().containsUuid("Keeper") || stack.getNbt().getUuid("Keeper").equals(player.getUuid()));
+    }
+    public static void signature(ItemStack stack,List<Text> lines) {
+        if(stack.hasNbt() && stack.getNbt().containsUuid("Keeper"))
+            lines.add(Text.translatable("deepwell.whistle.inscription",stack.getNbt().getString("Inscription")).formatted(Formatting.AQUA));
+    }
     public static ItemStack attune(PlayerEntity player) {
         var result = new ItemStack(Catalog.WHISTLES.get(4));
         result.getOrCreateNbt().putUuid("Keeper", player.getUuid());
         result.getOrCreateNbt().putString("Inscription", player.getName().getString());
         return result;
+    }
+    public static boolean polished(ItemStack stack,PlayerEntity player){
+        return recognizes(stack,player)&&stack.getNbt().getBoolean("Polished");
+    }
+    public static void polish(ItemStack stack,PlayerEntity player){
+        if(recognizes(stack,player))stack.getOrCreateNbt().putBoolean("Polished",true);
     }
     public static boolean recognizes(ItemStack stack, PlayerEntity player) {
         return stack.isOf(Catalog.WHISTLES.get(4)) && stack.hasNbt() && stack.getNbt().containsUuid("Keeper")
@@ -49,6 +73,8 @@ public final class WhistleItem extends ExplorerItem {
             if (stack.hasNbt() && stack.getNbt().containsUuid("Keeper"))
                 lines.add(Text.translatable("deepwell.whistle.inscription", stack.getNbt().getString("Inscription")).formatted(Formatting.AQUA));
             else lines.add(Text.translatable("deepwell.whistle.blank").formatted(Formatting.RED));
+            if(stack.hasNbt() && stack.getNbt().getBoolean("Polished"))
+                lines.add(Text.translatable("deepwell.whistle.polished").formatted(Formatting.GOLD));
         }
     }
 
@@ -60,6 +86,20 @@ public final class WhistleItem extends ExplorerItem {
         var wanted=Catalog.bed(layer);
         BlockPos result = null;
         double best = (double)radius * radius;
+        // The first outcrop and the fossil canopy flank the Orth hoist. As with all other
+        // prospects, a used or absent bed in an old chunk must give no echo.
+        if(layer==Stratum.RIM) {
+            var rim=Transect.frame(seed,new Landform(seed),layer);
+            for(int i=0;i<4;i++) {
+                var bed=i<2?Transect.starterBed(rim,seed,i==1):Transect.fossilBed(rim,i==3);
+                double dist=bed.getSquaredDistance(from);
+                if(dist>best)continue;
+                var chunk=world.getChunkManager().getWorldChunk(bed.getX()>>4,bed.getZ()>>4);
+                if(chunk!=null && chunk.getBlockState(bed).isOf(wanted)) {
+                    result=bed;best=dist;
+                }
+            }
+        }
         for (int cx=(from.getX()-radius)>>4; cx<=(from.getX()+radius)>>4; cx++) {
             for (int cz=(from.getZ()-radius)>>4; cz<=(from.getZ()+radius)>>4; cz++) {
                 var chunk = world.getChunkManager().getWorldChunk(cx,cz);
@@ -107,13 +147,18 @@ public final class WhistleItem extends ExplorerItem {
         ServerWorld world = player.getServerWorld();
         var origin = player.getBlockPos();
         for (var whistle : Catalog.WHISTLES) player.getItemCooldownManager().set(whistle,100);
-        world.playSound(null,origin,SoundEvents.GOAT_HORN_SOUNDS.get(2).value(),SoundCategory.PLAYERS,.62f,1.5f-rank*.18f);
-        if (rank >= 2) Fauna.call(player,rank);
-        if (rank >= 1 && player.isSneaking()) {
+        boolean group=rank>=1&&player.isSneaking();
+        world.playSound(null,origin,group?ExpeditionSounds.SIGNAL:ExpeditionSounds.PEEP,
+                SoundCategory.PLAYERS,group?1.35f:.84f,1.12f-.096f*rank);
+        VibrationLamp.ring(world,player);
+        if (group) {
             var signal = Text.translatable("deepwell.whistle.signal",player.getName(),origin.getX(),origin.getY(),origin.getZ());
             for (var listener : world.getPlayers()) {
                 if (listener.squaredDistanceTo(player) <= 128*128 && (player == listener || player.getScoreboardTeam() == null
-                        || player.isTeammate(listener))) listener.sendMessage(signal,false);
+                        || player.isTeammate(listener))) {
+                    listener.sendMessage(signal,false);
+                    dev.deepwell.field.Expeditions.bearing(player,listener);
+                }
             }
             world.spawnParticles(ParticleTypes.FIREWORK,player.getX(),player.getEyeY(),player.getZ(),24,.5,.5,.5,.2);
         } else {

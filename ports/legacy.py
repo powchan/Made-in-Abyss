@@ -39,11 +39,6 @@ def old_fabric(name,s,version):
     # 1.19.x before 0.59 has the Mob builder and no AFTER_DEATH callback.
     s=s.replace('BlockEntityRendererFactories.register(', 'net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(')
     s=re.sub(r'new (AxeItem|PickaxeItem)\(this,([^;]+),settings\);',r'new \1(this,\2,settings){};',s)
-    if name=='RelicItem':
-        s=s.replace('import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;','')
-        s=s.replace('ServerLivingEntityEvents.ALLOW_DEATH.register((entity,source,damage) -> {','''}
-    public static boolean allowDeath(net.minecraft.entity.LivingEntity entity,net.minecraft.entity.damage.DamageSource source) {''')
-        s=s.replace('return true;\n        });\n    }','return true;\n    }')
     if name=='FieldJournal':
         s=s.replace('import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;','')
         s=re.sub(r'        ServerLivingEntityEvents.AFTER_DEATH.register\(.*?\n        }\);','',s,flags=re.S)
@@ -75,7 +70,7 @@ def old_fabric(name,s,version):
             def builder(m):
                 mob=m[1]
                 return 'FabricEntityTypeBuilder.<'+mob+'>createMob().spawnGroup(group).entityFactory('+mob+'::new).spawnRestriction('+conditions[0].replace('Deepwell.inside','!boss&&Deepwell.inside')+')'
-            s=re.sub(r'FabricEntityTypeBuilder.create\(group,(Hunter|Resident)::new\)',builder,s)
+            s=re.sub(r'FabricEntityTypeBuilder.create\(group,(Hunter|Resident|ShellLizard)::new\)',builder,s)
     return s
 
 def adapt(name,s,version,loader):
@@ -107,11 +102,17 @@ def adapt(name,s,version,loader):
     s=re.sub(r'\.pistonBehavior\(PistonBehavior\.(?:DESTROY|BLOCK)\)','',s)
     if version<(1,19,4):s=before_damage_registry(name,s,version)
     if version<(1,19,3):s=registry_1192(name,s)
+    # Across the whole 1.19 line the two-argument update is private.
+    # Passenger offsets must be applied via the public entry point.
+    if name=='DivingBellEntity':
+        s=s.replace('protected void updatePassengerPosition(Entity passenger, Entity.PositionUpdater updater)',
+                    'public void updatePassengerPosition(Entity passenger)')
+        s=s.replace('updater.accept(passenger,','passenger.setPosition(')
     if name=='Content':
         s=s.replace('    private Content() {}','''    private Content() {}
     public static final Item BRUSH=item("brush",new Item(new Item.Settings().maxDamage(64)));''')
         s=s.replace('out.add(METER);','out.add(BRUSH); out.add(METER);')
-    if name=='DigBlock':
+    if name in ('DigBlock','PrayerRemains'):
         s=s.replace('Items.BRUSH','Content.BRUSH')
     return s
 
@@ -124,7 +125,7 @@ def before_damage_registry(name,s,version):
     def old_damage(m):
         name=m[1]
         method={'playerAttack':'player','mobAttack':'mob','thorns':'thorns','thrown':'thrownProjectile'}.get(name)
-        return 'net.minecraft.entity.damage.DamageSource.'+(method+'(' if method else name.upper())
+        return 'net.minecraft.entity.damage.DamageSource.'+(method+'(' if method else 'IN_FIRE' if name=='inFire' else name.upper())
     s=re.sub(r'(?:\b\w+\.)?getDamageSources\(\)\.(\w+)\(\)?',old_damage,s)
     s=s.replace('CHERRY_PLANKS','PINK_TERRACOTTA').replace('CHERRY_LEAVES','FLOWERING_AZALEA_LEAVES')
     s=s.replace('getGuiGraphics()','getPoseStack()')
@@ -206,6 +207,7 @@ def old_tab(name,s,loader):
     return result
 
 def registry_1192(name,s):
+    if name=='ExpeditionSounds':s=s.replace('SoundEvent.of(id)','new SoundEvent(id)')
     # Gson 2.8.9 predates Java record support. Use the canonical constructors.
     if name in ('Gear','Species'):
         typ='Stats' if name=='Gear' else 'Definition'
@@ -224,6 +226,7 @@ def registry_1192(name,s):
         if name=='Gear':s=s.replace('new Gson().fromJson(info,Stats.class)',init)
         else:s=s.replace('Definition d=GSON.fromJson(element,Definition.class);','var json=element.getAsJsonObject();\n            Definition d='+init+';')
     s=s.replace('net.minecraft.registry.tag.FluidTags','net.minecraft.tag.FluidTags')
+    s=s.replace('net.minecraft.registry.tag.BlockTags','net.minecraft.tag.BlockTags')
     s=s.replace('net.minecraft.registry.entry.RegistryEntry','net.minecraft.util.registry.RegistryEntry')
     s=s.replace('net.minecraft.registry.RegistryKeys','net.minecraft.util.registry.Registry')
     s=s.replace('net.minecraft.registry.Registries','net.minecraft.util.registry.Registry')
@@ -243,7 +246,7 @@ def registry_1192(name,s):
     if name=='Gear':
         s=s.replace('new HoeItem(this,-(int)s.attack,-.5f,settings);','new HoeItem(this,-(int)s.attack,-.5f,settings){};')
     s=s.replace('isFertilizable(WorldView w,','isFertilizable(net.minecraft.world.BlockView w,')
-    if name=='BalloonEntity':
+    if name in ('RemnantEntity','BalloonEntity','GondolaEntity','DivingBellEntity'):
         s=s.replace('    @Override protected void initDataTracker()', '''    @Override public net.minecraft.network.Packet<?> createSpawnPacket() {
         return new net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket(this);
     }

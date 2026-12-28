@@ -79,11 +79,16 @@ def probe(v,loader,dense=False,target=MOD_VERSION):
             # Match the archived benchmark's catalog, without changing any
             # checks on the current release (or adding content to the old jar).
             from port_data import RETIRED_RECIPES
+            added={'abyss_stew','hamashirama_soup','ottobasu_pot','salt_hamashirama','vibration_stone','water_cap','hearth_plate'}
+            added.update(f'{meal}_{method}' for method in ('campfire_cooking','smelting','smoking')
+                         for meal in ('baked_spring_egg','neritantan_roast','ottobasu_roast','roast_gankimasu'))
+            names=[key for key in names if key not in added and not key.endswith('_log_clad')]
             names.extend(RETIRED_RECIPES)
             names.remove('vortex_atlas')
             names[names.index('star_compass')]='bedrock_drill'
-            code=code.replace('blocks==496 && items==828 && eggs==67 && mobs==75',
+            code=code.replace('blocks==531 && items==918 && eggs==88 && mobs==96',
                               'blocks==488 && items==805 && eggs==59 && mobs==67')
+            code=code.replace('mobs==67 && other==5','mobs==67 && other==2')
             code=code.replace('RECIPES.length==832','RECIPES.length==869')
     if version(v)<(1,20,0):names.append('field_brush')
     code=code.replace('RECIPE_PATHS',' '.join(names))
@@ -106,7 +111,7 @@ public final class ServerProbe {
         brush=Path(__file__).with_name('checks').joinpath('BrushScenario.inc').read_text('utf8')
         if version(v)<(1,19,3):brush=brush.replace('quickMove(','transferSlot(')
         if version(v)>=(1,19,4):brush=brush.replace('recipe.craft(grid)','recipe.craft(grid,w.getRegistryManager())')
-        code=code.replace('items==828','items==829').replace('RECIPES.length==832','RECIPES.length==833')
+        code=code.replace('items==918','items==919').replace('RECIPES.length==832','RECIPES.length==833')
         code=code.replace('verifyDefinitions(w);','verifyDefinitions(w); verifyBrush(w);')
         code=code[:code.rfind('}')]+brush+'}\n'
     if version(v)<(1,19,3):code=code.replace('net.minecraft.registry.Registries','net.minecraft.util.registry.Registry').replace('Registries.','Registry.')
@@ -132,7 +137,7 @@ public final class ServerProbe {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server->endTick());''')
     return driver(v,loader,'ServerProbe',code,'server',target)
 
-def local_run(v,loader='forge',extra=None,rounds=2,fixture=None,archive=None):
+def local_run(v,loader='forge',extra=None,rounds=2,fixture=None,archive=None,*,stone_control=False):
     from toolchain import jdk
     import threading,time
     if '--eula-agreed' not in sys.argv:
@@ -169,6 +174,7 @@ def local_run(v,loader='forge',extra=None,rounds=2,fixture=None,archive=None):
         log=wd/f'output{run}.txt'
         values=['-Xmx2700m','-XX:ActiveProcessorCount=5','-Dfile.encoding=UTF-8','-Dterminal.jline=false',
                 '-Dterminal.ansi=false','-Ddeepwell.test.round='+str(run),*args,'nogui']
+        if stone_control:values.insert(1,'-Ddeepwell.test.stoneControl=true')
         (wd/'server.args').write_text('\n'.join('"'+a.replace('\\','\\\\').replace('"','\\"')+'"' for a in values)+'\n','utf8')
         java=jdk(configs()[v]['java'])/'bin/java'
         def run_server():

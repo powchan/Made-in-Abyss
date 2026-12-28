@@ -7,7 +7,6 @@ import dev.deepwell.block.RelayEntity;
 import dev.deepwell.explore.Catalog;
 import dev.deepwell.item.LegacyCompassItem;
 import dev.deepwell.item.MeterItem;
-import dev.deepwell.item.ChimeItem;
 import dev.deepwell.item.ExplorerItem;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -48,7 +47,7 @@ public final class Content {
     public static final Item ECHO = item("echo_flake", new ExplorerItem(new Item.Settings()));
     public static final Item PRISM = item("prism", new ExplorerItem(new Item.Settings().rarity(Rarity.UNCOMMON)));
     public static final Item STAR = item("wellstar", new ExplorerItem(new Item.Settings().rarity(Rarity.RARE)));
-    public static final Item CHIME = item("star_chime", new ChimeItem(new Item.Settings().maxCount(1).rarity(Rarity.EPIC)));
+    public static final Item CHIME = item("star_chime", new ExplorerItem(new Item.Settings().maxCount(1)));
 
     public static void init() {
         Catalog.init();
@@ -57,7 +56,7 @@ public final class Content {
                 .icon(() -> new ItemStack(METER))
                 .displayName(Text.translatable("group.deepwell.tools"))
                 .entries((context, out) -> {
-                    out.add(METER); out.add(CHIME);
+                    out.add(METER);
                     out.add(ECHO); out.add(PRISM); out.add(STAR);
                     out.add(ECHO_ORE); out.add(PRISM_ORE); out.add(STAR_ORE);
                     Catalog.entries().stream().filter(item -> !dev.deepwell.explore.LegacyRituals.hidden(item)).forEach(out::add);

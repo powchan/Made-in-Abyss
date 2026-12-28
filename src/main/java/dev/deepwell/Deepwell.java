@@ -28,6 +28,7 @@ public final class Deepwell implements ModInitializer {
     public static boolean inside(World world) { return world.getRegistryKey().equals(ABYSS); }
 
     @Override public void onInitialize() {
+        ExpeditionSounds.init();
         Content.init();
         Registry.register(Registries.BIOME_SOURCE, id("depth"), DepthBiomes.CODEC);
         Registry.register(Registries.CHUNK_GENERATOR, id("abyss"), AbyssGenerator.CODEC);

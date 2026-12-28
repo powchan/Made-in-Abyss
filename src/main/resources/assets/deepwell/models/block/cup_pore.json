@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "deepwell:block/cup_pore",
+    "particle": "deepwell:block/cup_vapour"
+  }
+}

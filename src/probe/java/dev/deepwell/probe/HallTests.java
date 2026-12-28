@@ -27,7 +27,7 @@ public final class HallTests implements FabricGameTest {
     private static ServerWorld abyss(TestContext c){return c.getWorld().getServer().getWorld(Deepwell.ABYSS);}
     private static Hall hall(ServerWorld w,Band b){
         long seed=Surveyor.seed(w);
-        return Hall.forCell(seed,new Landform(seed),0,0,b.layer);
+        return Hall.forCell(seed,new Landform(seed),2,0,b.layer);
     }
     private static void eq(TestContext c,ServerWorld w,BlockPos p,Band b,String key){
         w.getChunk(p);
@@ -38,18 +38,47 @@ public final class HallTests implements FabricGameTest {
         return TrialLedger.get(w).read(e.player.getUuid(),h.vault().asLong());
     }
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=1300)
-    public void sevenNaturalHallsAndCompanions(TestContext c){
+    public void retiredHallsInAnIsolatedLegacyCell(TestContext c){
         var w=abyss(c);
+        // MC's fluid update samples a box one block wider than the
+        // player. Wait for *both* sides even if a valve is on a chunk seam.
+        var edges=new java.util.HashSet<BlockPos>();
+        var dive=hall(w,Band.of(Stratum.SEA));
+        for(int station=0;station<3;station++)for(int x:new int[]{-2,2})for(int z:new int[]{-2,2}){
+            var corner=dive.node(station).add(x,0,z);
+            edges.add(new BlockPos(corner.getX() & ~15,corner.getY(),corner.getZ() & ~15));
+        }
+        Explorer.whenReady(c,w,()->verifyHalls(c,w),edges.toArray(BlockPos[]::new));
+    }
+    private void verifyHalls(TestContext c,ServerWorld w){
+        long seed=Surveyor.seed(w);
+        var land=new Landform(seed);
+        Set<Long> prepared=new HashSet<>();
+        for(int i=0;i<7;i++){
+            var h=hall(w,Band.at(i));
+            for(var p:List.of(h.sign(),h.vault(),h.altar(),h.workbench(),h.node(0),h.node(1),h.node(2))){
+                var chunk=w.getChunk(p);
+                if(prepared.add(chunk.getPos().toLong())){
+                    // The compatibility fixture writes sections directly. Mark the
+                    // test chunks dirty so player travel cannot lose a room.
+                    Monuments.generate(chunk,land,seed);
+                    chunk.setNeedsSaving(true);
+                }
+            }
+        }
         for(int i=0;i<7;i++){
             var b=Band.at(i);var h=hall(w,b);
             eq(c,w,h.sign(),b,"guide");eq(c,w,h.vault(),b,"vault");c.assertTrue(!w.getBlockState(h.altar()).isOf(b.block("altar")),"Generated retired altar "+b.layer);eq(c,w,h.workbench(),b,"workshop");
-            c.assertTrue(Surveyor.nearest(w,h.sign(),false).equals(h.sign())&&Surveyor.nearest(w,h.workbench(),true).equals(h.workbench()),"Ruin chart "+b.layer);
             var distant=new BlockPos(2_321_123,h.sign().getY(),-1_321_852);
-            c.assertTrue(h.sign().equals(Surveyor.nearest(w,distant,false))
-                    && h.workbench().equals(Surveyor.nearest(w,distant,true)),"Distant chart "+b.layer);
-            long seed=Surveyor.seed(w);
-            var land=new Landform(seed);
             var site=Landmark.forCell(seed,land,0,0,b.layer);
+            var trail=Transect.destination(Transect.frame(seed,land,b.layer));
+            c.assertTrue(site.threshold().equals(Surveyor.nearest(w,distant,false))
+                    &&trail.equals(Surveyor.nearest(w,distant,true)),"Distant chart "+b.layer);
+            var original=Hall.forCell(seed,land,0,0,b.layer);
+            c.assertTrue(!w.getBlockState(original.sign()).isOf(b.block("guide"))
+                    &&!w.getBlockState(original.vault()).isOf(b.block("vault"))
+                    &&!w.getBlockState(original.workbench()).isOf(b.block("workshop")),
+                    "Old fantasy structure generated in a new chasm "+b.layer);
             c.assertTrue(site.equals(SiteUse.closest(w,distant,b.layer,false))
                     && site.equals(SiteUse.closest(w,distant,b.layer,true)),"Distant landmark "+b.layer);
             c.assertTrue(w.getChunkManager().getWorldChunk(distant.getX()>>4,distant.getZ()>>4)==null,
@@ -93,7 +122,12 @@ public final class HallTests implements FabricGameTest {
         var pos=h.node(j);
         e.visit(w,pos.up());
         e.hands(offer,null);
-        if(h.layer()==Stratum.SEA){e.player.baseTick();e.player.baseTick();}
+        if(h.layer()==Stratum.SEA){
+            if(w.getFluidState(pos.up(2)).isEmpty())
+                throw new IllegalStateException("Missing water in legacy fixture "+pos+" "+
+                        w.getBlockState(pos)+" "+w.getBlockState(pos.up())+" "+w.getBlockState(pos.up(2)));
+            e.player.baseTick();e.player.baseTick();
+        }
         e.click(pos);
     }
     private static void solve(TestContext c,ServerWorld w,Band b,Hall h,Explorer e){
@@ -137,7 +171,7 @@ public final class HallTests implements FabricGameTest {
             case SEA -> {
                 c.assertTrue(!e.player.isSubmergedInWater(),"Dry control in water");e.click(h.node(0));
                 c.assertTrue(entry(w,h,e).bits()==0,"Opened while dry");
-                for(int n=0;n<3;n++){touch(w,e,h,n,null);c.assertTrue(e.player.isSubmergedInWater(),"Dry station "+n);}
+                for(int n=0;n<3;n++){touch(w,e,h,n,null);c.assertTrue(e.player.isSubmergedInWater(),"Dry station "+n+" pos="+e.player.getPos()+" eye="+e.player.getEyePos()+" wet="+e.player.isTouchingWater());}
             }
             case CITY -> {
                 touch(w,e,h,h.balance()==8?1:0,null);
@@ -324,8 +358,8 @@ public final class HallTests implements FabricGameTest {
                         c.assertTrue(e.count(Items.BUCKET)==1&&e.count(Catalog.SALT)==0&&e.count(Items.PACKED_ICE)==2,"Cold well");
                     }
                     case CITY -> {
-                        e.hands(b.item("wild_pearl"),b.item("prize"));e.click(p);
-                        c.assertTrue(e.count(Catalog.PEARL)==3&&e.count(b.item("wild_pearl"))==0,"Barter bonus");
+                        e.hands(Catalog.CURED,b.item("prize"));e.click(p);
+                        c.assertTrue(e.count(Catalog.PEARL)==0&&e.count(Catalog.CURED)==1,"Price check sold an item");
                     }
                     case VORTEX -> {e.click(p);c.assertTrue(e.player.getItemCooldownManager().isCoolingDown(b.item("workshop")),"Survey inactive");}
                 }

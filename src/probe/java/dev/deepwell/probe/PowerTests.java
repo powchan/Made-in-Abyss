@@ -40,7 +40,7 @@ public final class PowerTests implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=400)
     public void surveyAndMobilityRelics(TestContext t) {
         var w=world(t);
-        var pos=new BlockPos(12,127,-11);
+        var pos=new BlockPos(-362,126,422);
         clear(w,pos);
         try (var e=new Explorer(t,"Explorer")) {
             e.hands(Catalog.relic(Relic.WIND_MANTLE),null);
@@ -51,21 +51,33 @@ public final class PowerTests implements FabricGameTest {
             cast(t,e,Relic.STAR_COMPASS);
             var wall=pos.south(7).up();
             w.setBlockState(wall,Content.PRISM_ORE.getDefaultState());
-            cast(t,e,Relic.SOUNDING_PICK);
-            cast(t,e,Relic.CLIFF_HOOK);
-            t.assertTrue(p.getVelocity().z>1 && p.hasStatusEffect(StatusEffects.SLOW_FALLING),"Hook did not pull toward target");
-            cast(t,e,Relic.EMBER_LENS);
-            var glow=wall.north();
-            t.assertTrue(w.getBlockState(glow).isOf(Catalog.GLOW) && w.getBlockState(glow).getLuminance()==14,"No light at wall");
-            w.getBlockState(glow).scheduledTick(w,glow,w.random);
-            t.assertTrue(w.isAir(glow),"Expired light survived");
-            cast(t,e,Relic.WIND_MANTLE);
-            t.assertTrue(p.getVelocity().y>0 && p.getVelocity().z>0 && p.hasStatusEffect(StatusEffects.SLOW_FALLING),"Wind mantle");
-            e.hands(Catalog.relic(Relic.SILK_SPINDLE),null);
-            t.assertTrue(!e.use(),"Free ropes without string");
-            p.getInventory().setStack(5,new ItemStack(Items.STRING));
-            cast(t,e,Relic.SILK_SPINDLE);
-            t.assertTrue(e.count(Items.STRING)==0 && e.count(Catalog.ROPE.asItem())==8,"Spindle yield");
+            cast(t,e,Relic.STAR_THREAD);
+            t.assertTrue(p.getVelocity().z>1 && !p.hasStatusEffect(StatusEffects.SLOW_FALLING),"Line did not pull toward target");
+            cast(t,e,Relic.FROST_WEAVE);
+            cast(t,e,Relic.GHOST_SEEK);
+            cast(t,e,Relic.WEATHER_VANE);
+            cast(t,e,Relic.SUN_SPHERE);
+            t.assertTrue(p.hasStatusEffect(StatusEffects.NIGHT_VISION),"No light");
+            var stand=pos.east();
+            w.setBlockState(stand,Catalog.STAND.getDefaultState());
+            p.getItemCooldownManager().remove(Catalog.relic(Relic.SUN_SPHERE));
+            e.click(stand);
+            t.assertTrue(w.getBlockState(stand).getLuminance()==15&&p.getMainHandStack().isEmpty(),"Dark stand");
+            e.click(stand);
+            t.assertTrue(w.getBlockState(stand).getLuminance()==0&&p.getMainHandStack().isOf(Catalog.relic(Relic.SUN_SPHERE)),"Sun Sphere recovery");
+            e.hands(Catalog.relic(Relic.GOLD_SHAKER),Items.GRAVEL);
+            t.assertTrue(e.use()&&e.count(Items.GRAVEL)==0&&e.count(Items.GOLD_NUGGET)+e.count(Items.IRON_NUGGET)
+                    +e.count(Items.FLINT)+e.count(Items.SAND)==1,"Sifting failed");
+            e.hands(Catalog.relic(Relic.IRON_SHEARS),Items.IRON_INGOT);
+            int iron=e.count(Items.IRON_NUGGET);
+            t.assertTrue(e.use()&&e.count(Items.IRON_INGOT)==0&&e.count(Items.IRON_NUGGET)==iron+9,"Lost metal");
+            e.hands(Catalog.relic(Relic.WATER_CUP),Items.GLASS_BOTTLE);
+            t.assertTrue(e.use()&&e.count(Items.POTION)==1&&e.count(Items.GLASS_BOTTLE)==0,"Cup did not fill bottle");
+            p.getItemCooldownManager().remove(Catalog.relic(Relic.WATER_CUP));
+            e.hands(Catalog.relic(Relic.WATER_CUP),Items.BUCKET);
+            t.assertTrue(e.use()&&e.count(Items.WATER_BUCKET)==1&&e.count(Items.BUCKET)==0,"Cup did not fill bucket");
+            cast(t,e,Relic.THOUSAND_WEDGE);
+            t.assertTrue(p.hasStatusEffect(StatusEffects.STRENGTH)&&p.hasStatusEffect(StatusEffects.HASTE),"Wedge");
         }
         t.complete();
     }
@@ -80,18 +92,25 @@ public final class PowerTests implements FabricGameTest {
             var p=e.player;
             p.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,120));
             p.setHealth(5);
-            cast(t,e,Relic.THORN_SALVE);
-            t.assertTrue(!p.hasStatusEffect(StatusEffects.POISON)&&p.getHealth()==12,"Poison treatment");
-            cast(t,e,Relic.WARD_SHELL);
-            t.assertTrue(p.hasStatusEffect(StatusEffects.RESISTANCE),"Missing protection");
-            cast(t,e,Relic.TIDE_LUNG);
-            t.assertTrue(p.hasStatusEffect(StatusEffects.NIGHT_VISION) && p.hasStatusEffect(StatusEffects.WATER_BREATHING),"Diving");
-            cast(t,e,Relic.LIFE_STONE);
-            t.assertTrue(ally.player.hasStatusEffect(StatusEffects.REGENERATION),"Group heal missing");
-            e.hands(Catalog.relic(Relic.ABYSS_CROWN),null);
-            t.assertTrue(!e.use() && !ally.player.hasStatusEffect(Catalog.BLESSING) && !p.hasStatusEffect(Catalog.BLESSING)
-                    && e.count(Catalog.relic(Relic.ABYSS_CROWN))==1,"A retired crown activated or disappeared");
+            for(var relic:Relic.values()){
+                if(relic.current())continue;
+                e.hands(Catalog.relic(relic),null);
+                t.assertTrue(!e.use() && e.count(Catalog.relic(relic))==1,"Retired power activated: "+relic);
+            }
+            e.hands(Catalog.relic(Relic.LIFE_STONE),null);
+            t.assertTrue(!e.use() && !ally.player.hasStatusEffect(StatusEffects.REGENERATION)
+                    && p.hasStatusEffect(StatusEffects.POISON)&&p.getHealth()==5,"Magic healing survived");
+            e.hands(null,Catalog.relic(Relic.SCALE_UMBRELLA));
+            t.assertTrue(!RelicItem.sheltered(p),"Folded umbrella");
+            p.setSneaking(true);
+            t.assertTrue(RelicItem.sheltered(p),"No overhead cover");
+            p.setSneaking(false);
             var white=WhistleItem.attune(p);
+            t.assertTrue(!WhistleItem.polished(white,p),"Free polish");
+            WhistleItem.polish(white,ally.player);
+            t.assertTrue(!WhistleItem.polished(white,p),"Stranger carved it");
+            WhistleItem.polish(white,p);
+            t.assertTrue(WhistleItem.polished(white,p)&&!WhistleItem.polished(white,ally.player),"Polish not bound");
             ally.player.setStackInHand(Hand.MAIN_HAND,white.copy());
             t.assertTrue(!ally.use(),"Unowned whistle");
             var compass=Catalog.relic(Relic.STAR_COMPASS);
@@ -109,7 +128,7 @@ public final class PowerTests implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=500)
     public void combatRaysStopAtWalls(TestContext t) {
         var w=world(t);
-        var pos=new BlockPos(-10,47,-4);
+        var pos=new BlockPos(422,54,423);
         Explorer.whenReady(t,w,()->combat(t,w,pos),pos,pos.south(6));
     }
 
@@ -117,25 +136,32 @@ public final class PowerTests implements FabricGameTest {
         clear(w,pos);
         try(var e=new Explorer(t,"Hunter")) {
             e.visit(w,pos);
-            var enemy=net.minecraft.entity.EntityType.ZOMBIE.create(w);
-            enemy.setPosition(Vec3d.ofBottomCenter(pos.south(6)));
+            var enemy=(dev.deepwell.wild.Hunter)dev.deepwell.wild.Species.site(dev.deepwell.wild.Ecology.JACK).type.create(w);
+            enemy.setPosition(Vec3d.ofBottomCenter(pos.south(5)));
             enemy.setAiDisabled(true);
             t.assertTrue(w.spawnEntity(enemy),"Failed to spawn ray target");
             t.assertTrue(w.getEntity(enemy.getUuid())==enemy,"Target not tracked");
             t.assertTrue(w.getEntitiesByClass(HostileEntity.class,new Box(pos).expand(9),HostileEntity::isAlive).contains(enemy),"Target not spatially indexed");
             var wall=pos.south(3).up();
             w.setBlockState(wall,Blocks.STONE.getDefaultState());
-            e.hands(Catalog.relic(Relic.FROST_EYE),null);
+            e.player.setPitch(9); // Aim down at the body, not over the low flier.
+            e.hands(Catalog.relic(Relic.BLAZE_REAP),Items.GUNPOWDER);
             t.assertTrue(!e.use() && enemy.getHealth()==enemy.getMaxHealth(),"Shot through a wall");
+            t.assertTrue(e.count(Items.GUNPOWDER)==1,"Spent powder on wall");
+            e.hands(Catalog.relic(Relic.UNHEARD_BELL),null);
+            t.assertTrue(!e.use()&&!enemy.paused(),"Bell through wall");
             w.removeBlock(wall,false);
             e.player.setHeadYaw(-90);
             t.assertTrue(Math.abs(e.player.getRotationVec(1).x)>.9 && e.player.getRotationVector().z>.9,
                     "Regression fixture needs a stale head pose and current south-facing look");
-            cast(t,e,Relic.FROST_EYE);
-            t.assertTrue(enemy.hasStatusEffect(StatusEffects.SLOWNESS) && enemy.getHealth()<enemy.getMaxHealth(),"Frost ray");
-            enemy.timeUntilRegen=0;
-            cast(t,e,Relic.SUN_CANNON);
-            t.assertTrue(!enemy.isAlive() && e.player.getVelocity().z<0,"Cannon recoil or damage");
+            cast(t,e,Relic.UNHEARD_BELL);
+            t.assertTrue(enemy.paused()&&!enemy.suspend(),"Local stasis not applied or stackable");
+            e.hands(Catalog.relic(Relic.BLAZE_REAP),null);
+            t.assertTrue(!e.use(),"No powder");
+            e.hands(Catalog.relic(Relic.BLAZE_REAP),Items.GUNPOWDER);
+            boolean fired=e.use();
+            t.assertTrue(fired&&enemy.getHealth()<enemy.getMaxHealth()&&e.count(Items.GUNPOWDER)==0,
+                "Burst failed: fired="+fired+", hp="+enemy.getHealth()+", powder="+e.count(Items.GUNPOWDER)+", target="+enemy.getBoundingBox());
             enemy.discard();
         }
         t.complete();
@@ -174,9 +200,7 @@ public final class PowerTests implements FabricGameTest {
             t.assertTrue(e.player.canSee(claw),"No line of sight to claw");
             e.hands(Catalog.WHISTLES.get(3),null);
             t.assertTrue(e.use(),"Whistle refused to play");
-            t.assertTrue(pet.hasStatusEffect(StatusEffects.GLOWING),"Pet not outlined");
-            t.assertTrue(claw.exposed(),"Whistle did not stun claw");
-            t.assertTrue(!claw.interrupt(true),"Chain stun despite refractory period");
+            t.assertTrue(!pet.hasStatusEffect(StatusEffects.GLOWING)&&!claw.exposed(),"Black whistle kept magic effects");
             e.hands(Content.STAR,null);
             w.setBlockState(bell.up(),Blocks.STONE.getDefaultState());
             e.click(bell);

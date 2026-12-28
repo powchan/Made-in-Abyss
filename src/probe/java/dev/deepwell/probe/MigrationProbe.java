@@ -26,7 +26,7 @@ import net.minecraft.world.World;
 public final class MigrationProbe extends ClientProbe {
     private static final Path META=Path.of("legacy-meta.txt");
     private static final String PREVIOUS=System.getProperty("deepwell.previous","1.1.0");
-    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.3");
+    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.5");
     // The first release line had no bestiary. Do not resolve its classes when seeding those jars.
     private static final int PREVIOUS_COUNT=switch(PREVIOUS) {
         case "2.0.0","2.1.0" -> 67;
@@ -96,7 +96,7 @@ public final class MigrationProbe extends ClientProbe {
                 require(relay.isOf(Content.DEEP_RELAY) && relay.get(RelayBlock.FACING)==Direction.EAST,"Legacy block state");
                 require(w.getBlockEntity(RELAY) instanceof dev.deepwell.block.RelayEntity,"Missing legacy block entity");
                 var oldSite=new Survey(w,RELAY,12);
-                var rock=new dev.deepwell.field.FieldModel(w.getSeed(),dev.deepwell.field.Expeditions.config().stratumStrength);
+                var rock=new dev.deepwell.field.FieldModel(dev.deepwell.ruins.Surveyor.seed(w),dev.deepwell.field.Expeditions.config().stratumStrength);
                 for(var pos:java.util.List.of(RELAY,RELAY.east(12))){
                     var reading=oldSite.read(pos);
                     require(reading.imported()==0 && reading.exported()==0 &&
@@ -171,7 +171,7 @@ public final class MigrationProbe extends ClientProbe {
         } else if (phase==10) {
             photo(mc,"sealed");
             Files.writeString(results.resolve("PASS.txt"),PREVIOUS+" to "+CURRENT+", legacy link and return, retired tool converted, separate compass landing,"+
-                    " owner sealed old pair, inert legacy deep relay, cross-boundary glass, inventory, fresh chunk discoveries.\n");
+                    " owner sealed old pair, inert legacy deep relay, cross-boundary glass, inventory, fresh distant chunks without duplicate shafts.\n");
             Deepwell.LOG.info("[PLAYTEST] MIGRATION PASS");
             stop=true;mc.scheduleStop();
         }

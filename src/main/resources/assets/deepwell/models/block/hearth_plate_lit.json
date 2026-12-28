@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "deepwell:block/hearth_plate_lit",
+    "side": "deepwell:block/hearth_plate_side",
+    "bottom": "deepwell:block/hearth_plate_side"
+  }
+}

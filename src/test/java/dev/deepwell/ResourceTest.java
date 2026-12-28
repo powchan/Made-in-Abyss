@@ -32,6 +32,26 @@ class ResourceTest {
         }
     }
 
+    @Test void positionalCuesHaveAudioAndCaptions() throws IOException {
+        var index=json(ASSETS+"sounds");
+        var zh=json(ASSETS+"lang/zh_cn");
+        var en=json(ASSETS+"lang/en_us");
+        assertEquals(Set.of("peep","signal","resonance","bellow","quills","shell","talons","wings"),index.keySet());
+        for(String name:index.keySet()){
+            var event=index.getAsJsonObject(name);
+            String key=event.get("subtitle").getAsString();
+            assertTrue(zh.has(key)&&en.has(key),key);
+            assertEquals("deepwell:"+name,event.getAsJsonArray("sounds").get(0).getAsString());
+            try(var clip=stream(ASSETS+"sounds/"+name+".ogg")){
+                byte[] header=clip.readNBytes(65);
+                assertEquals("OggS",new String(header,0,4,StandardCharsets.US_ASCII));
+                assertEquals("vorbis",new String(header,29,6,StandardCharsets.US_ASCII));
+                assertEquals(1,header[39],"Positional cues must be mono");
+                assertTrue(clip.readAllBytes().length>3600,"Short clip "+name);
+            }
+        }
+    }
+
     @Test void worldDataAndCodeAgree() throws IOException {
         var type = json(DATA+"dimension_type/abyss");
         assertEquals(Stratum.MIN_Y, type.get("min_y").getAsInt());
@@ -125,7 +145,11 @@ class ResourceTest {
         checkCompassRecipe();
         var meta=json("/fabric.mod");
         assertEquals("deepwell",meta.get("id").getAsString());
-        assertEquals(Set.of("main","client"),meta.getAsJsonObject("entrypoints").keySet());
+        var entrypoints=meta.getAsJsonObject("entrypoints");
+        assertEquals(Set.of("main","client","server"),entrypoints.keySet());
+        assertEquals(1,entrypoints.getAsJsonArray("server").size());
+        assertEquals(RegistryPreparation.class.getName(), entrypoints.getAsJsonArray("server").get(0).getAsString());
+        assertTrue(net.fabricmc.api.DedicatedServerModInitializer.class.isAssignableFrom(RegistryPreparation.class));
         assertFalse(meta.toString().contains("probe"));
         assertFalse(meta.get("version").getAsString().contains("$"));
         // Vanilla itself ships a flat preset on the test classpath. Check the

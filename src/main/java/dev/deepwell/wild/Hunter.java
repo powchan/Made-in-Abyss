@@ -1,6 +1,7 @@
 package dev.deepwell.wild;
 
 import dev.deepwell.explore.Catalog;
+import dev.deepwell.ExpeditionSounds;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.ai.pathing.EntityNavigation;
@@ -32,7 +33,31 @@ public final class Hunter extends HostileEntity {
     final AerialHunt flight;
     private int pause=34,windup,dazed,resist,sequence;
     private int distracted;
-    private BlockPos decoy;
+    private BlockPos decoy,den;
+    // Only wild Orb Piercers have a home. Existing mobs and creative eggs
+    // keep their behaviour. This same Nest key is used by hair traps.
+    void guardBasin(BlockPos lip){
+        den=lip.toImmutable();
+        setPositionTarget(den,11);
+    }
+    boolean withinBasin(Entity prey){
+        if(den==null)return true;
+        return den.getSquaredDistance(prey.getBlockPos())<=21*21
+                && den.getSquaredDistance(getBlockPos())<=24*24;
+    }
+    private int snaredUntil;
+    private java.util.UUID snared;
+    /** Only an explorer who disturbs the active hairs can acquire this
+     * hunter. Running off the web breaks pursuit, even in mid-windup. */
+    boolean inSnare(Entity e) {
+        if(!(getWorld() instanceof ServerWorld w)||e.isSneaking())return false;
+        if(den==null)den=getBlockPos().toImmutable();
+        if(den.getSquaredDistance(e.getBlockPos())>5*5||squaredDistanceTo(e)>6*6)return false;
+        if(w.getBlockState(e.getBlockPos()).isOf(Catalog.SILK_LINE)) {
+            snared=e.getUuid();snaredUntil=age+52;
+        }
+        return age<snaredUntil&&e.getUuid().equals(snared);
+    }
     private boolean enraged,secondHit;
     private Vec3d origin=Vec3d.ZERO,aim=Vec3d.ZERO;
     private Vec3d quarrySample,lead=Vec3d.ZERO;
@@ -47,7 +72,28 @@ public final class Hunter extends HostileEntity {
         bar=s.boss&&!w.isClient?new ServerBossBar(getDisplayName(),COLORS[s.band.index()],BossBar.Style.NOTCHED_10):null;
     }
     public Species kind() {return Species.of(getType());}
-    public boolean charging() {return dataTracker.get(POSE)>0;}
+    private int suspended;
+    /** Short local pause. Keep the intended attack and any telegraph so the
+     * player sees the remaining wind-up once the bell wears off. */
+    public boolean suspend() {
+        if(suspended>0 || !isAlive())return false;
+        suspended=64;
+        getNavigation().stop();
+        setVelocity(Vec3d.ZERO);
+        return true;
+    }
+    public boolean paused(){return suspended>0;}
+    public boolean charging() {return dataTracker.get(POSE)==1;}
+    /** Pose 2 hides the animal only between attacks inside the inversion.
+     * The full wind-up is visible and keeps its original collision geometry. */
+    @Override public boolean isInvisible(){return super.isInvisible() || dataTracker.get(POSE)==2;}
+    void shroud(ServerWorld w){
+        if(windup>0||dazed>0||distracted>0||!kind().skill.equals("abductor"))return;
+        boolean hidden=dev.deepwell.field.Inversion.zone(w,getBlockPos())==2&&!isOnFire()&&!isGlowing();
+        if(hidden!=(dataTracker.get(POSE)==2))dataTracker.set(POSE,(byte)(hidden?2:0));
+        if(hidden&&age%16==0)
+            w.spawnParticles(ParticleTypes.ASH,getX(),getY()+.4,getZ(),5,.63,.28,.6,.03);
+    }
     public boolean staggered() {return dataTracker.get(POSE)<0;}
     public void distract(BlockPos pos,int ticks){
         if(kind().boss)return;
@@ -57,13 +103,22 @@ public final class Hunter extends HostileEntity {
         setTarget(null);getNavigation().stop();
         if(pos!=null)getNavigation().startMovingTo(pos.getX()+.5,pos.getY()+1,pos.getZ()+.5,1d);
     }
+    /** A masked trail discourages pursuit at a distance. This is deliberately
+     * separate from damage checks. Crossing a strike, approaching the animal
+     * or provoking it still has consequences. */
+    boolean ignores(LivingEntity prey){
+        if(!(prey instanceof PlayerEntity p)||!p.hasStatusEffect(Catalog.MASKED)||
+                prey==getAttacker()||squaredDistanceTo(p)<=36||!dev.deepwell.Deepwell.inside(getWorld()))return false;
+        return kind().skill.equals("orbpiercer")||kind().skill.equals("turbinid");
+    }
     @Override public void setTarget(LivingEntity target){
-        if(target==null||distracted==0&&Shallows.allows(this,target))super.setTarget(target);
+        if(target==null||distracted==0&&Shallows.allows(this,target)&&!ignores(target))super.setTarget(target);
     }
     public boolean enraged() {return getHealth()<=.5f*getMaxHealth();}
     @Override public boolean handleFallDamage(float f,float m,DamageSource s) {return !kind().flier&&super.handleFallDamage(f,m,s);}
     @Override public boolean canSpawn(WorldView w) {return kind().swimmer?w.doesNotIntersectEntities(this):super.canSpawn(w);}
     @Override public void travel(Vec3d v) {
+        if(paused()){setVelocity(Vec3d.ZERO);return;}
         if(flight!=null&&canMoveVoluntarily()&&getWorld() instanceof ServerWorld w){
             flight.travel(w);
         }else if(kind().swimmer&&isTouchingWater()&&canMoveVoluntarily()){
@@ -83,13 +138,13 @@ public final class Hunter extends HostileEntity {
             targetSelector.add(1,new RevengeGoal(this));
             return;
         }
-        s.wander(this,goalSelector);
+        if(!s.skill.equals("gokouge"))s.wander(this,goalSelector);
         goalSelector.add(2,new MeleeAttackGoal(this,1.03,false));
         targetSelector.add(1,new RevengeGoal(this));
         if(s.skill.equals("toll"))
             targetSelector.add(2,new ActiveTargetGoal<>(this,PlayerEntity.class,true,t->Shallows.allows(this,t)&&t.isHolding(Items.GOLD_INGOT)));
         targetSelector.add(3,new ActiveTargetGoal<>(this,PlayerEntity.class,true,t->
-            Shallows.allows(this,t)&&(!s.swimmer||t.isTouchingWater())&&(s.boss||!t.isSneaking()||squaredDistanceTo(t)<
+            Shallows.allows(this,t)&&!ignores(t)&&(!s.swimmer||t.isTouchingWater())&&(s.boss||!t.isSneaking()||squaredDistanceTo(t)<
                 (dev.deepwell.depth.Gear.worn(t)==dev.deepwell.world.Stratum.FOREST?9:s.skill.equals("carrion")?16:49))));
         // Only hunt unbonded wildlife. A named or fed animal is never selected by this goal.
         if(s.skill.equals("ambush")||s.skill.equals("dive")||s.skill.equals("harpoon")||s.skill.equals("rend"))
@@ -99,7 +154,7 @@ public final class Hunter extends HostileEntity {
     // A bird's marked dive is its entire attack. MeleeAttackGoal can still
     // steer it, but must not add a second bite between warnings.
     @Override public boolean tryAttack(Entity t){
-        return dazed==0&&windup==0&&!kind().skill.equals("carrion")&&Shallows.allows(this,t)&&super.tryAttack(t);
+        return dazed==0&&windup==0&&!kind().current()&&Shallows.allows(this,t)&&super.tryAttack(t);
     }
     @Override public boolean damage(DamageSource src,float amount) {
         if(src.getAttacker() instanceof LivingEntity a&&a!=this){
@@ -147,7 +202,10 @@ public final class Hunter extends HostileEntity {
         UNDERTOW(Shape.CONE,13,32), BALANCE(Shape.CONE,9,29), ORBIT(Shape.RING,11,36),
         CARRION(Shape.CIRCLE,12,34), ORBPIERCER(Shape.CIRCLE,17,22), LUREFIN(Shape.LINE,11,24),
         TURBINID(Shape.LINE,17,23), PINCER(Shape.CONE,6,17),
-        CRIMSONJAW(Shape.LINE,14,19), MIST(Shape.CIRCLE,12,29);
+        CRIMSONJAW(Shape.LINE,14,19), MIST(Shape.CIRCLE,12,29),
+        GOKOUGE(Shape.CONE,5,28), OTTOBASU(Shape.LINE,9,33),
+        MADOKAJACK(Shape.LINE,17,23), KUONGATARI(Shape.CIRCLE,6,25),
+        KASSYOGASHIRA(Shape.CIRCLE,13,31), ABDUCTOR(Shape.CIRCLE,22,44);
         final Shape shape;
         final int reach,delay;
         Move(Shape shape,int reach,int delay){this.shape=shape;this.reach=reach;this.delay=delay;}
@@ -167,6 +225,13 @@ public final class Hunter extends HostileEntity {
     }
     public Move currentMove(){return move;}
     @Override protected void mobTick() {
+        if(suspended>0){
+            getNavigation().stop();
+            if(suspended%8==0 && getWorld() instanceof ServerWorld w)
+                w.spawnParticles(ParticleTypes.END_ROD,getX(),getEyeY(),getZ(),3,.55,.32,.55,0);
+            setVelocity(Vec3d.ZERO);
+            suspended--;return;
+        }
         super.mobTick();
         if(!(getWorld() instanceof ServerWorld w))return;
         if(bar!=null){
@@ -177,14 +242,25 @@ public final class Hunter extends HostileEntity {
                 playSound(SoundEvents.ENTITY_RAVAGER_ROAR,1,.7f);
             }
         }
+        if(kind().skill.equals("gokouge")){
+            if(den==null)den=getBlockPos().toImmutable();
+            if(getTarget()==null && den.getSquaredDistance(getBlockPos())>4 && (age+getId())%40==0 && w.isChunkLoaded(den))
+                getNavigation().startMovingTo(den.getX()+.5,den.getY(),den.getZ()+.5,.9);
+        }
+        if(den!=null && kind().skill.equals("orbpiercer") && getTarget()==null &&
+                distracted==0 && dazed==0 && (age+getId())%60==0 && den.getSquaredDistance(getBlockPos())>6*6
+                && den.getSquaredDistance(getBlockPos())<=30*30 && w.isChunkLoaded(den)){
+            getNavigation().startMovingTo(den.getX()+.5,den.getY(),den.getZ()+.5,.87);
+        }
         if(resist>0)resist--;
         if(pause>0)pause--;
-        if(getTarget()!=null&&!Shallows.allows(this,getTarget())){
+        if(getTarget()!=null&&(!Shallows.allows(this,getTarget())||windup==0&&!secondHit&&ignores(getTarget()))){
             setTarget(null);
             getNavigation().stop();
             windup=0;secondHit=false;
             if(dazed==0)dataTracker.set(POSE,(byte)0);
         }
+        if((age+getId())%5==0)shroud(w);
         if(flight!=null)flight.update(w,distracted>0||dazed>0||windup>0,
                 kind().skill.equals("turbinid")&&sequence%2==1);
         if(distracted>0) {
@@ -208,7 +284,8 @@ public final class Hunter extends HostileEntity {
                 pause=kind().boss?(enraged?34:54):68;
                 if(move==Move.TURBINID)pause=27;
                 if(move==Move.PINCER||move==Move.CRIMSONJAW)pause=Shallows.rimJaw(this)?120:46;
-                if(move==Move.CARRION)pause=96;
+                if(move==Move.CARRION||move==Move.OTTOBASU||move==Move.GOKOUGE)pause=96;
+                if(move==Move.ABDUCTOR)pause=160;
                 if(move==Move.REND&&!secondHit){pause=4;secondHit=true;}
                 else secondHit=false;
             }
@@ -266,13 +343,28 @@ public final class Hunter extends HostileEntity {
     }
     private void begin(ServerWorld w,Move next,LivingEntity target) {
         move=next;origin=getPos();aim=target.getPos();
-        if(move==Move.ORBPIERCER)aim=aim.add(lead);
+        if(move==Move.ORBPIERCER&&lead.lengthSquared()>.0001) {
+            BlockPos at=target.getBlockPos();
+            double field=new dev.deepwell.field.Survey(w,at,0).read(at).strength();
+            aim=aim.add(lead.multiply(dev.deepwell.field.FieldModel.anticipation(field)));
+        }
         windup=secondHit?12:next.delay+(kind().boss?4:0);
         if(Shallows.rimJaw(this))windup=36;
         dataTracker.set(POSE,(byte)1);
         getNavigation().stop();
         getLookControl().lookAt(target);
-        if(move==Move.CARRION){
+        if(move==Move.ABDUCTOR){
+            if(target instanceof ServerPlayerEntity p)dev.deepwell.explore.FieldBlock.say(p,"whirl");
+            playSound(ExpeditionSounds.BELLOW,1.8f,.87f);
+        }else if(move==Move.OTTOBASU)playSound(SoundEvents.ENTITY_PLAYER_SPLASH,1,.75f);
+        else if(move==Move.KASSYOGASHIRA)playSound(SoundEvents.ENTITY_SPIDER_HURT,1,.54f);
+        else if(move==Move.MADOKAJACK)playSound(ExpeditionSounds.TALONS,1.24f,.92f);
+        else if(move==Move.ORBPIERCER)playSound(ExpeditionSounds.QUILLS,1.23f,1.0f);
+        else if(move==Move.TURBINID||move==Move.PINCER)
+            playSound(ExpeditionSounds.SHELL,1.19f,move==Move.PINCER?1.28f:1.0f);
+        else if(move==Move.GOKOUGE)playSound(SoundEvents.BLOCK_WOOL_BREAK,.9f,.85f);
+        else if(move==Move.KUONGATARI)playSound(SoundEvents.ENTITY_BEE_HURT,.6f,1.6f);
+        else if(move==Move.CARRION){
             playSound(SoundEvents.ENTITY_PLAYER_HURT,1.5f,1.14f);
             for(var ally:w.getEntitiesByType(kind().type,getBoundingBox().expand(10),Entity::isAlive)){
                 if(!(ally instanceof Hunter bird)||bird==this||bird.getTarget()!=null||!bird.canSee(target))continue;
@@ -290,14 +382,14 @@ public final class Hunter extends HostileEntity {
         warn(w,false);
     }
 
-    private double radius(){return (move==Move.CARRION?1.5:move==Move.COLLAPSE?3.25:move==Move.HAMMER||move==Move.MIST?2.75:2.15)+(kind().boss?.6:0);}
+    private double radius(){return (move==Move.KUONGATARI?1.2:move==Move.ABDUCTOR?3.25:move==Move.CARRION?1.5:move==Move.COLLAPSE?3.25:move==Move.HAMMER||move==Move.MIST?2.75:2.15)+(kind().boss?.6:0);}
     private double reach(){return Math.max(move.reach,move.shape==Shape.LINE?aim.distanceTo(origin)+.1:0);}
     private Vec3d forward(){
         Vec3d f=aim.subtract(origin).multiply(1,0,1);
         return f.lengthSquared()<.01?new Vec3d(0,0,1):f.normalize();
     }
     public boolean touches(Vec3d p) {
-        if(move==Move.TURBINID||move==Move.CRIMSONJAW||move==Move.PINCER){
+        if(move==Move.TURBINID||move==Move.CRIMSONJAW||move==Move.MADOKAJACK||move==Move.PINCER){
             Vec3d ray=aim.subtract(origin),offset=p.subtract(origin);
             double projection=offset.dotProduct(ray.normalize());
             if(move==Move.PINCER)return offset.lengthSquared()<=36&&projection>=offset.length()*.70;
@@ -320,16 +412,18 @@ public final class Hunter extends HostileEntity {
     private void warn(ServerWorld w,boolean hit) {
         ParticleEffect particle=hit?ParticleTypes.CLOUD:switch(move) {
             case SIPHON,BLOOMSTORM->ParticleTypes.HAPPY_VILLAGER;
-            case VENOM,POLLEN,PIN->ParticleTypes.SPORE_BLOSSOM_AIR;
+            case VENOM,POLLEN,PIN,KASSYOGASHIRA,KUONGATARI->ParticleTypes.SPORE_BLOSSOM_AIR;
             case ICE,INK,SURF,UNDERTOW,LUREFIN->ParticleTypes.SNOWFLAKE;
             case CARRION->ParticleTypes.CLOUD;
             case CHARGE,CHIMES,MIRROR,CLEAVE,BALANCE,TOLL,TURBINID,CRIMSONJAW->ParticleTypes.FLAME;
             case GUST,SNARE,CYCLONE,TETHER,MIST->ParticleTypes.END_ROD;
-            case PINCER->ParticleTypes.CRIT;
+            case PINCER,MADOKAJACK,GOKOUGE->ParticleTypes.CRIT;
+            case OTTOBASU->ParticleTypes.BUBBLE;
+            case ABDUCTOR->ParticleTypes.CRIMSON_SPORE;
             default->ParticleTypes.WITCH;
         };
         Vec3d f=forward(),side=new Vec3d(-f.z,0,f.x);
-        if(move==Move.TURBINID||move==Move.CRIMSONJAW||move==Move.PINCER){
+        if(move==Move.TURBINID||move==Move.CRIMSONJAW||move==Move.MADOKAJACK||move==Move.PINCER){
             Vec3d ray=aim.subtract(origin);
             for(int i=0;i<=8;i++)for(int edge:new int[]{-1,1}){
                 double t=i/8.0;
@@ -341,7 +435,13 @@ public final class Hunter extends HostileEntity {
             }
             return;
         }
-        int steps=kind().boss?28:18;
+        if(move==Move.KASSYOGASHIRA){
+            for(int i=-3;i<=3;i++){
+                var tip=origin.add(f.multiply(.55)).add(side.multiply(.42*i)).add(0,2.1-.18*Math.abs(i),0);
+                w.spawnParticles(ParticleTypes.CRIT,tip.x,tip.y,tip.z,1,0,0,0,0);
+            }
+        }
+        int steps=kind().boss?28:move==Move.KUONGATARI?8:18;
         for(int i=0;i<steps;i++){
             double t=(double)i/steps;
             double a=t*Math.PI*2;
@@ -361,6 +461,7 @@ public final class Hunter extends HostileEntity {
         }
     }
     private static void give(LivingEntity victim,StatusEffect effect,int ticks,int level) {
+        if(effect==StatusEffects.POISON)ticks=dev.deepwell.depth.Gear.venomTicks(victim,ticks);
         victim.addStatusEffect(new StatusEffectInstance(effect,ticks,level));
     }
     private void impulse(LivingEntity victim,double speed,double up) {
@@ -370,7 +471,7 @@ public final class Hunter extends HostileEntity {
     }
     private void release(ServerWorld w) {
         warn(w,true);
-        if(flight!=null&&(move==Move.TURBINID||move==Move.CRIMSONJAW)&&!Shallows.rimJaw(this))flight.launch(aim);
+        if(flight!=null&&(move==Move.TURBINID||move==Move.CRIMSONJAW||move==Move.MADOKAJACK)&&!Shallows.rimJaw(this))flight.launch(aim);
         if(move==Move.BLOOMSTORM) {heal(enraged?15:10);return;}
         if(move==Move.SIPHON) {
             for(var ally:w.getEntitiesByClass(Hunter.class,getBoundingBox().expand(7),e->e!=this&&!e.kind().boss&&e.getHealth()>4&&canSee(e))) {
@@ -380,19 +481,23 @@ public final class Hunter extends HostileEntity {
             return;
         }
         if(move==Move.REND||move==Move.DIVE||move==Move.CHARGE||move==Move.AMBUSH||move==Move.TAX||
-                move==Move.HARPOON||move==Move.CARRION||move==Move.LUREFIN) {
+                move==Move.HARPOON||move==Move.CARRION||move==Move.LUREFIN||move==Move.OTTOBASU) {
             var v=aim.subtract(getPos()).normalize().multiply(move==Move.CHARGE?1.65:1.13);
             setVelocity(v.x,kind().flier||kind().swimmer?v.y:.32,v.z);
             velocityModified=true;
         }
-        playSound(SoundEvents.ENTITY_GENERIC_EXPLODE,.55f,1.32f);
+        if(move==Move.MADOKAJACK||move==Move.CARRION)playSound(ExpeditionSounds.WINGS,.95f,move==Move.CARRION?1.3f:.85f);
+        else if(kind().current())playSound(kind().flier?SoundEvents.ENTITY_PHANTOM_FLAP:
+                kind().swimmer?SoundEvents.ENTITY_PLAYER_SPLASH:SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,.55f,.83f);
+        else playSound(SoundEvents.ENTITY_GENERIC_EXPLODE,.55f,1.32f);
         for(PlayerEntity player:w.getPlayers())if(!player.isCreative()&&!player.isSpectator())strike(w,player);
         if(getTarget()!=null&&!(getTarget() instanceof PlayerEntity))strike(w,getTarget());
     }
     private void strike(ServerWorld w,LivingEntity victim) {
         if(!victim.isAlive()||victim.getWorld()!=w||!touches(victim.getPos())||!Shallows.allows(this,victim))return;
         if(!(flight==null?canSee(victim):flight.canReach(w,victim)))return;
-        if(move==Move.LUREFIN&&!victim.isTouchingWater())return;
+        if((move==Move.LUREFIN||move==Move.OTTOBASU)&&!victim.isTouchingWater())return;
+        if(move==Move.ABDUCTOR&&dev.deepwell.field.ExpeditionWeather.covered(w,victim.getBlockPos()))return;
         if(victim.isSneaking()&&(move==Move.GUST||move==Move.CYCLONE||move==Move.CHOIR))return;
         if(!victim.isOnGround()&&(move==Move.HAMMER||move==Move.CHIMES||move==Move.SURF&&!victim.isTouchingWater()))return;
         float amount=kind().data.damage()+(enraged?2:0);
@@ -410,6 +515,20 @@ public final class Hunter extends HostileEntity {
             case TETHER,HARPOON,CYCLONE,UNDERTOW -> impulse(victim,-.95,.22);
             case VENOM -> give(victim,StatusEffects.POISON,100,0);
             case ORBPIERCER -> give(victim,StatusEffects.POISON,140,1);
+            case GOKOUGE -> give(victim,StatusEffects.SLOWNESS,28,0);
+            case OTTOBASU -> impulse(victim,.24,.1);
+            case MADOKAJACK -> give(victim,StatusEffects.WEAKNESS,50,0);
+            case KUONGATARI -> give(victim,StatusEffects.POISON,46,0);
+            case KASSYOGASHIRA -> {
+                give(victim,StatusEffects.POISON,138,1);
+                give(victim,StatusEffects.SLOWNESS,56,1);
+            }
+            case ABDUCTOR -> {
+                // The grab stays horizontal. A scripted lift in VII would
+                // consume an ascent or kill a victim before they could react.
+                give(victim,StatusEffects.SLOWNESS,30,1);
+                impulse(victim,-.7,0);
+            }
             case LUREFIN -> give(victim,StatusEffects.DARKNESS,54,0);
             case TURBINID -> impulse(victim,.73,.15);
             case CRIMSONJAW -> {if(!Shallows.rimJaw(this))impulse(victim,.45,.11);}
@@ -441,6 +560,7 @@ public final class Hunter extends HostileEntity {
         super.writeCustomDataToNbt(tag);
         tag.putInt("DepthsPhase",sequence);tag.putInt("DepthsResist",resist);tag.putInt("DepthsPause",pause);
         tag.putBoolean("DepthsFury",enraged);
+        if(den!=null)tag.putLong("Nest",den.asLong());
         if(flight!=null)flight.write(tag);
     }
     @Override public void readCustomDataFromNbt(NbtCompound tag) {
@@ -448,6 +568,8 @@ public final class Hunter extends HostileEntity {
         sequence=Math.floorMod(tag.getInt("DepthsPhase"),1200);resist=MathHelper.clamp(tag.getInt("DepthsResist"),0,120);
         pause=MathHelper.clamp(tag.getInt("DepthsPause"),20,120);enraged=tag.getBoolean("DepthsFury");
         windup=0;dazed=0;secondHit=false;dataTracker.set(POSE,(byte)0);
+        if(tag.contains("Nest",net.minecraft.nbt.NbtElement.LONG_TYPE))den=BlockPos.fromLong(tag.getLong("Nest"));
+        if(den!=null&&kind().skill.equals("orbpiercer"))guardBasin(den);
         if(flight!=null)flight.read(tag);
         if(bar!=null)bar.setName(getDisplayName());
     }

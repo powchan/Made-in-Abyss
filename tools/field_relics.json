@@ -1,0 +1,1460 @@
+{
+  "items": [
+    [
+      "sun_sphere",
+      "太阳玉",
+      "Sun Sphere",
+      "放在遗物展台上能照亮整间屋。手持右键，短时间看清暗处。",
+      "Lights a display stand. Use in hand for 22 seconds of night vision."
+    ],
+    [
+      "scale_umbrella",
+      "鳞伞",
+      "Scale Umbrella",
+      "拿在任一只手里潜行，挡住头顶的铁雨和毒鳞。不能解毒。",
+      "Sneak while holding to shelter from iron rain and falling scales. Does not cure venom."
+    ],
+    [
+      "frost_weave",
+      "雾织",
+      "Mist Weave",
+      "右键摊开薄布，看雾从哪儿透过来。白光指向附近力场最薄的一处。",
+      "Unfold to reveal the field. Follow the thin line to a nearby weak spot."
+    ],
+    [
+      "gold_shaker",
+      "集尘壶",
+      "Gold Shaker",
+      "副手放砂砾，主手摇壶。多半是沙或燧石，偶尔能淘到金粒。",
+      "Hold gravel in your off hand. Shake to sift sand, flint and occasional metal nuggets."
+    ],
+    [
+      "weather_vane",
+      "预报风向鸡",
+      "Tomorrow Signal",
+      "右键听一听，六层温泉的铁雨还要多久才来或才停。",
+      "Check how soon the iron rain over the sixth-layer springs will start or end."
+    ],
+    [
+      "ghost_seek",
+      "幽光眼镜",
+      "Ghost Seek",
+      "拿起它看力场。右键看脚下、上方六格和十二格的读数。失感时看不清。",
+      "Hold to see the field. Use to compare three heights. Fails during sensory loss."
+    ],
+    [
+      "iron_shears",
+      "断铁剪",
+      "Grim Reaper",
+      "副手的铁锭、锁链或铁栏杆可以剪成铁粒。",
+      "Cut an iron ingot, chain or iron bars in your off hand into nuggets."
+    ],
+    [
+      "water_cup",
+      "生水杯",
+      "Nil Font",
+      "副手拿空桶或玻璃瓶，主手右键接一份清水。",
+      "Fill an empty bucket or glass bottle held in your off hand with clean water."
+    ],
+    [
+      "thousand_wedge",
+      "千人楔",
+      "Thousand-Men Pins",
+      "主手右键，短时间增强臂力和挖掘速度。记得带上吃的。",
+      "Use in your main hand for 16 seconds of Strength and Haste. Bring food."
+    ],
+    [
+      "blaze_reap",
+      "无尽锤",
+      "Blaze Reap",
+      "副手拿火药。主手对准近处猎手右键，击退它，耗一份火药。",
+      "Hold gunpowder offhand. Strike a nearby hostile mob, spending one charge."
+    ],
+    [
+      "star_thread",
+      "斩不断的线",
+      "Star Thread",
+      "对准二十四格内的岩壁右键，借力荡过去。往上拉仍会触发诅咒。",
+      "Catch a wall within 24 blocks and pull yourself toward it. Rising still strains you."
+    ],
+    [
+      "unheard_bell",
+      "止时之钟",
+      "Unheard Bell",
+      "十二格内看得见的深渊猎手会停住三秒。钟声散去，刚才那招还会落下。",
+      "Pause visible Abyss hunters within 12 blocks for about three seconds. Attacks resume."
+    ],
+    [
+      "recollection",
+      "回想器",
+      "Recollection Device",
+      "主手潜行记录眼前的地形，站直回看。副手拿纸才能覆盖。",
+      "Sneak to record terrain. Use standing to replay. Hold paper off hand to overwrite."
+    ],
+    [
+      "geburo_tuft",
+      "畏怖盖布罗的毛束",
+      "Treated Geburo Tuft",
+      "在深渊，副手拿剪刀，主手用毛束结成避兽咒物。三分钟内，远处的穿弹兽和龙鬃螺鸩不易盯上你。",
+      "Use in the Abyss with shears off hand. Masks your trail from distant Orb Piercers and Turbinid-Dragons for three minutes."
+    ]
+  ],
+  "strings": {
+    "deepwell.journal.scope_peek": [
+      "%1$s，约 %2$s 格远。拿生物志点望远镜，就能记下来。",
+      "%1$s, about %2$s blocks away. Use a journal on the scope to log it."
+    ],
+    "deepwell.journal.scope_known": [
+      "%1$s，约 %2$s 格远。生物志里有这一页。",
+      "%1$s, about %2$s blocks away. Already in your journal."
+    ],
+    "deepwell.journal.scope_new": [
+      "记下了%1$s，离镜头约 %2$s 格。",
+      "Logged %1$s about %2$s blocks from the lens."
+    ],
+    "deepwell.journal.scope_empty": [
+      "镜头前没什么动静。看看大镜头朝向哪里，别让东西挡住它。",
+      "Nothing in sight. Check that the wide lens faces out past the railing."
+    ],
+    "item.deepwell.life_stone.tip": [
+      "五层的月纹遗物。刻名者主手拿石头，副手拿黑笛，右键鉴定台。",
+      "A crescent-marked find from V. The keeper can carve it at the bench with a black whistle offhand."
+    ],
+    "item.deepwell.moon_whistle.tip": [
+      "吹笛找遗物土。潜行吹响，向同伴报出所在位置。",
+      "Sound to locate undisturbed finds. Sneak to signal nearby companions."
+    ],
+    "item.deepwell.black_whistle.tip": [
+      "可探查遗物土，也能为命响之石校音。五层祭坛只回应本人的白笛。",
+      "Locates buried relics. Aids in carving a Life-reverberating Stone. The altar needs a personal white whistle."
+    ],
+    "item.deepwell.white_whistle.tip": [
+      "到五层前线基地，站上铜色踏板，主手持笛右键。六层可再打磨。",
+      "Stand on the bronze cradle in Idofront. Use in your main hand. Can be polished in VI."
+    ],
+    "item.deepwell.ruin_chart.tip": [
+      "直接用找主地标，潜行用找另一条野路。副手拿拓片可找那一层的主地标。",
+      "Use for the main landmark. Sneak for the field route. Hold a rubbing offhand to select its layer."
+    ],
+    "deepwell.power.retired": [
+      "旧档收藏，原有能力已停用。",
+      "Legacy keepsake. Former powers retired."
+    ],
+    "deepwell.power.canopy": [
+      "拿着伞蹲下，铁雨和落鳞就打不到你了。",
+      "Hold the umbrella and sneak to shelter from iron rain and scales."
+    ],
+    "deepwell.power.slack": [
+      "薄布垂了下来。这里几乎没有力场。",
+      "The cloth hangs slack. Almost no field here."
+    ],
+    "deepwell.power.fabric": [
+      "沿着白线，走到 X %s、Z %s，那里力场更薄。",
+      "A weak spot lies along the thread at X %s, Z %s."
+    ],
+    "deepwell.power.gravel": [
+      "主手摇壶，副手放一份砂砾。",
+      "Shake the jar with gravel in your off hand."
+    ],
+    "deepwell.power.raining": [
+      "六层温泉正在下铁雨，再等 %s 秒。",
+      "Iron rain at the springs. Wait %s seconds for it to pass."
+    ],
+    "deepwell.power.forecast": [
+      "再过 %s 秒，六层温泉会下铁雨。",
+      "Iron rain over the springs in %s seconds."
+    ],
+    "deepwell.power.numb": [
+      "眼前一片漆黑，连刻度也看不见了。",
+      "You cannot make out the markings."
+    ],
+    "deepwell.power.steel": [
+      "副手拿一根铁锭、一条锁链或一块铁栏杆。",
+      "Put an iron ingot, a chain or iron bars in your off hand."
+    ],
+    "deepwell.power.fill": [
+      "副手拿空桶或空玻璃瓶。",
+      "Hold an empty bucket or glass bottle in your off hand."
+    ],
+    "deepwell.power.craft": [
+      "带上黑笛，到鉴定台试试这块石头是不是在回应你。",
+      "Bring a black whistle to the appraisal bench. See if this stone answers you."
+    ],
+    "deepwell.power.powder": [
+      "副手握一份火药，再靠近一点。",
+      "Hold gunpowder in your off hand and move closer."
+    ],
+    "deepwell.power.pause": [
+      "%s 只猎手停住了，趁现在快走。",
+      "%s hunters have stopped. Move now."
+    ],
+    "deepwell.whistle.polished": [
+      "已打磨。副手持有时，主手遗物的冷却缩短 35%。",
+      "Polished. Hold offhand to cut relic cooldowns by 35%."
+    ],
+    "deepwell.station.owner": [
+      "命响之石没有回应你。交还给它等的那个人吧。",
+      "The stone does not answer you. Return it to its keeper."
+    ],
+    "deepwell.station.personal": [
+      "这块石头只认一个人，秤上称不出它的身价。",
+      "Only one person can use that stone. It cannot be sold."
+    ],
+    "deepwell.station.prices": [
+      "副手放线、玻璃瓶或骨头选货。留空换鸣纹碎片。",
+      "Put string, a bottle or a bone offhand. Leave it empty for echo flakes."
+    ],
+    "deepwell.hallmsg.site.rim": [
+      "沿小径进塔，往下还有两层。带把刷子。想留一朵永恒香，可以放在这里。",
+      "The path leads to two older ruins under the tower. Bring a brush. You can leave an Eternal Fortune here."
+    ],
+    "deepwell.hallmsg.prayer": [
+      "看坡上剥开的土层，同样的姿势，在更深处还有。",
+      "Look at the exposed bank. Deeper down, the same posture."
+    ],
+    "deepwell.hallmsg.bouquet": [
+      "把花留在这里吧。",
+      "You leave a flower behind."
+    ],
+    "deepwell.hallmsg.site.forest": [
+      "拿手持望远镜或测线盘点这里，数一数能看见的猎手。想观察远处的树枝，乘吊笼上楼。",
+      "Use a spyglass or chart here to count visible hunters. Take the lift for a closer look at the branches."
+    ],
+    "deepwell.hallmsg.echoes": [
+      "附近能看见 %s 个敌影。树冠后面未必安全。",
+      "%s threats in sight. More may be hidden in the canopy."
+    ],
+    "deepwell.hallmsg.site.sea": [
+      "拿自己的白笛来听回声。想刻笛，先找五层的月纹遗物。",
+      "Listen with your own white whistle. To carve one, find a crescent-marked relic in V."
+    ],
+    "deepwell.hallmsg.blackdive": [
+      "黑笛唤不醒祭坛。副手握黑笛，主手拿本人的命响之石，到鉴定台刻笛。",
+      "It needs a white whistle. Use your stone at a bench with a black whistle in your off hand."
+    ],
+    "deepwell.hallmsg.oldbase": [
+      "这里没找到下潜踏板。旧区块保留原貌，仍可自行沿崖下潜。",
+      "No cradle here. Existing chunks keep their terrain. The cliff route is still open."
+    ],
+    "deepwell.hallmsg.lastdive": [
+      "回声在 X %s、Y %s、Z %s。走到铜板正中，拿自己的白笛点脚下。",
+      "The cradle is at X %s, Y %s, Z %s. Stand in the middle and use your own whistle underfoot."
+    ],
+    "deepwell.hallmsg.site.city": [
+      "想磨白笛，就主手握自己的笛，副手放一颗价值珠。欠了村子的账，先在这儿或后街的眼底还清。",
+      "Polish your own white whistle with one pearl off hand. Settle any debt here or at the Eye down the stairs."
+    ],
+    "deepwell.hallmsg.polish": [
+      "打磨好了。把白笛放在副手，主手的遗物能更快再用。",
+      "Polished. Hold the whistle offhand to shorten relic cooldowns."
+    ],
+    "deepwell.hallmsg.finished": [
+      "笛音已经很清亮了。收好你的珠子。",
+      "It rings clear already. Keep your pearl."
+    ],
+    "deepwell.book.price": [
+      "主手持珠。副手空、线、玻璃瓶、骨头，依次换碎片、丝、露、甲壳，各花 1、1、1、2 珠。",
+      "Hold pearls. Empty offhand, string, bottle or bone buys a flake, silk, dew or shell for 1, 1, 1 or 2."
+    ],
+    "deepwell.hallmsg.dues": [
+      "还欠村里 %s 颗价值珠。带珠子或摊贩收的货去广场，也能下到后街的眼底，分几次还清。",
+      "You still owe %s pearls. Bring pearls or trade goods to the square or the Eye below the back street. Pay in parts if you like."
+    ],
+    "deepwell.hallmsg.paid": [
+      "收下了，抵 %s 颗。还欠 %s 颗价值珠。",
+      "Accepted goods worth %s. You still owe %s pearls."
+    ],
+    "deepwell.hallmsg.settle": [
+      "村里还在清算。去白笛工房问问欠了多少。",
+      "Check the remaining balance at the whistle shop."
+    ],
+    "item.deepwell.mail_balloon.tip": [
+      "主手持船，副手放信。到六层前，先把自己的白笛拿在副手，右键整备这组船。",
+      "Hold the balloon with cargo offhand. Use with your own white whistle offhand to rig the stack for deep flights."
+    ],
+    "deepwell.mail.special": [
+      "深层传报船 · %s 整备",
+      "Deep balloon rigged by %s"
+    ],
+    "deepwell.mail.rigged": [
+      "气囊扎好了，白笛收起来吧。六层以下一次只能发一份报告。",
+      "Rigging secured. Put the whistle away. From VI down, send one report per flight."
+    ],
+    "deepwell.mail.pilot": [
+      "这组船还没认你的笛声。副手拿自己的白笛，主手拿未整备的船，再试一次。",
+      "Use an unrigged balloon with your own white whistle in your offhand."
+    ],
+    "deepwell.mail.borrowed": [
+      "这支白笛不回应你。船和笛子都还在。",
+      "That whistle doesn't answer you. Neither item was used."
+    ],
+    "deepwell.mail.letter": [
+      "太沉，带不动。六、七层只能寄纸、书信、填好的地图、遗迹图或拓片。",
+      "Too heavy. From VI or VII send paper, a letter, a filled map, a chart or a rubbing."
+    ],
+    "deepwell.mail.clearance": [
+      "要有 %s 格净空，往上第 %s 格就撞顶了。船还在。",
+      "Needs %s clear blocks. Obstruction at +%s. Nothing spent."
+    ],
+    "deepwell.mail.hunted": [
+      "有东西在盯着气囊。绕过它，找另一处开阔地放飞。",
+      "A flying hunter has eyes on the balloon. Move to another clearing."
+    ],
+    "deepwell.book.mail": [
+      "一至五层依次能寄 16、16、8、4、2 件，头顶留 6、6、9、12、15 格。六层起，副手先拿自己的白笛，主手用船。把白笛换成信再放飞，头顶留 24 格。回主世界空手点收报匣。待取 %s / 8。",
+      "I to V allow 16, 16, 8, 4, 2 items under 6, 6, 9, 12, 15 clear blocks. In VI or VII, use the balloon with your white whistle off hand. Swap it for a letter. Leave 24 clear blocks. Open the box at home empty-handed. Waiting %s / 8."
+    ],
+    "deepwell.mail.roof": [
+      "找一片上方开阔的地方再放飞。",
+      "Launch from an open space."
+    ],
+    "deepwell.hallmsg.ask": [
+      "拿想估价的材料点台面。成交还得去找织匠或汤贩。",
+      "Use a trade good here to check its value. Bring it to a trader to sell."
+    ],
+    "deepwell.hallmsg.quoted": [
+      "%s × %s 值 %s 颗珠。货还在你手里。",
+      "%s × %s is worth %s pearls. This is a quote only."
+    ],
+    "block.deepwell.city_workshop.tip": [
+      "放上货物问价，织匠和汤贩各收各的。",
+      "Check the value of goods before visiting the weaver or cook."
+    ],
+    "block.deepwell.city_jet": [
+      "暖气孔",
+      "Warm vent"
+    ],
+    "block.deepwell.vortex_jet": [
+      "侧风阀",
+      "Crosswind valve"
+    ],
+    "deepwell.curse.forest": [
+      "上升负荷 · 恶心、头痛，指尖发麻",
+      "Ascent strain · Nausea, headache and tingling fingers"
+    ],
+    "deepwell.curse.city": [
+      "上升负荷 · 失去人性",
+      "Ascent strain · Humanity lost"
+    ],
+    "deepwell.curse.vortex": [
+      "上升负荷 · 死亡",
+      "Ascent strain · Death"
+    ],
+    "deepwell.wild.crowded": [
+      "巢边没动静。附近要先有野生动物。",
+      "No answer. A wild animal has to be nearby."
+    ],
+    "deepwell.wild.nest": [
+      "回到这种动物栖息的那一层再试。",
+      "Try the same bait on the animal’s home layer."
+    ],
+    "item.deepwell.rim_helmet.tip": [
+      "穿齐四件，细丝绊不住脚。踩到触毛仍会惊动后光牙。",
+      "The full set prevents snare slowness. Stepping on a thread still alerts its owner."
+    ],
+    "item.deepwell.rim_chestplate.tip": [
+      "穿齐四件，细丝绊不住脚。踩到触毛仍会惊动后光牙。",
+      "The full set prevents snare slowness. Stepping on a thread still alerts its owner."
+    ],
+    "item.deepwell.rim_leggings.tip": [
+      "穿齐四件，细丝绊不住脚。踩到触毛仍会惊动后光牙。",
+      "The full set prevents snare slowness. Stepping on a thread still alerts its owner."
+    ],
+    "item.deepwell.rim_boots.tip": [
+      "穿齐四件，细丝绊不住脚。踩到触毛仍会惊动后光牙。",
+      "The full set prevents snare slowness. Stepping on a thread still alerts its owner."
+    ],
+    "item.deepwell.rim_sword.tip": [
+      "适合井口附近的短程探窟。损坏后用青萤铜锭修补。",
+      "A light blade for the rim. Repair it with matching ingots."
+    ],
+    "item.deepwell.rim_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.rim_tea.tip": [
+      "止血芹叶泡的。喝下回复 2 点生命。",
+      "Restores 2 health."
+    ],
+    "block.deepwell.rim_jet.tip": [
+      "踩稳后轻轻弹起，潜行可停用。",
+      "A small hop. Sneak to stay put."
+    ],
+    "block.deepwell.rim_nest.tip": [
+      "在本层放上铃穗果，试着引来附近的动物。",
+      "Offer local fruit on this layer to attract nearby animals."
+    ],
+    "item.deepwell.forest_helmet.tip": [
+      "穿齐四件，潜行时猎手要靠近些才能发现你。",
+      "Wear all four pieces and sneak to stay out of a hunter’s sight a little longer."
+    ],
+    "item.deepwell.forest_chestplate.tip": [
+      "穿齐四件，潜行时猎手要靠近些才能发现你。",
+      "Wear all four pieces and sneak to stay out of a hunter’s sight a little longer."
+    ],
+    "item.deepwell.forest_leggings.tip": [
+      "穿齐四件，潜行时猎手要靠近些才能发现你。",
+      "Wear all four pieces and sneak to stay out of a hunter’s sight a little longer."
+    ],
+    "item.deepwell.forest_boots.tip": [
+      "穿齐四件，潜行时猎手要靠近些才能发现你。",
+      "Wear all four pieces and sneak to stay out of a hunter’s sight a little longer."
+    ],
+    "item.deepwell.forest_sword.tip": [
+      "抓住蓄力的空当出手，能打断部分猎手的攻击。",
+      "A well-timed strike can interrupt a hunter winding up an attack."
+    ],
+    "item.deepwell.forest_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.forest_tea.tip": [
+      "喝下后双手会好受些，解除挖掘疲劳。",
+      "Relieves Mining Fatigue."
+    ],
+    "block.deepwell.forest_jet.tip": [
+      "借上升气流慢慢落地。",
+      "Catch the updraft to slow a fall."
+    ],
+    "block.deepwell.forest_nest.tip": [
+      "在本层放上倒蜜果，试着引来附近的动物。",
+      "Offer local fruit on this layer to attract nearby animals."
+    ],
+    "item.deepwell.fault_helmet.tip": [
+      "穿齐四件，踩到甘瓶兽的捕食口也能慢慢挪出来。别在里面逗留。",
+      "The full set helps you walk out of an Amakagame mouth. Keep moving."
+    ],
+    "item.deepwell.fault_chestplate.tip": [
+      "穿齐四件，踩到甘瓶兽的捕食口也能慢慢挪出来。别在里面逗留。",
+      "The full set helps you walk out of an Amakagame mouth. Keep moving."
+    ],
+    "item.deepwell.fault_leggings.tip": [
+      "穿齐四件，踩到甘瓶兽的捕食口也能慢慢挪出来。别在里面逗留。",
+      "The full set helps you walk out of an Amakagame mouth. Keep moving."
+    ],
+    "item.deepwell.fault_boots.tip": [
+      "穿齐四件，踩到甘瓶兽的捕食口也能慢慢挪出来。别在里面逗留。",
+      "The full set helps you walk out of an Amakagame mouth. Keep moving."
+    ],
+    "item.deepwell.fault_sword.tip": [
+      "腾空击中敌怪时能把它推得更远。先留好落脚处。",
+      "An airborne hit pushes a hostile farther back. Check your landing first."
+    ],
+    "item.deepwell.fault_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.fault_tea.tip": [
+      "旧存档留下的饮品。",
+      "A drink from an older expedition."
+    ],
+    "block.deepwell.fault_jet.tip": [
+      "沿面朝方向起跳，潜行可停用。",
+      "Launches you forward. Sneak to stay put."
+    ],
+    "block.deepwell.fault_nest.tip": [
+      "在本层放上蔷子果，试着引来附近的动物。",
+      "Offer baracocha on this layer to attract nearby animals."
+    ],
+    "item.deepwell.goblets_helmet.tip": [
+      "穿齐四件，兽毒的持续时间减半。已经中的毒要另行处理。",
+      "The full set halves the duration of new venom attacks. It cannot cure existing poison."
+    ],
+    "item.deepwell.goblets_chestplate.tip": [
+      "穿齐四件，兽毒的持续时间减半。已经中的毒要另行处理。",
+      "The full set halves the duration of new venom attacks. It cannot cure existing poison."
+    ],
+    "item.deepwell.goblets_leggings.tip": [
+      "穿齐四件，兽毒的持续时间减半。已经中的毒要另行处理。",
+      "The full set halves the duration of new venom attacks. It cannot cure existing poison."
+    ],
+    "item.deepwell.goblets_boots.tip": [
+      "穿齐四件，兽毒的持续时间减半。已经中的毒要另行处理。",
+      "The full set halves the duration of new venom attacks. It cannot cure existing poison."
+    ],
+    "item.deepwell.goblets_sword.tip": [
+      "适合在狭窄杯沿防身。棘针兽出刺前记得变向。",
+      "For close quarters. Sidestep just before the spines launch."
+    ],
+    "item.deepwell.goblets_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.goblets_tea.tip": [
+      "解除中毒。剧痛和上升负荷得另想办法。",
+      "Removes poison. It cannot prevent ascent strain."
+    ],
+    "block.deepwell.goblets_jet.tip": [
+      "踏过水雾可扑灭身上的火。",
+      "A burst of mist extinguishes flames."
+    ],
+    "block.deepwell.goblets_nest.tip": [
+      "在本层放上蜜莲子，试着引来附近的动物。",
+      "Offer local fruit on this layer to attract nearby animals."
+    ],
+    "item.deepwell.sea_helmet.tip": [
+      "穿齐四件可减轻冻结。潜水前记得找好换气点。",
+      "The full set slows freezing. Plan a place to surface before diving."
+    ],
+    "item.deepwell.sea_chestplate.tip": [
+      "穿齐四件可减轻冻结。潜水前记得找好换气点。",
+      "The full set slows freezing. Plan a place to surface before diving."
+    ],
+    "item.deepwell.sea_leggings.tip": [
+      "穿齐四件可减轻冻结。潜水前记得找好换气点。",
+      "The full set slows freezing. Plan a place to surface before diving."
+    ],
+    "item.deepwell.sea_boots.tip": [
+      "穿齐四件可减轻冻结。潜水前记得找好换气点。",
+      "The full set slows freezing. Plan a place to surface before diving."
+    ],
+    "item.deepwell.sea_sword.tip": [
+      "在冰面上动手前，先看看身后的浮冰有没有裂开。",
+      "Check for cracks in the floe before backing away."
+    ],
+    "item.deepwell.sea_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.sea_tea.tip": [
+      "旧存档留下的饮品。",
+      "A drink from an older expedition."
+    ],
+    "block.deepwell.sea_jet.tip": [
+      "水下踏住气孔可慢慢换气，离开后不再补气。",
+      "Restores air while you stand here underwater."
+    ],
+    "block.deepwell.sea_nest.tip": [
+      "在本层放上海带，试着引来附近的动物。",
+      "Offer kelp on this layer to attract nearby animals."
+    ],
+    "item.deepwell.city_helmet.tip": [
+      "穿齐四件，铁雨伤害减半。先找屋檐。",
+      "The full set halves iron rain damage. Look for a roof."
+    ],
+    "item.deepwell.city_chestplate.tip": [
+      "穿齐四件，铁雨伤害减半。先找屋檐。",
+      "The full set halves iron rain damage. Look for a roof."
+    ],
+    "item.deepwell.city_leggings.tip": [
+      "穿齐四件，铁雨伤害减半。先找屋檐。",
+      "The full set halves iron rain damage. Look for a roof."
+    ],
+    "item.deepwell.city_boots.tip": [
+      "穿齐四件，铁雨伤害减半。先找屋檐。",
+      "The full set halves iron rain damage. Look for a roof."
+    ],
+    "item.deepwell.city_sword.tip": [
+      "带进市场前收起来，伤到商贩会引发清算。",
+      "Sheathe it in the market. Injuring a trader starts balancing."
+    ],
+    "item.deepwell.city_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.city_tea.tip": [
+      "旧存档留下的饮品。",
+      "A drink from an older expedition."
+    ],
+    "block.deepwell.city_jet.tip": [
+      "踏过热气，减轻冻结。",
+      "A warm vent that helps you thaw."
+    ],
+    "block.deepwell.city_nest.tip": [
+      "在本层放上蔷子果，试着引来附近的动物。",
+      "Offer baracocha on this layer to attract nearby animals."
+    ],
+    "item.deepwell.vortex_helmet.tip": [
+      "穿齐四件，踩中气孔后的眩晕时间减半。上升前仍要献上遗物。",
+      "The full set halves vertigo from a vent. You still need an offering before climbing."
+    ],
+    "item.deepwell.vortex_chestplate.tip": [
+      "穿齐四件，踩中气孔后的眩晕时间减半。上升前仍要献上遗物。",
+      "The full set halves vertigo from a vent. You still need an offering before climbing."
+    ],
+    "item.deepwell.vortex_leggings.tip": [
+      "穿齐四件，踩中气孔后的眩晕时间减半。上升前仍要献上遗物。",
+      "The full set halves vertigo from a vent. You still need an offering before climbing."
+    ],
+    "item.deepwell.vortex_boots.tip": [
+      "穿齐四件，踩中气孔后的眩晕时间减半。上升前仍要献上遗物。",
+      "The full set halves vertigo from a vent. You still need an offering before climbing."
+    ],
+    "item.deepwell.vortex_sword.tip": [
+      "留意头顶的掠影。剑可以修，回程用的遗物要留好。",
+      "Watch for movement overhead. Keep a rare relic for the return."
+    ],
+    "item.deepwell.vortex_meal.tip": [
+      "趁热吃，恢复 9 点饥饿值。",
+      "Best served warm. Restores 9 hunger."
+    ],
+    "item.deepwell.vortex_tea.tip": [
+      "旧存档留下的饮品。",
+      "A drink from an older expedition."
+    ],
+    "block.deepwell.vortex_jet.tip": [
+      "向前跳时会受气流推动。先看看前面还有没有路。",
+      "A forward jump catches the draft. Check the path ahead."
+    ],
+    "block.deepwell.vortex_nest.tip": [
+      "旧存档的巢。这里没有会回应诱饵的动物。",
+      "A legacy nest. No local wildlife takes its bait."
+    ],
+    "item.deepwell.star_chime": [
+      "星落铃 · 旧物",
+      "Starfall Chime · Archived"
+    ],
+    "item.deepwell.star_chime.tip": [
+      "旧存档的纪念品，已经不再起效。",
+      "A keepsake from an earlier save. No longer active."
+    ],
+    "deepwell.pot.cold": [
+      "底下要有点燃的营火，或开着的发热遗物炉。",
+      "Light a campfire or switch on a relic hotplate underneath."
+    ],
+    "deepwell.expedition.heat": [
+      "铜环热了，把锅架在上面吧。",
+      "The copper rings are hot. Set a pot on top."
+    ],
+    "deepwell.expedition.cool": [
+      "铜环暗了下来，锅也停火了。",
+      "The rings fade. Cooking stops."
+    ],
+    "deepwell.book.0": [
+      "第一次下潜",
+      "Your first descent"
+    ],
+    "deepwell.book.1": [
+      "往上爬时，看哪一行？",
+      "Reading the strain gauge"
+    ],
+    "deepwell.book.2": [
+      "在哪儿停一停",
+      "Where to rest"
+    ],
+    "deepwell.book.3": [
+      "下绳前，先看看底下",
+      "Before you drop the rope"
+    ],
+    "deepwell.book.4": [
+      "脚下是哪一层",
+      "Reading the seven layers"
+    ],
+    "deepwell.book.5": [
+      "第一次挖到遗物",
+      "Your first find"
+    ],
+    "deepwell.book.6": [
+      "五支笛子，越吹越远",
+      "Five whistles and their ranges"
+    ],
+    "deepwell.book.7": [
+      "寄一封信回去",
+      "Sending a message home"
+    ],
+    "deepwell.book.8": [
+      "扎营，做顿热饭",
+      "Setting up a kitchen"
+    ],
+    "deepwell.book.9": [
+      "听见叫声，先别走近",
+      "Recognising danger"
+    ],
+    "deepwell.book.10": [
+      "生骸村的天平",
+      "The scales in Iruburu"
+    ],
+    "deepwell.book.11": [
+      "绝界行，出发前数好遗物",
+      "The price of the return"
+    ],
+    "deepwell.book.12": [
+      "从村口再往下",
+      "Leaving the village"
+    ],
+    "deepwell.book.13": [
+      "我认出的遗物　I 至 IV",
+      "My relics   I to IV"
+    ],
+    "deepwell.book.14": [
+      "我认出的遗物　V 至 VII",
+      "My relics   V to VII"
+    ],
+    "deepwell.book.15": [
+      "找地标，认生物",
+      "Survey tools"
+    ],
+    "deepwell.book.16": [
+      "给新装备找材料",
+      "Making gear in the field"
+    ],
+    "deepwell.book.17": [
+      "同一个测线盘，三种用法",
+      "Reading the chart"
+    ],
+    "deepwell.book.18": [
+      "挑一层，看看这趟怎么走",
+      "Choose a layer for a walk-through"
+    ],
+    "deepwell.book.start": [
+      "在主世界平地用星之罗盘。第一趟，带上赤笛、刷子、铁镐、吃的和垫脚方块。沿奥斯木桥下绳，带一件遗物回来鉴定。\n测绘仪指向入口。右键那扇门，各回各的出发点。别在深渊用床或重生锚，会爆炸。按 6 看路线。",
+      "Bring a red whistle, brush, iron pick, food and blocks. Use the Star Compass on level Overworld ground. Follow the rope at Orth. Bring a find home. Follow your meter back to the gate. Beds and respawn anchors explode here. Press 6 for routes."
+    ],
+    "deepwell.book.measure": [
+      "拿着测绘仪看左上角。对着岩面右键，先比一比头顶六格和十二格的读数。数字越低，上升时负荷攒得越慢。",
+      "Hold the meter and use it on rock. Compare readings 6 and 12 blocks up. Lower readings mean less strain as you climb."
+    ],
+    "deepwell.book.rise": [
+      "连续爬过 %s 格，负荷开始涨。每满 %s 点就发作一次。找处平地歇 %s 秒，等负荷条清空再爬。下行不攒负荷。",
+      "Climb more than %s blocks and strain starts to build. At %s it strikes. Rest %s seconds on a ledge to clear the bar. Descending adds no strain."
+    ],
+    "deepwell.book.rest": [
+      "六、七层另算。就算一格一歇，向上越界也要付出代价。",
+      "VI and VII still charge you at the upper border, even after a rest."
+    ],
+    "deepwell.book.route": [
+      "回程沿外壁多修几处平台，爬一段就歇歇。井心通常更难爬。要看回家的方向，拿起测绘仪。",
+      "Build rest stops near the wall. Strain is usually worse near the middle. Hold the meter to see the way back to your gate."
+    ],
+    "deepwell.book.refuge": [
+      "四层小屋周围有片力场空隙。带净棘兰叶到屋里的药台，可以解毒。",
+      "There is a gap in the field near the layer IV hut. Take a local orchid leaf to the medicine table to treat poison."
+    ],
+    "deepwell.book.village": [
+      "空手找街上的生骸问路。村里爬楼梯没事。出了村子，再爬高就会成骸。上去之前，先翻到第 12 页。",
+      "Ask a Hollow the way empty-handed. The village stairs are safe. Read page 12 before you climb outside."
+    ],
+    "deepwell.book.advanced": [
+      "把第一节绳挂在方块底下。手里拿着绳子，对准已有绳段右键，绳尾会再往下长一格。按住潜行可停在半路。\n做饭时，空手点炉身，铜环亮了再往上放锅。",
+      "Hang rope under a solid block. Use another length on any section to extend it down by one. Sneak to hold still. Tap the side of a hotplate with an empty hand. Set a pot on top when the rings glow."
+    ],
+    "deepwell.book.dig": [
+      "在深渊右键吹赤笛，跟着亮点找到遗物土。对同一块刷三次。主手拿出土的遗物，副手空着点鉴定台。日纹开出图鉴左栏，月纹开右栏。想换另一件，就在副手放一枚鸣纹碎片。",
+      "Sound the red whistle. Brush a marked deposit three times. Hold the sealed find and use a bench. Sun gives the left entry in the catalogue, moon the right. Put one echo flake in your other hand to reverse the choice."
+    ],
+    "deepwell.book.rank0": [
+      "赤笛听得见本层 48 格内的遗物土。",
+      "Red finds deposits on your layer within 48 blocks."
+    ],
+    "deepwell.book.rank1": [
+      "赤笛、软绒和鸣纹碎片合成苍笛。范围 64 格。",
+      "Blue, 64 blocks. Combine red, soft fluff and an echo flake."
+    ],
+    "deepwell.book.rank2": [
+      "苍笛、断崖丝、紫水晶碎片合成月笛。范围 80 格。",
+      "Moon, 80 blocks. Use blue, cliff silk and an amethyst shard."
+    ],
+    "deepwell.book.rank3": [
+      "月笛、日轮棱晶、骸海盐合成黑笛。范围 96 格。",
+      "Black, 96 blocks. Use moon, a prism and sea salt."
+    ],
+    "deepwell.book.rank4": [
+      "白笛能听到 112 格。去五层找命响之石，详见第 29 页。",
+      "White, 112 blocks. Seek a Life Stone in V. See page 29."
+    ],
+    "deepwell.book.cook": [
+      "炉上架锅，也可以用点燃的营火。主手拿永恒香，副手拿巨杯露，点锅煮八秒，拿碗盛。还可以用骸海盐配生牛肉、灯冠甲壳配提灯果。石灯配方无序，摆下后空手敲亮，四格内吹笛也行。",
+      "Put a pot over a hotplate or lit campfire. Main and off hand pairs are flower and dew, salt and beef, shell and berry. Use the pot, wait 8 seconds, take a bowl. Tap a vibration lamp or sound a whistle within 4 blocks to light it."
+    ],
+    "deepwell.book.forest": [
+      "二层枝头传来呼救，先抬头看。听见扑翅声别急着往前，退到粗树根下面。",
+      "A cry from the canopy in II can be a trap. Watch for wings and back under a thick root."
+    ],
+    "deepwell.book.scale": [
+      "在六层用天平，主手放多余的遗物，副手留空，能换一到五颗价值珠。命响之石留给自己。",
+      "Use the scales in VI with a spare relic and an empty off hand for 1 to 5 value pearls. Keep your Life Stone."
+    ],
+    "deepwell.book.instruments": [
+      "一层遗物土刷完能拿到陶片。用镐挖鸣纹矿取碎片。合成测线盘后，清空副手。右键指向本层主地标，潜行右键指向另一处野外地点。\n生物志配方无序。潜行瞄准 32 格内的生物右键记录。",
+      "Brush layer I deposits for shards. Mine echo ore. Keep your other hand empty. Use the chart for a landmark, sneak and use it for a field route. Craft the journal in any order. Sneak and use it on an animal within 32 blocks to record it."
+    ],
+    "deepwell.book.farm": [
+      "有些层遍地是果丛，有些层只有矿。先采本层纤维，和橡木原木一起合成当地木料，不必拆民居。",
+      "Harvest local fibre. Combining it with an oak log gives local timber. You can leave the houses intact."
+    ],
+    "deepwell.book.tame": [
+      "不想打猎也能做绑件。看看配方书里用陶片、绒、丝或盐的那一条。刷遗物土时留几份。",
+      "You can make bindings without hunting. Save the shards, fluff, silk or salt from brushed deposits and check the local recipe."
+    ],
+    "deepwell.book.runestone": [
+      "清空副手。站直右键找主地标，蹲下右键找野路。亮点只给方向，前面可能是悬崖。",
+      "Empty your off hand. Use for the main site. Sneak and use for a field route. The trail can point across a ravine."
+    ],
+    "deepwell.book.chest": [
+      "副手拿纸，指向本层主地标。测线盘会推算新地形的位置，旧区块不会自动长出建筑。",
+      "With paper in your other hand, check for the local landmark. The chart predicts positions. Older chunks do not gain new buildings."
+    ],
+    "deepwell.book.map": [
+      "站到地标台前，换主手拿纸点一下。以后副手拿这张拓片，在哪层都能查回这里的方向。",
+      "Use paper on the landmark marker to make a rubbing. Hold it off hand and use the chart from any layer to find this site again."
+    ],
+    "deepwell.book.go": [
+      "查看",
+      "Open"
+    ],
+    "deepwell.book.index": [
+      "收录 %s / 14　足迹 %s / 7　浅蓝底为已收录。",
+      "Finds %s/14    Visited %s/7    Blue means found."
+    ],
+    "deepwell.book.tab.0": [
+      "1 入渊",
+      "1 Start"
+    ],
+    "deepwell.book.tab.1": [
+      "2 探窟",
+      "2 Kit"
+    ],
+    "deepwell.book.tab.2": [
+      "3 返程",
+      "3 Back"
+    ],
+    "deepwell.book.tab.3": [
+      "4 遗物",
+      "4 Finds"
+    ],
+    "deepwell.book.tab.4": [
+      "5 测绘",
+      "5 Maps"
+    ],
+    "deepwell.book.tab.5": [
+      "6 七层",
+      "6 Walk"
+    ],
+    "deepwell.book.19": [
+      "I　从奥斯的吊架出发",
+      "I    The hoist at Orth"
+    ],
+    "deepwell.book.page.19.0": [
+      "第一次出发，先记门的位置。背对街道，走过两盏灯，正对绳子走到底。松开前进键就会慢慢下滑。",
+      "Note your gate. Face away from town and walk straight between the lamps to the rope. Release forward to slide down."
+    ],
+    "deepwell.book.page.19.1": [
+      "下到吊篮底，沿来路后退一步，朝从奥斯出发时的左手边走。下坡前，左边两盏灯夹着一座小桥。过桥吹赤笛。",
+      "At the bottom, step back, then turn left as you faced on leaving Orth. Before the descent, look left for a bridge between two lamps. Cross it and blow the red whistle."
+    ],
+    "deepwell.book.page.19.2": [
+      "回去时站进绳子，按住跳跃。脚到桥面再往木桥走。等你有了测线盘，副手空着，潜行用盘就能找到奥斯。",
+      "To go home, stand in the rope and hold Jump. Move onto the deck when your feet clear it. Later, sneak with the chart and an empty off hand to find Orth."
+    ],
+    "deepwell.book.20": [
+      "I　第一次找到遗物土",
+      "I    A first excavation"
+    ],
+    "deepwell.book.page.20.0": [
+      "用刷子点同一块遗物土三次。拿月纹点鉴定台，副手别放东西，就能认出太阳玉。天黑了试试，它能照亮眼前的路。",
+      "Use your brush on the same patch three times. Use a moon find on the bench with your other hand empty. Try the Sun Sphere when it gets dark."
+    ],
+    "deepwell.book.page.20.1": [
+      "用铁镐把壁上两块蓝绿的鸣纹矿都挖了。拿一片碎片、两块陶片、纸和普通指南针做测线盘。另一片留给苍笛。",
+      "Mine both blue-green ores with an iron pick. Use one flake, two pottery shards, paper and a normal compass for the chart. Save the other flake for the Blue Whistle."
+    ],
+    "deepwell.book.page.20.2": [
+      "第一处挖空了？回吊篮，从对面出口走，上石阶进树居化石群。树洞里再吹一次。井对岸是埋葬塔，记得带刷子。",
+      "Dug it up? Take the other exit from the basket. Climb the fossil trunk and whistle in the hollow. Take a brush to the burial tower across the pit."
+    ],
+    "deepwell.book.21": [
+      "II　树冠与落脚处",
+      "II    Above the canopy"
+    ],
+    "deepwell.book.page.21.0": [
+      "用测线盘找监视基地。逆风过桥时蹲下走。站到铜环正中，松开潜行，空手点脚下。吊笼到站会自己停。",
+      "Follow the chart to Seeker Camp. Crouch in headwinds. Stand on the copper ring, stop sneaking and use it empty-handed. Ride to the stop."
+    ],
+    "deepwell.book.page.21.1": [
+      "副手空着，潜行用盘找天上瀑布。下游有树干搭到破飞船，顺高处的枝条走会碰上泣尸鸟。",
+      "Sneak with the chart and an empty off hand to find the Inverted Falls. A log leads to airship debris. The higher branches hold Corpse-Weeper nests."
+    ],
+    "deepwell.book.page.21.2": [
+      "踏进水柱，松开潜行会向上走，按住潜行会向下走。上行照样有负荷，想歇脚先离开水柱。",
+      "Step into the spray. Release sneak to rise, hold it to go down. It still counts as climbing. Step out to rest."
+    ],
+    "deepwell.book.22": [
+      "II　别朝呼救声跑",
+      "II    A cry in the branches"
+    ],
+    "deepwell.book.page.22.0": [
+      "吊笼上升也有负荷。上层拿生物志点望远镜，看枝头的捕风猴。里屋的白箱能放生肉。看它往哪儿爬。",
+      "Going up in the cage causes strain. Use the journal on the telescope to spot an Inbyo. Put raw meat in the white box inside and watch it crawl."
+    ],
+    "deepwell.book.page.22.1": [
+      "刷二层遗物土能找到软绒。用它和鸣纹碎片、赤笛合成苍笛。潜行吹响，给附近队友报坐标。",
+      "Brush a forest deposit for soft fluff. Craft it with red and an echo flake for blue. Sneak and blow to signal your position."
+    ],
+    "deepwell.book.page.22.2": [
+      "水边有发光的尾巴，水下却在冒泡，先退回干地。拿生物志隔岸观察。去三层前，包里放把斧头。",
+      "Lights on the water may hide a charge from below. Watch for bubbles. Observe from dry land. Bring an axe to III."
+    ],
+    "deepwell.book.23": [
+      "III　从崖内下去",
+      "III    Inside the Great Fault"
+    ],
+    "deepwell.book.page.23.0": [
+      "古船上有圆雀巢。绕过巢边的白骨，去绞绳台。一份断崖丝换十六节绳，做月笛也得留一份。",
+      "Mind the Madokajack nest on the wreck. One silk makes sixteen ropes at the winch. Save another for your Moon Whistle."
+    ],
+    "deepwell.book.page.23.1": [
+      "潜行用测线盘，找靠近三层上沿的横穴。沿树根往低处走，到岩窗先停。想看飞兽，在洞里看。",
+      "Sneak with the chart for the passage near the top of III. Follow the roots downhill. Stay inside when you reach windows in the cliff."
+    ],
+    "deepwell.book.page.23.2": [
+      "要往四层走，就顺着下坡的主洞。靠井壁的小洞有些通向空中，别一见亮光就冲出去。",
+      "Follow the main descending tunnel towards IV. Some bright openings lead straight out over the drop."
+    ],
+    "deepwell.book.24": [
+      "III　果子长在哪儿",
+      "III    Fruit in the root tunnels"
+    ],
+    "deepwell.book.page.24.0": [
+      "在根洞采蔷子果。拿在手里，毯毯鼠会跟着你走。见它们往黏地上跑，可以拿果子把它们引开。",
+      "Hold a Baracocha fruit from the root cave to lead the mice away from sticky ground."
+    ],
+    "deepwell.book.page.24.1": [
+      "有甜味，头顶却没有果子？看看脚下有没有扎根的甘瓶兽。嘴边发黏，退回石头上，或用斧头砍开。",
+      "Sweet scent but no fruit above? Back away from the sticky mouth of a rooted Amakagame, or cut free with an axe."
+    ],
+    "deepwell.book.page.24.2": [
+      "圆雀张开翼膜时，退到洞口侧面。回程要是看见传报船往下沉，先在实地站稳。那是上升引起的幻觉。",
+      "Duck behind the mouth as the wings open. See a mail balloon sinking? Get your footing. Strain can make you see things."
+    ],
+    "deepwell.book.25": [
+      "IV　先找能歇脚的地方",
+      "IV    A safe place to rest"
+    ],
+    "deepwell.book.page.25.0": [
+      "用测线盘找娜娜奇的小屋。走进屋里看力场，选读数低的地方接回程的梯子。小屋外可没这份保险。",
+      "Use the chart for Nanachi’s hideout. Check the field inside before fixing your ladder. The shelter ends outside the hut."
+    ],
+    "deepwell.book.page.25.1": [
+      "野路去的是不屈之花的花园。有些叶子无风也在晃。听到尖鸣就离开花带，改走裸露的土。",
+      "The field route leads to the flower garden. Watch for leaves moving in still air. At a shriek, leave the flowers for bare soil."
+    ],
+    "deepwell.book.page.25.2": [
+      "摘一片净棘兰叶，中了毒就拿它点屋里的药台。再刷两块四层遗物土，日纹、月纹各一件。鉴定后都能留作回程。",
+      "If poisoned, use an Antidote Orchid Leaf at the medicine table. Appraise a sun and a moon find from this layer. Keep both relics for the climb."
+    ],
+    "deepwell.book.26": [
+      "IV　水盆里和水盆外",
+      "IV    Life around the cups"
+    ],
+    "deepwell.book.page.26.0": [
+      "穿弹兽会看出你要往哪走。把岩石留在手边，等毒刺落点定住再转弯。贴外壁走，别直奔井心。",
+      "The Orbpiercer reads your movement. Keep rock within reach. Change direction after its aim settles and stay near the wall."
+    ],
+    "deepwell.book.page.26.1": [
+      "竹熊和水菇常在一起。想在营地种一片水菇，用水菇和菌丝方块做菌床，成熟后右键采。",
+      "Look near Takeguma for water mushrooms. Combine one with mycelium to plant a bed at camp. Harvest when ripe."
+    ],
+    "deepwell.book.page.26.2": [
+      "高枝的鸟巢里能摸到黑蛋。用碗、岸木鳟、黑蛋和水菇做奈落炖菜。下五层前记得采日轮棱晶。",
+      "Empty your hand to take a dark egg from a high nest. Combine it with a bowl, trout and water mushroom for stew. Mine a prism before V."
+    ],
+    "deepwell.book.27": [
+      "V　冰下有湖",
+      "V    The lake below the ice"
+    ],
+    "deepwell.book.page.27.0": [
+      "用测线盘找伊多前线。拿黑笛点基地里的台面，只能听到提示。要让祭坛回应，得亲手做出自己的白笛。",
+      "Follow the chart to Idofront. A black whistle gives a clue at the marker. To use the altar you need a white whistle of your own."
+    ],
+    "deepwell.book.page.27.1": [
+      "沿野路去看悬湖。先在冰上留个能爬回去的出口。冰下的泥草鲳配骸海盐处理，再加碗和海带煮汤。",
+      "Sneak with the chart for the suspended lake. Leave an exit through the ice. Cure a fish with salt. Add kelp and a bowl for soup."
+    ],
+    "deepwell.book.page.27.2": [
+      "刷五层遗物土，拿月纹去鉴定。只有日纹？副手放一片鸣纹碎片，鉴定时能翻到另一面。命响之石不能抵返程。",
+      "Appraise a moon find from V. If you have sun, use an echo flake off hand to flip it. A Life Stone cannot pay your way back."
+    ],
+    "deepwell.book.28": [
+      "V　把名字刻进白笛",
+      "V    Making the Last Dive"
+    ],
+    "deepwell.book.page.28.0": [
+      "黑笛的材料是月笛、日轮棱晶和骸海盐。拿到命响之石的人，主手握石，副手持黑笛，再点鉴定台。",
+      "Make black from moon, prism and salt. Whoever awakened the Life Stone must use the bench with the stone in hand and black whistle off hand."
+    ],
+    "deepwell.book.page.28.1": [
+      "白笛刻上了你的名字。拿它点基地里的台面，记下祭坛坐标。下去前把返程用的一级或特级遗物单独留好。",
+      "Use your named white whistle on the base marker for altar coordinates. Set aside Grade 1 or Special Grade relics for your way back."
+    ],
+    "deepwell.book.page.28.2": [
+      "站到祭坛正中，用自己的白笛点脚下。六秒内，同伴站到旁边的玻璃舱盖上，空手点脚下，就能一起下去。每舱四人。",
+      "Use your own White Whistle on the centre plate. Friends have six seconds to stand on a glass hatch and use it empty-handed. Four seats."
+    ],
+    "deepwell.book.29": [
+      "VI　伊路布鲁与热泉",
+      "VI    Iruburu and the springs"
+    ],
+    "deepwell.book.page.29.0": [
+      "进村右手是旅舍，伤了拿一颗珠用卧茧。上第一段台阶往左是磨笛工房。欠了账，带货去广场或沿后街下到眼底。",
+      "Inn on the right. One pearl heals three hearts. Up the steps, turn left to polish. Pay debts in the square or under the last arch."
+    ],
+    "deepwell.book.page.29.1": [
+      "副手空着，潜行用测线盘找温泉。铁雨来了先躲进石廊。空手翻两处营地的箱子，跟着坐标到红布下找回想器。",
+      "Sneak with the surveyor and a free off hand. Shelter from iron rain. Check both camp cases for directions to the recorder under red cloth."
+    ],
+    "deepwell.book.page.29.2": [
+      "别在桥面等龙鬃螺鸩飞近。看见火线就横移。毒鳞崩开，退到岩石后面。离开六层前，检查自己有没有献过遗物。",
+      "Sidestep the Turbinid Dragon’s line of fire. Put stone between you and broken scales. Check your offering before climbing out."
+    ],
+    "deepwell.book.30": [
+      "VI　带瓶子，也带火",
+      "VI    A bottle and a flame"
+    ],
+    "deepwell.book.page.30.0": [
+      "喝了拟水会生病。拿玻璃瓶取样，空手点亮石灯，再用样本点灯。凝出一颗珠子，就知道这滩水不能喝。",
+      "Drinking the imitation makes you sick. Fill a glass bottle. Tap a vibration lamp, then use the sample on it. A bead gives it away."
+    ],
+    "deepwell.book.page.30.1": [
+      "空手从热泉边的巢里取一枚空前蜥蛋。拿蛋点水下冒白气的气孔。煮完别急着吃，连壳烤一次更顶饱。",
+      "Use an empty hand at a spring nest. Dip the egg at a steaming vent under water. Roast the boiled egg in its shell for a bigger meal."
+    ],
+    "deepwell.book.page.30.2": [
+      "想参加迎猎，等大霞靠近村外，再空手点村口号角。火能破膜。浅圈一出现就离开，给身边的人留条路。",
+      "To hunt, wait for the mist outside the village. Sound the horn empty-handed. Fire breaks its membrane. Get clear of pale rings."
+    ],
+    "deepwell.book.31": [
+      "VII　沿着旋涡找路",
+      "VII    The spiral"
+    ],
+    "deepwell.book.page.31.0": [
+      "用测线盘找观测崖。拿纸在测标上拓印，换回测线盘点测标，查六层村口在哪儿。",
+      "Find the observation ledge. Make a rubbing with paper. Use the chart on the marker to check the route back to the village in VI."
+    ],
+    "deepwell.book.page.31.1": [
+      "骨脊上有一段，平走也会失去方向。拿探窟绳潜行。队友可在险区外潜行吹苍笛报位，也能沿白骨低洞绕开。",
+      "On the rib walk, take the low tunnel or crouch with a rope. A companion just outside can sneak and blow a blue whistle."
+    ],
+    "deepwell.book.page.31.2": [
+      "下方能走到哪里，自己定。可以把拓片和观察记录寄回去。脚下的地形边界只属于这个世界，原作的渊底仍然未知。",
+      "Send a rubbing or field notes home. You decide when to turn around. The world limit is a game boundary. The bottom of the Abyss is unknown."
+    ],
+    "deepwell.book.32": [
+      "VII　动身回家以前",
+      "VII    The return"
+    ],
+    "deepwell.book.page.32.0": [
+      "灰尘在半空打转时，别只盯着脚下。巨影会在出手前现身。横着躲到实顶下，别被它从路上扯出去。",
+      "Watch for floating ash. The giant appears before it strikes. Sidestep under a solid roof to avoid its grip."
+    ],
+    "deepwell.book.page.32.1": [
+      "寄信要找头顶有 24 格净空的地方。用自己的白笛整备传报船，副手放一份书信、地图或拓片再放飞。",
+      "Look for 24 clear blocks above. Rig balloons with your own white whistle. Put a letter, map or rubbing off hand and launch one."
+    ],
+    "deepwell.book.page.32.2": [
+      "七层起身前，主手拿一件一级或特级遗物，潜行朝空气右键。进六层后，再用一件。确认收到保护提示再往上。",
+      "Before rising in VII, sneak and use a Grade 1 or Special relic in the air. In VI use another. Wait for confirmation each time."
+    ],
+    "deepwell.route.rim": [
+      "奥斯吊架",
+      "Orth hoist"
+    ],
+    "deepwell.book.area.rim": [
+      "奥斯与墓坡",
+      "Orth and the graves"
+    ],
+    "deepwell.route.forest": [
+      "天上瀑布",
+      "Inverted Waterfall"
+    ],
+    "deepwell.book.area.forest": [
+      "监视基地与逆流",
+      "Seeker Camp"
+    ],
+    "deepwell.route.fault": [
+      "弱者之道",
+      "Path of the Weak"
+    ],
+    "deepwell.book.area.fault": [
+      "船骸与弱者之道",
+      "Wreck and tunnels"
+    ],
+    "deepwell.route.goblets": [
+      "不屈之花的花园",
+      "Garden of Resilience"
+    ],
+    "deepwell.book.area.goblets": [
+      "小屋与花园",
+      "Hideout and garden"
+    ],
+    "deepwell.route.sea": [
+      "悬湖冰缘",
+      "Suspended Lake"
+    ],
+    "deepwell.book.area.sea": [
+      "前线基地与悬湖",
+      "Idofront and lake"
+    ],
+    "deepwell.route.city": [
+      "旧都热泉",
+      "Capital hot springs"
+    ],
+    "deepwell.book.area.city": [
+      "伊路布鲁与热泉",
+      "Iruburu and springs"
+    ],
+    "deepwell.route.vortex": [
+      "旋涡骨脊",
+      "Spiral ridge"
+    ],
+    "deepwell.book.area.vortex": [
+      "观测崖与骨脊",
+      "Spiral ridge"
+    ],
+    "deepwell.gate.position": [
+      "返程门在 X %s　Y %s　Z %s。回来右键这道门，就能回到你的出发点。",
+      "Your return gate is at X %s  Y %s  Z %s. Use this gate to go home."
+    ],
+    "deepwell.hallmsg.hint": [
+      "位置按种子推算。旧区块不会补建，到了附近先看看地形。",
+      "This chart predicts positions from the seed. Older chunks may differ."
+    ],
+    "deepwell.book.city_short": [
+      "不归之都",
+      "Unreturned City"
+    ],
+    "entity.deepwell.seeker_gondola": [
+      "监视基地吊笼",
+      "Seeker Camp Gondola"
+    ],
+    "deepwell.expedition.occupied": [
+      "已经有人上笼了。等他到站，铜环才会回应。",
+      "The gondola is occupied. Wait until the rider gets off."
+    ],
+    "deepwell.expedition.ride": [
+      "站稳在铜环正中，空手点脚下。",
+      "Stand at the centre of the copper ring and use it with an empty hand."
+    ],
+    "deepwell.expedition.loose": [
+      "这块踏板没接上监视基地的绞盘。",
+      "This pad is not connected to the camp winch."
+    ],
+    "deepwell.expedition.hoist_up": [
+      "吊笼开始往上走了。留意上升负荷，别按潜行。",
+      "Going up. Watch the strain gauge and leave the sneak key alone."
+    ],
+    "deepwell.expedition.hoist_down": [
+      "吊笼正往桥上降。等笼底碰到踏板再走。",
+      "Going down to the bridge. Stay seated until you touch the pad."
+    ],
+    "deepwell.expedition.jam": [
+      "吊笼停了。看看两端的踏板和绳道，井里能沿绳下去。",
+      "The lift has stopped. Check both pads and clear the shaft. Take the rope down."
+    ],
+    "deepwell.expedition.gust": [
+      "绳子绷紧了。逆风时蹲下走，或等风小一点再过桥。",
+      "The stays are taut. Crouch in a headwind or wait for a lull."
+    ],
+    "deepwell.hallmsg.lap": [
+      "要磨白笛？把自己的白笛拿在主手，副手放一颗价值珠。还没成笛的，主手拿命响之石，副手拿黑笛。",
+      "Hold your own White Whistle with a pearl in your other hand. To make one, hold a Life Stone and a Black Whistle."
+    ],
+    "deepwell.hallmsg.clear_eye": [
+      "眼底的黑影退开了。你没欠谁东西。",
+      "The shadows recede. You owe nothing."
+    ],
+    "deepwell.hallmsg.rested": [
+      "身上没伤，留着价值珠吧。",
+      "No wounds to dress. Keep the pearl."
+    ],
+    "deepwell.hallmsg.lodging": [
+      "拿一颗价值珠来，给你包扎一下，能回三颗心。成骸可得另想办法。",
+      "One pearl to rest. Restores three hearts. Cannot reverse hollowing."
+    ],
+    "deepwell.hallmsg.sleep": [
+      "绷带换好了。记住，出了村子往上走，力场就又在了。",
+      "Fresh bandages. Mind the ascent once you leave the village."
+    ],
+    "deepwell.wild.local": [
+      "走进村门，右手第一间就是旅舍。肚子饿？我这儿一颗珠换一枚烤蛋。",
+      "The inn is the first door on your right as you come in. A baked egg for one pearl?"
+    ],
+    "deepwell.wild.local1": [
+      "磨白笛？上第一段台阶就往左拐。我的烤蛋卖一颗价值珠。",
+      "Up the first steps and left for whistle polishing. A baked egg costs one pearl."
+    ],
+    "deepwell.wild.local2": [
+      "想还账？一直走到后街，从拱门下去。听我一句，带颗珠换个烤蛋再走。",
+      "To settle a debt, go down under the last arch. I have baked eggs for one pearl each."
+    ],
+    "deepwell.wild.local3": [
+      "村里爬楼梯没事，出了村可别跟着往上爬。要烤蛋吗？一颗珠。",
+      "You can climb safely inside. Outside, every step up counts. A pearl for a baked egg?"
+    ],
+    "deepwell.expedition.inversion": [
+      "感觉反相了。听，脚步和回声对不上。沿发亮的骨脊找低洞，能绕过去。",
+      "Your senses have flipped. Footsteps and echoes disagree. Follow the pale ribs to a low way round."
+    ],
+    "deepwell.expedition.opposite": [
+      "仪表看不清了。握住探窟绳，蹲下慢慢走。有人在外面的话，让他吹笛报位。",
+      "Readings lost. Crouch with a cave rope, or have someone signal from outside."
+    ],
+    "deepwell.expedition.through": [
+      "脚步和回声又对得上了。别急着往回爬。",
+      "Your footsteps make sense again. Mind the climb back."
+    ],
+    "deepwell.expedition.grip": [
+      "手里还有绳。保持潜行，等眼前亮起来再走。",
+      "Keep hold of the rope and stay low. Wait for your vision to return."
+    ],
+    "deepwell.expedition.signal": [
+      "听见队友的笛声了。趁你还能分清方向，快走。",
+      "A whistle outside. Keep going while you have your bearings."
+    ],
+    "deepwell.memory.directions": [
+      "「帐篷扎在低处。沿外墙往下走，营地在 %s。」",
+      "“Our tents are on the lower ledge. Follow the outer wall down to %s.”"
+    ],
+    "deepwell.memory.trail": [
+      "「绳子旁边有块破红布。那人的行囊还在 %s。」",
+      "“Torn red cloth by the rope. We left the pack at %s.”"
+    ],
+    "deepwell.memory.find": [
+      "你在行囊里摸到一只回想器。面向想留下的景物，潜行使用。",
+      "You found a recorder. Face a landmark, then sneak and use it."
+    ],
+    "deepwell.memory.empty": [
+      "你翻过这只行囊了。帐篷旁的绳索通向七层。",
+      "You already searched this pack. The rope by the tents leads toward layer VII."
+    ],
+    "deepwell.memory.blank": [
+      "里面还是空的。对着深渊里的景物，潜行使用。",
+      "No image yet. Sneak and use in the Abyss to take one."
+    ],
+    "deepwell.memory.outside": [
+      "回想器在这里能回放。要写入新画面，得回深渊。",
+      "You can replay it here. Record new images in the Abyss."
+    ],
+    "deepwell.memory.blind": [
+      "手指已经没了知觉，按不动回想器。",
+      "Your fingers are too numb to work the recorder."
+    ],
+    "deepwell.memory.protect": [
+      "旧画面还在。要覆盖它，副手拿一张纸再潜行使用。",
+      "Your old image is safe. Sneak and use with paper in your other hand to replace it."
+    ],
+    "deepwell.memory.far": [
+      "没看清。靠近些再试，原来的记录还在。",
+      "Out of range. Get closer. Nothing has been overwritten."
+    ],
+    "deepwell.memory.written": [
+      "已记下 %s 处的景物。松开潜行再用，就能回看。",
+      "View saved at %s. Stand up and use to replay."
+    ],
+    "deepwell.memory.close": [
+      "Esc  收起",
+      "Esc  Close"
+    ],
+    "entity.deepwell.diving_bell": [
+      "绝界行潜航舱",
+      "Last Dive Bell"
+    ],
+    "deepwell.bell.join": [
+      "先请持有白笛的同伴站到正中，对脚下用笛。等钟声响了，你再空手点舱盖。",
+      "The caller stands in the middle and uses their own White Whistle. After it sounds, use a hatch with an empty hand."
+    ],
+    "deepwell.bell.board": [
+      "站到正中或周围的玻璃舱盖上，松开潜行。",
+      "Stand on the central plate or the surrounding hatches. Release sneak."
+    ],
+    "deepwell.bell.busy": [
+      "这一趟已不能登舱了。等下方钟响，才能再用白笛。",
+      "Boarding has closed. Wait for the landing chime before calling another bell."
+    ],
+    "deepwell.bell.invitation": [
+      "潜航舱已到。想一起下去，站到祭坛周围的玻璃盖上，空手点脚下。",
+      "A bell is boarding. To join, stand on a glass hatch and use it with an empty hand."
+    ],
+    "deepwell.bell.wait": [
+      "%s 秒后下潜　舱内 %s/%s 人　出发前按潜行可退出",
+      "Departing in %ss   •   Aboard %s/%s   •   Sneak to leave before launch"
+    ],
+    "deepwell.bell.abort": [
+      "潜航舱停了。检查白笛持有人是否还在舱里，再看井道和水池有没有损坏。",
+      "Bell stopped. Check the caller, shaft and pool before trying again."
+    ],
+    "deepwell.bell.arrived": [
+      "到了六层。游到有灯的出口。往回爬之前，先献一件一级或特级遗物。",
+      "Layer VI. Swim to the lit exit. Offer a Grade 1 or Special relic before climbing."
+    ],
+    "deepwell.expedition.last": [
+      "舱盖合上了。留在舱里，直到看见六层的水池。",
+      "The hatch has shut. Stay aboard to the landing pool in layer VI."
+    ],
+    "subtitles.deepwell.peep": [
+      "探窟笛短鸣",
+      "Delver's whistle chirps"
+    ],
+    "subtitles.deepwell.signal": [
+      "同伴吹响三声短笛",
+      "Delver signals with three notes"
+    ],
+    "subtitles.deepwell.resonance": [
+      "白笛在祭坛回响",
+      "White whistle resonates at the altar"
+    ],
+    "subtitles.deepwell.talons": [
+      "圆雀俯冲前尖啸",
+      "Madokajack screeches before diving"
+    ],
+    "subtitles.deepwell.wings": [
+      "羽翼掠过",
+      "Wings rush past"
+    ],
+    "subtitles.deepwell.shell": [
+      "龙鬃螺鸩的鳞片刮擦",
+      "Turbinid-dragon's scales scrape"
+    ],
+    "subtitles.deepwell.bellow": [
+      "巨兽在近处长鸣",
+      "Giant bellows nearby"
+    ],
+    "subtitles.deepwell.quills": [
+      "穿弹兽竖起毒刺",
+      "Orb Piercer rattles its spines"
+    ],
+    "deepwell.book.cleanse": [
+      "成骸后会变样，走路也慢。回主世界再献一件才能复原。消耗遗物保命是模组改编。",
+      "Hollows move slowly. Offer one more relic at home to recover. This is a mod rule."
+    ],
+    "effect.deepwell.masked_trail": [
+      "避兽咒物",
+      "Masked Trail"
+    ],
+    "deepwell.geburo.cut": [
+      "在深渊里，副手拿剪刀，主手拿毛束，朝空处右键。",
+      "In the Abyss, put shears in your off hand and use the tuft in your main hand."
+    ],
+    "deepwell.geburo.keep": [
+      "毛束还没干，留着下一束。",
+      "The knot is still damp. Save your next tuft."
+    ],
+    "deepwell.geburo.tied": [
+      "你把一缕头发结进毛束里。别靠近穿弹兽和龙鬃螺鸩，六格内它们还是会发现你。",
+      "You weave a lock of hair into the tuft. Stay more than six blocks from Orb Piercers and Turbinid-Dragons."
+    ],
+    "item.deepwell.soft_fluff": [
+      "软绒",
+      "Soft Fluff"
+    ],
+    "deepwell.book.ascent": [
+      "三层会出现幻视和幻听，四层剧痛出血，五层失去感知。从六、七层上升前，主手拿一级或特级遗物，潜行朝空气右键。每件保一次越层。",
+      "III brings visions and sounds, IV pain and bleeding, V numbness. Before rising in VI or VII, sneak and use a Grade I or Special relic in air. One per crossing."
+    ],
+    "effect.deepwell.fault_vision": [
+      "大断层幻视",
+      "Fault Mirage"
+    ],
+    "deepwell.curse.fault": [
+      "上升负荷 · 幻视、幻听与失衡",
+      "Strain · Visions, false sounds and vertigo"
+    ],
+    "entity.deepwell.remnant": [
+      "动起来的肉块",
+      "Stirring Morsel"
+    ],
+    "deepwell.vessel.hint": [
+      "箱底有几道抓痕。拿块生肉试试？",
+      "Scratches inside the box. Try a piece of raw meat."
+    ],
+    "deepwell.vessel.away": [
+      "离了大穴，箱子静悄悄的。",
+      "The box stays silent outside the Abyss."
+    ],
+    "deepwell.vessel.covered": [
+      "箱盖顶住了。把上面空出来。",
+      "Clear the space above the lid."
+    ],
+    "deepwell.vessel.busy": [
+      "上一块还在动。",
+      "The last piece is still moving."
+    ],
+    "deepwell.vessel.moved": [
+      "肉动了！看它往哪儿跑。",
+      "It moved! Watch where it goes."
+    ],
+    "item.deepwell.field_meter.tip": [
+      "手持看读数，右键勘测，潜行右键翻手册。副手拿钟时，站直右键对时。",
+      "Hold to read. Use to survey, sneak to open the guide. With a clock in your off hand, use while standing to compare times."
+    ],
+    "deepwell.trip.elapsed": [
+      "%1$s天%2$s时%3$s分",
+      "%1$sd %2$sh %3$sm"
+    ],
+    "deepwell.trip.empty": [
+      "还没有探窟记录。下次在生存模式走进深渊，便会开始计时。",
+      "No dives recorded. Enter the Abyss in survival to begin."
+    ],
+    "deepwell.trip.here": [
+      "此行最深到 %1$s %2$s。初次鉴定 %3$s 件，初见 %4$s 种生物。",
+      "This dive reached %1$s %2$s. New relics %3$s · new sightings %4$s."
+    ],
+    "deepwell.trip.last": [
+      "上次最深到 %1$s %2$s。初次鉴定 %3$s 件，初见 %4$s 种生物。",
+      "Last dive reached %1$s %2$s. New relics %3$s · new sightings %4$s."
+    ],
+    "deepwell.trip.time": [
+      "\n地表过了 %1$s，你觉得过了 %2$s。",
+      "\nOn the surface %1$s passed. It felt like %2$s."
+    ],
+    "deepwell.burial.dust": [
+      "掌心上结着一层泥。用刷子把它扫开。",
+      "Dirt hides the hands. Try a brush."
+    ],
+    "deepwell.burial.surface": [
+      "两只手合在胸前。坡上的遗骸都这样。沿小径走到底，塔里还有。",
+      "Both hands meet at the chest. The other graves on the slope look the same. Follow the path to the tower."
+    ],
+    "deepwell.burial.upper": [
+      "手骨还合在一起。塔心缺了一块地板，石阶一直通到下面。",
+      "The hands are still clasped. A flight of steps disappears through the floor."
+    ],
+    "deepwell.burial.middle": [
+      "上面的塔就压在这排壁龛上。绕过石栏，背后还有一段楼梯。",
+      "The tower rests on these older niches. There’s another flight behind the railing."
+    ],
+    "deepwell.burial.lower": [
+      "连这层岩土里也埋着合掌的骸骨。他们在向谁祈祷？",
+      "Even here the hands are joined in prayer. Who were they praying to?"
+    ],
+    "deepwell.lizard.warn": [
+      "卵蜥抬头了，退两步！",
+      "It’s raising its head! Step back!"
+    ],
+    "biome.deepwell.rim": [
+      "深渊边缘",
+      "Edge of the Abyss"
+    ],
+    "biome.deepwell.forest": [
+      "诱惑之森",
+      "Forest of Temptation"
+    ],
+    "biome.deepwell.fault": [
+      "大断层",
+      "Great Fault"
+    ],
+    "biome.deepwell.goblets": [
+      "巨人之杯",
+      "Goblet of Giants"
+    ],
+    "biome.deepwell.sea": [
+      "亡骸之海",
+      "Sea of Corpses"
+    ],
+    "biome.deepwell.city": [
+      "不归之都",
+      "Capital of the Unreturned"
+    ],
+    "biome.deepwell.vortex": [
+      "尽头之漩",
+      "Final Maelstrom"
+    ],
+    "deepwell.land.vortex": [
+      "尽头之漩 · 观测崖",
+      "Final Maelstrom · Survey Ledge"
+    ],
+    "block.deepwell.vortex_landmark.tip": [
+      "尽头之漩的观测崖。空手查看，主手拿纸拓印。只在原址生效。",
+      "Survey ledge in VII. Inspect empty-handed or use paper at the original site."
+    ]
+  }
+}

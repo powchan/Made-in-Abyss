@@ -36,7 +36,27 @@ public final class GearTests implements FabricGameTest {
         for(var layer:Stratum.values()){
             Band b=Band.of(layer);
             var ing=b.item("ingot");var clasp=b.item("binding");var stick=Items.STICK;
-            for(String part:List.of("wild_coat","wild_fang"))craft(c,grid,clasp,2,ing,ing,b.item("fiber"),b.item(part));
+            Item forage=dev.deepwell.explore.DigBlock.byproduct(layer);
+            Item second=switch(layer) {
+                case RIM -> Items.FLINT;
+                case FOREST -> Catalog.PLUME;
+                case FAULT -> Catalog.ROOT.asItem();
+                case GOBLETS,SEA -> Catalog.SPINE;
+                case CITY -> Catalog.SHELL;
+                case VORTEX -> Catalog.SILK;
+            };
+            craft(c,grid,clasp,2,ing,ing,b.item("fiber"),forage);
+            craft(c,grid,clasp,2,ing,ing,b.item("fiber"),second);
+            craft(c,grid,b.item("log"),1,Items.OAK_LOG,b.item("fiber"));
+            Item strands=switch(layer){
+                case FAULT -> Catalog.ROOT.asItem();
+                case SEA -> Catalog.SALT;
+                case CITY -> Catalog.TERRACE.asItem();
+                case VORTEX -> Catalog.VEIN.asItem();
+                default -> null;
+            };
+            if(strands==null)craft(c,grid,b.item("fiber"),3,b.item("leaf"),b.item("mushroom"));
+            else craft(c,grid,b.item("fiber"),3,strands,Items.STRING);
             craft(c,grid,b.item("sword"),1,ing,null,null,clasp,null,null,stick);
             craft(c,grid,b.item("axe"),1,ing,clasp,null,ing,stick,null,null,stick);
             craft(c,grid,b.item("pickaxe"),1,ing,clasp,ing,null,stick,null,null,stick);
@@ -46,12 +66,15 @@ public final class GearTests implements FabricGameTest {
             craft(c,grid,b.item("chestplate"),1,ing,null,ing,ing,clasp,ing,ing,ing,ing);
             craft(c,grid,b.item("leggings"),1,ing,clasp,ing,ing,null,ing,ing,null,ing);
             craft(c,grid,b.item("boots"),1,ing,null,ing,clasp,null,clasp);
-            craft(c,grid,b.item("skewer"),1,b.item("fruit"),b.item("mushroom"),b.item("leaf"),stick);
-            craft(c,grid,b.item("ration"),2,b.item("fruit"),b.item("fruit"),Items.WHEAT,Items.SUGAR);
-            var inv=new SimpleInventory(b.stack("skewer",1));
             var manager=w.getRecipeManager();
-            c.assertTrue(manager.getFirstMatch(RecipeType.CAMPFIRE_COOKING,inv,w).orElseThrow().value().craft(inv,w.getRegistryManager()).isOf(b.item("meal"))
-                    &&manager.getFirstMatch(RecipeType.SMOKING,inv,w).isPresent()&&manager.getFirstMatch(RecipeType.SMELTING,inv,w).isPresent(),"Cook methods "+layer);
+            if(strands==null){
+                craft(c,grid,b.item("skewer"),1,b.item("fruit"),b.item("mushroom"),b.item("leaf"),stick);
+                craft(c,grid,b.item("ration"),2,b.item("fruit"),b.item("fruit"),Items.WHEAT,Items.SUGAR);
+                var inv=new SimpleInventory(b.stack("skewer",1));
+                c.assertTrue(manager.getFirstMatch(RecipeType.CAMPFIRE_COOKING,inv,w).orElseThrow().value().craft(inv,w.getRegistryManager()).isOf(b.item("meal"))
+                        &&manager.getFirstMatch(RecipeType.SMOKING,inv,w).isPresent()&&manager.getFirstMatch(RecipeType.SMELTING,inv,w).isPresent(),"Cook methods "+layer);
+            }else for(String old:List.of("tea","meal_smoker","meal_fire","meal_furnace","skewer","ration"))
+                c.assertTrue(manager.get(Deepwell.id(layer.id+"_"+old)).isEmpty(),"Unavailable produce "+layer+" / "+old);
             c.assertTrue(b.stack("sword",1).isIn(ItemTags.SWORDS)&&b.stack("helmet",1).isIn(ItemTags.TRIMMABLE_ARMOR)
                     &&b.stack("pickaxe",1).isSuitableFor(b.state("ore")),"Wrong tool tags or mining level "+layer);
             for(String recipe:List.of("token_forage","token_hunt","altar","arm","trophy"))
@@ -84,32 +107,28 @@ public final class GearTests implements FabricGameTest {
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.POISON,80));
                 p.addStatusEffect(new StatusEffectInstance(StatusEffects.LEVITATION,80));
                 Gear.tick(p);
-                c.assertTrue(switch(layer){
-                    case RIM -> p.hasStatusEffect(StatusEffects.SPEED);
-                    case FOREST -> Gear.worn(p)==Stratum.FOREST;
-                    case FAULT -> p.hasStatusEffect(StatusEffects.SLOW_FALLING);
-                    case GOBLETS -> !p.hasStatusEffect(StatusEffects.POISON);
-                    case SEA -> p.getFrozenTicks()<100;
-                    case CITY -> p.hasStatusEffect(StatusEffects.HASTE);
-                    case VORTEX -> !p.hasStatusEffect(StatusEffects.LEVITATION);
-                },"No armor bonus "+layer);
+                c.assertTrue(!p.hasStatusEffect(StatusEffects.SPEED)&&!p.hasStatusEffect(StatusEffects.HASTE)
+                        &&p.hasStatusEffect(StatusEffects.POISON)&&p.hasStatusEffect(StatusEffects.LEVITATION)
+                        &&!p.hasStatusEffect(StatusEffects.SLOW_FALLING),"Spontaneous effect from outfit "+layer);
+                c.assertTrue(Gear.venomTicks(p,140)==(layer==Stratum.GOBLETS?70:140)
+                        &&Gear.ironDamage(p)==(layer==Stratum.CITY?1.5f:3f)
+                        &&Gear.echoTicks(p)==(layer==Stratum.VORTEX?48:96)
+                        &&(p.getFrozenTicks()<100)==(layer==Stratum.SEA),"Lining mismatch "+layer);
                 p.clearStatusEffects();p.setSneaking(false);
+                p.getHungerManager().setFoodLevel(6);
                 var result=b.stack("meal",1).finishUsing(w,p);
-                c.assertTrue(result.isEmpty()&&!p.getStatusEffects().isEmpty(),"No meal effect "+layer);
+                c.assertTrue(result.isEmpty()&&p.getHungerManager().getFoodLevel()==15&&p.getStatusEffects().isEmpty(),
+                        "Meal no longer feeds normally "+layer);
                 var target=(Hunter)Species.get(b,4).type.create(w);
                 target.refreshPositionAndAngles(root.getX()+2,root.getY(),root.getZ(),0,0);
                 var blade=b.stack("sword",1);
                 p.setOnGround(false);p.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,blade);
                 blade.postHit(target,p);
                 c.assertTrue(blade.getDamage()==1&&switch(layer){
-                    case RIM -> target.hasStatusEffect(StatusEffects.GLOWING);
                     case FOREST -> !target.charging();
                     case FAULT -> target.getVelocity().horizontalLength()>.01;
-                    case GOBLETS -> target.hasStatusEffect(StatusEffects.POISON);
-                    case SEA -> target.getFrozenTicks()>0&&target.hasStatusEffect(StatusEffects.SLOWNESS);
-                    case CITY -> target.hasStatusEffect(StatusEffects.WEAKNESS);
-                    case VORTEX -> target.hasStatusEffect(StatusEffects.LEVITATION);
-                },"No blade effect "+layer);
+                    default -> target.getStatusEffects().isEmpty()&&target.getFrozenTicks()==0;
+                },"Blade effects "+layer);
             }
         }
         c.complete();

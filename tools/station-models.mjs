@@ -24,12 +24,36 @@ function shape(id,boxes){
 }
 function unit(id,boxes){shape(id,boxes);state(id);item(id)}
 const oak='inverted_planks',gold='gear_copper',night='gear_dark',teal='gear_jade',lamp='beacon_lamp',a='engraved_stone',ivory='prayer_stone',gemstone='gear_garnet',r='gear_coral'
-const rope=[[oak,6.5,0,6.5,9.5,16,9.5]]
-for(let i=0;i<4;i++){
-  const y=4*i
-  rope.push([i%2?gold:ivory,6,y,6,10,y+1.5,10],[oak,7,y+1,6,9,y+3,10])
+// Wrapped fibre and brass ties sit flush. Projecting bands and internal
+// end caps used to eclipse the player camera each time it crossed a knot.
+{
+  const c=new Canvas(16)
+  const flax=[0x48302c,0x80513a,0xb17145,0xd89959,0xf6ce86,0xffdf9c]
+  for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+    const u=x%4,twist=(y+u)&3
+    const level=twist===0?1:twist===1?3:twist===2?4:2
+    c.dot(x,y,flax[level+(u===1?1:u===3?-1:0)])
+  }
+  for(let x=0;x<16;x++){
+    c.dot(x,6,brass[x%4===1?4:2]);c.dot(x,7,brass[x%4===1?3:1])
+    c.dot(x,8,brass[0])
+  }
+  c.export('textures/block/cave_rope')
+  const faces={up:{texture:'#rope',cullface:'up'},down:{texture:'#rope',cullface:'down'}}
+  for(const [i,d] of ['north','east','south','west'].entries())
+    faces[d]={texture:'#rope',uv:[4*i,0,4*i+4,16]}
+  json('models/block/cave_rope',{parent:'minecraft:block/block',
+    textures:{particle:path('cave_rope'),rope:path('cave_rope')},
+    elements:[{from:[6.75,0,6.75],to:[9.25,16,9.25],faces}]})
 }
-shape('cave_rope',rope);state('cave_rope')
+// Corner guide wires leave a free sightline through the moving cage.
+const guide=[]
+for(const x of [1,15])for(const z of [1,15]){
+  guide.push([night,x-.68,0,z-.68,x+.68,16,z+.68])
+  guide.push([gold,x-.92,6,z-.92,x+.92,8,z+.92])
+}
+shape('hoist_cable',guide)
+state('cave_rope',{'guided=false':{model:path('cave_rope')},'guided=true':{model:path('hoist_cable')}})
 {
   const c=new Canvas()
   for(let i=0;i<4;i++){

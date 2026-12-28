@@ -5,10 +5,10 @@ import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
-import static dev.deepwell.field.FieldModel.*;
+import static dev.deepwell.field.HistoricalField.*;
 
 class FlowGridTest {
-    private final FieldModel model=new FieldModel(750714L,new double[]{1,0.5,1.25,1,1,2,1});
+    private final HistoricalField model=new HistoricalField(750714L,new double[]{1,0.5,1.25,1,1,2,1});
     private void compare(int x,int y,int z,List<Relay> layout) {
         var map=new FlowGrid(model,x,y,z,12,2,layout);
         for(int dx=-12;dx<=12;dx+=2) for(int dz=-12;dz<=12;dz+=2){

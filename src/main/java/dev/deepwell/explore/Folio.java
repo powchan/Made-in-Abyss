@@ -22,7 +22,8 @@ public final class Folio extends PersistentState {
     private static final class Record {
         private int visited, known;
         private int ascentPass;
-        private boolean hollow;
+        private boolean hollow, recovered;
+        private DiveTime trip;
         private final java.util.BitSet sightings=new java.util.BitSet(),studies=new java.util.BitSet();
         private final List<Parcel> mail = new ArrayList<>();
     }
@@ -34,6 +35,44 @@ public final class Folio extends PersistentState {
     }
 
     private Record page(UUID id) { return records.computeIfAbsent(id, key -> new Record()); }
+    public boolean recoverMemory(UUID id) {
+        Record entry=page(id);
+        if(entry.recovered)return false;
+        entry.recovered=true;
+        markDirty();
+        return true;
+    }
+    public DiveTime journey(UUID id){return page(id).trip;}
+    public void recordTime(UUID id,Stratum layer){
+        var entry=page(id);
+        if(entry.trip==null||entry.trip.finished())
+            entry.trip=new DiveTime(Relic.counted(entry.known),entry.sightings.cardinality());
+        entry.trip.step(layer);
+        markDirty();
+    }
+    public boolean finishJourney(UUID id){
+        var entry=page(id);
+        if(entry.trip==null||entry.trip.finished())return false;
+        entry.trip.close(Relic.counted(entry.known),entry.sightings.cardinality());
+        markDirty();
+        return true;
+    }
+    private static net.minecraft.text.Text elapsed(long ticks){
+        long minutes=ticks*60/1000;
+        return net.minecraft.text.Text.translatable("deepwell.trip.elapsed",minutes/1440,minutes/60%24,minutes%60);
+    }
+    public net.minecraft.text.Text report(UUID id){
+        var entry=page(id);
+        var trip=entry.trip;
+        if(trip==null)return net.minecraft.text.Text.translatable("deepwell.trip.empty");
+        return net.minecraft.text.Text.translatable(trip.finished()?"deepwell.trip.last":"deepwell.trip.here",
+                trip.deepest().numeral,net.minecraft.text.Text.translatable(trip.deepest().key()),
+                trip.finds(Relic.counted(entry.known)),trip.observations(entry.sightings.cardinality()))
+                .formatted(net.minecraft.util.Formatting.GOLD)
+                .append(net.minecraft.text.Text.translatable("deepwell.trip.time",elapsed(trip.surface()),
+                        elapsed(trip.subjective())).formatted(net.minecraft.util.Formatting.AQUA));
+    }
+
     public int known(UUID id) { return page(id).known; }
     public int visited(UUID id) { return page(id).visited; }
     public boolean observe(UUID id,int position,boolean studied){
@@ -113,10 +152,12 @@ public final class Folio extends PersistentState {
             UUID id = tag.getUuid("Explorer");
             var entry = book.page(id);
             entry.known = tag.getInt("Known");
+            entry.trip=DiveTime.read(tag.getLongArray("Journey"));
             entry.visited = tag.getInt("Visited");
             int pass=tag.getInt("AscentPass");
             entry.ascentPass=(pass==6||pass==7)?pass:0;
             entry.hollow=tag.getBoolean("Hollow");
+            entry.recovered=tag.getBoolean("Recovered");
             entry.studies.or(java.util.BitSet.valueOf(tag.getLongArray("Studies")).get(0,FieldJournal.COUNT));
             entry.sightings.or(java.util.BitSet.valueOf(tag.getLongArray("Sightings")).get(0,FieldJournal.COUNT));
             entry.sightings.or(entry.studies);
@@ -134,12 +175,14 @@ public final class Folio extends PersistentState {
         NbtList pages = new NbtList();
         records.forEach((id, entry) -> {
             if (entry.known == 0 && entry.visited == 0 && entry.mail.isEmpty() && entry.sightings.isEmpty()
-                    && !entry.hollow && entry.ascentPass==0) return;
+                    && !entry.hollow && !entry.recovered && entry.ascentPass==0 && entry.trip==null) return;
             var tag = new NbtCompound();
             tag.putUuid("Explorer", id);
             tag.putInt("Known", entry.known);
+            if(entry.trip!=null)tag.putLongArray("Journey",entry.trip.save());
             tag.putInt("Visited", entry.visited);
             if(entry.hollow) tag.putBoolean("Hollow",true);
+            if(entry.recovered) tag.putBoolean("Recovered",true);
             if(entry.ascentPass!=0) tag.putInt("AscentPass",entry.ascentPass);
             tag.putLongArray("Sightings",entry.sightings.toLongArray());
             tag.putLongArray("Studies",entry.studies.toLongArray());

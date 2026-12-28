@@ -1,5 +1,23 @@
             case 5 -> {
                 if(!ready)return;
+                server(mc,player->{
+                    // The fish's fluid check includes a one-block margin across
+                    // a seam. Wait a tick for the FULL chunks to become visible
+                    // to Entity.isRegionUnloaded before manually ticking it.
+                    var w=player.getServerWorld();
+                    long seed=dev.deepwell.ruins.Surveyor.seed(w);
+                    var f=dev.deepwell.world.Transect.frame(seed,new Landform(seed),Stratum.SEA);
+                    for(int u:new int[]{5,11})for(int v:new int[]{-64,-52}){
+                        var probe=f.point(u,-137,v);
+                        w.setChunkForced(probe.getX()>>4,probe.getZ()>>4,true);
+                        w.getChunk(probe);
+                    }
+                });
+                phase=49;wait=15;frame=0;
+            }
+            case 49 -> {
+                if(!ready)return;
+                phase=5;
                 mc.options.hudHidden=true;
                 server(mc,player->{
                     ServerWorld w=player.getServerWorld();
@@ -29,7 +47,14 @@
                         Deepwell.LOG.info("[PLAYTEST] site {} door {} seal {} interior={} imprint verified",layer,door,at.marker(),clear);
                     }
                     checkRoute(player);
-                    checkSpecies(player);
+                    try { checkSpecies(player); }
+                    finally {
+                        var f=dev.deepwell.world.Transect.frame(seed,land,Stratum.SEA);
+                        for(int u:new int[]{5,11})for(int v:new int[]{-64,-52}){
+                            var probe=f.point(u,-137,v);
+                            w.setChunkForced(probe.getX()>>4,probe.getZ()>>4,false);
+                        }
+                    }
                     player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);
                     player.changeGameMode(GameMode.CREATIVE);
                     player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION,20000,0,false,false,false));
@@ -72,9 +97,9 @@
             }
         }
     }
-    private static final String[] labels={"carrion","orbpiercer","lurefin","rim","forest","forest-side","fault","fault-bow","goblets","goblets-side","goblets-interior","goblets-garden","sea","sea-door","sea-dive","city-gate","city","city-square","city-side","vortex","forest-bridge","goblets-yard","city-high","nest","turbinid","crimsonjaw","mist","oldcity","dragon-side"};
+    private static final String[] labels={"carrion","orbpiercer","hamashirama","rim","forest","forest-side","fault","fault-bow","goblets","goblets-side","goblets-interior","goblets-garden","sea","sea-door","sea-dive","city-gate","city","city-square","city-side","vortex","forest-bridge","goblets-yard","city-high","nest","turbinid","crimsonjaw","mist","oldcity","dragon-side"};
     private static final int[][] views={
-        {1,0,2,-23,2,3,-19},{3,-15,2,-26,-20,2,-23},{4,10,-3,-1,18,-2,0},
+        {1,0,2,-23,2,3,-19},{3,-15,2,-26,-20,2,-23},{4,4,-138,-61,8,-137,-58},
         {0,6,11,-20,0,2,1},
         {1,8,6,-24,0,5,2},{1,-21,10,-16,3,4,0},
         {2,-8,9,-21,0,5,0},{2,16,7,-19,-5,4,0},
@@ -90,6 +115,7 @@
         long seed=dev.deepwell.ruins.Surveyor.seed(w);
         int[] a=views[view];
         var at=dev.deepwell.world.Landmark.forCell(seed,new Landform(seed),0,0,Stratum.values()[a[0]]);
+        if(view==2)at=dev.deepwell.world.Transect.frame(seed,new Landform(seed),Stratum.SEA);
         if (view>=23 && at.layer()==Stratum.CITY)at=dev.deepwell.world.FossilCity.plan(at);
         var pos=at.point(a[1],a[2],a[3]);var aim=at.point(a[4],a[5],a[6]);
         double dx=aim.getX()-pos.getX(),dz=aim.getZ()-pos.getZ(),dy=aim.getY()-pos.getY()-1.62;
@@ -98,13 +124,13 @@
         player.teleport(w,pos.getX()+.5,pos.getY(),pos.getZ()+.5,yaw,pitch);
         player.getAbilities().flying=true;
         player.sendAbilitiesUpdate();player.setVelocity(Vec3d.ZERO);player.fallDistance=0;
-        if(view<3)require(w.getBlockState(pos.up()).isAir(),"Fauna view obstructed "+labels[view]);
+        if(view<2)require(w.getBlockState(pos.up()).isAir(),"Fauna view obstructed "+labels[view]);
         if(view==24)pose(player,at,5,at.point(0,5,-2));
         if(view==25)pose(player,at,6,at.point(1,6,-9));
         if(view==26)pose(player,at,7,at.point(1,4,-12));
         if(view==0)pose(player,at,0,at.point(2,2,-19));
         if(view==1)pose(player,at,1,at.point(-20,1,-23));
-        if(view==2)pose(player,at,2,at.point(18,-2,0));
+        if(view==2)pose(player,at,20,at.point(8,-137,-58));
         Deepwell.LOG.info("[PLAYTEST] camera {} {} {}",labels[view],pos,w.getBlockState(pos.up()));
         if(at.layer()==Stratum.CITY)Deepwell.LOG.info("[PLAYTEST] population {}",w.getEntitiesByClass(dev.deepwell.wild.Resident.class,new net.minecraft.util.math.Box(at.marker()).expand(28),e->e.isAlive()).stream().map(e->e.getType().getTranslationKey()).toList());
     }
@@ -141,10 +167,10 @@
             var pt=at.point(0,1,0);
             player.teleport(w,pt.getX()+.5,pt.getY(),pt.getZ()+.5,0,0);
             var item=switch(layer){
-                case RIM -> new ItemStack(net.minecraft.item.Items.BONE);
+                case RIM -> new ItemStack(dev.deepwell.explore.Catalog.FLOWER.asItem());
                 case FOREST -> new ItemStack(net.minecraft.item.Items.SPYGLASS);
                 case FAULT -> new ItemStack(dev.deepwell.explore.Catalog.SILK);
-                case SEA -> new ItemStack(dev.deepwell.explore.Catalog.WHISTLES.get(3));
+                case SEA -> dev.deepwell.explore.WhistleItem.attune(player);
                 default -> new ItemStack(dev.deepwell.depth.Band.CHART);
             };
             player.setStackInHand(Hand.MAIN_HAND,item);
@@ -152,12 +178,16 @@
             var b=dev.deepwell.depth.Band.of(layer);
             require(player.getItemCooldownManager().isCoolingDown(b.item("landmark")),"Failed station "+layer);
             switch(layer){
-                case RIM -> require(player.getInventory().count(dev.deepwell.explore.Catalog.FLOWER.asItem())==2,"Offering");
+                case RIM -> require(player.getInventory().count(dev.deepwell.explore.Catalog.FLOWER.asItem())==0 && player.getMainHandStack().isEmpty(),"Flower not offered");
                 case FOREST -> require(player.getMainHandStack().isOf(net.minecraft.item.Items.SPYGLASS),"Spyglass consumed");
                 case FAULT -> require(player.getInventory().count(dev.deepwell.explore.Catalog.ROPE.asItem())==16,"Bad rope amount");
                 case SEA -> {
-                    require(player.hasStatusEffect(StatusEffects.WATER_BREATHING)&&player.hasStatusEffect(StatusEffects.SLOW_FALLING),"Dive");
-                    player.removeStatusEffect(StatusEffects.SLOW_FALLING);
+                    require(!player.hasStatusEffect(StatusEffects.WATER_BREATHING)
+                            &&!player.hasStatusEffect(StatusEffects.SLOW_FALLING)
+                            &&!player.hasStatusEffect(dev.deepwell.explore.Catalog.DIVING)
+                            &&dev.deepwell.explore.WhistleItem.recognizes(player.getMainHandStack(),player)
+                            &&w.getBlockState(at.point(0,0,17)).isOf(dev.deepwell.explore.Catalog.CRADLE),
+                            "Idofront marker should locate the altar without applying a buff");
                 }
                 case VORTEX -> require(!player.hasStatusEffect(StatusEffects.NIGHT_VISION)&&!player.hasStatusEffect(StatusEffects.SLOW_FALLING) && player.getMainHandStack().isOf(dev.deepwell.depth.Band.CHART),"Survey ledge granted an invented buff");
                 default -> {}

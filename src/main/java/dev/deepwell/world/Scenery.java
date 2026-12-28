@@ -20,7 +20,7 @@ import static net.minecraft.block.Blocks.*;
  */
 final class Scenery {
     private static final int MARGIN = 12;
-    private static final int[] SPACING = {12, 14, 13, 19, 23, 21, 17};
+    private static final int[] SPACING = {12, 14, 13, CupBasin.SPACING, 23, 21, 17};
     private final ChunkSection[] sections;
     private final int left, front;
     private final Landform land;
@@ -110,10 +110,24 @@ final class Scenery {
                 if (i < h / 2) put(x + 1, y - i, z + 1, trunk);
             }
         }
+        if (inverted) {
+            int cx=land.centreX(0)-x,cz=land.centreZ(0)-z;
+            double norm=Math.max(1,Math.max(Math.abs(cx),Math.abs(cz)));
+            int height=y-h/2;
+            for(int i=1;i<=11;i++){
+                int u=x+(int)Math.round(i*cx/norm),v=z+(int)Math.round(i*cz/norm);
+                put(u,height-i/5,v,Catalog.LOG);
+                if(i%5==0)put(u,height-i/5+1,v,Catalog.LOG);
+                if(i==11)put(u,height-i/5-1,v,SHROOMLIGHT);
+            }
+            for(int i=1;i<=4;i++)put(x,height+2,z-i,Catalog.LOG);
+            put(x,height+3,z-4,Catalog.MIST_BUD);
+        }
         for (int j = 0; j < 4; j++) {
             int dx = (j & 1) == 0 ? j - 1 : 0;
             int dz = (j & 1) != 0 ? j - 2 : 0;
             int length = radius - (int)(unit(hash(seed+j,x,y,z))*2) - 1;
+            if(inverted)length=Math.min(2,length);
             for (int i = 1; i <= length; i++) {
                 put(x + i * dx, y + sign * (h - 3 + i / 2), z + i * dz,
                         trunk.getDefaultState().with(PillarBlock.AXIS, dx == 0 ? Direction.Axis.Z : Direction.Axis.X));
@@ -165,30 +179,36 @@ final class Scenery {
     }
 
     private void cup(int x, int y, int z, int n) {
-        int h = 10 + n % 8;
-        int rim = 6 + n % 4;
+        int h = CupBasin.stem(n);
+        int rim = CupBasin.radius(n);
         for (int i = 0; i < h; i++) {
             int r = i < 3 ? 3 : (i > h - 3 ? 2 : 1);
             for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) {
-                if (a*a + b*b <= r*r + 1) put(x+a,y+i,z+b, i % 7 == 2 ? CALCITE : MUSHROOM_STEM);
+                if (a*a + b*b <= r*r + 1) put(x+a,y+i,z+b, a*a+b*b<i%3 ? MUSHROOM_STEM : Catalog.CUP_SKIN);
             }
         }
         for (int a = -rim; a <= rim; a++) for (int b = -rim; b <= rim; b++) {
             double distance = Math.sqrt(a*a + b*b);
-            if (distance > rim + .2) continue;
-            int lift = (int)(5.5 * distance * distance / (rim * rim));
+            boolean lip=CupBasin.landing(n,a,b);
+            if (!lip && distance > rim + .2) continue;
+            int lift = lip?3:(int)(5.5 * distance * distance / (rim * rim));
             int surface = y + h + lift;
-            put(x+a,surface-1,z+b,CALCITE);
-            double petal = Math.cos(Math.atan2(a,b)*7 + (n%17));
-            put(x+a,surface,z+b,lift >= 4 ? (petal>.2 ? CHERRY_PLANKS : MAGENTA_TERRACOTTA) : PINK_TERRACOTTA);
-            if (lift>=4 && petal>.52) {
-                put(x+a,surface+1,z+b,PINK_CONCRETE);
-                if (petal>.87) put(x+a,surface+2,z+b,CHERRY_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT,true));
+            double petal = Math.cos(Math.atan2(a,b)*(6+n%4) + (n%17));
+            // A dark wet stem flares into a much thinner, pale membrane.
+            int foot=surface-(lift<=1?2:1)-(petal>.62?1:0);
+            for(int u=foot;u<surface;u++)
+                put(x+a,u,z+b,petal>.62||lift<2?Catalog.CUP_SKIN:CYAN_TERRACOTTA);
+            put(x+a,surface,z+b,Catalog.CUP_SKIN);
+            if(lift>=4 && !lip && petal>.69) {
+                put(x+a,surface+1,z+b,petal>.92?LIGHT_GRAY_TERRACOTTA:Catalog.CUP_SKIN);
+                if(petal>.955 && (n&1)==0)
+                    put(x+a,surface+2,z+b,AZALEA_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT,true));
             }
-            if (lift < 2) put(x+a,y+h+1,z+b,PRISMARINE);
-            if (lift >= 4 && (hash(seed,x+a,surface,z+b) & 7) < 2) {
-                put(x+a,surface+1,z+b,PEARLESCENT_FROGLIGHT);
-            } else if (lift <= 1) put(x+a,y+h+2,z+b,WATER);
+            if(lift<2) {
+                put(x+a,y+h+1,z+b,(a==0&&b==0)?Catalog.STEAM:
+                    distance<rim*.37 && petal>.9 ? SEA_LANTERN:Catalog.CUP_SKIN);
+                put(x+a,y+h+2,z+b,WATER);
+            }
         }
     }
 

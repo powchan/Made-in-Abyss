@@ -7,9 +7,14 @@ public record Prospect(int x, int y, int z, Stratum layer, int turn) {
     public static Prospect plan(long seed, Landform land, int cx, int cz, Stratum layer) {
         var site=previous(seed,land,cx,cz,layer);
         if(site==null)return null;
-        if (Hall.forCell(seed,land,0,0,layer).intersectsSite(site.x,site.y,site.z))return null;
+        if(Transect.occupies(Transect.frame(seed,land,layer),site))return null;
         Landmark landmark=Landmark.forCell(seed,land,0,0,layer);
-        if(landmark.overlaps(site.x,site.y,site.z))return null;
+        // The playable radius only covers the occupied floors. A trunk,
+        // canopy or high cavern can cut a ledge well above that radius.
+        // Reserve the full footprint plus room for both brushable patches.
+        int u=Math.abs(landmark.u(site.x,site.z)),v=landmark.v(site.x,site.z);
+        if(u<=40 && Math.abs(v)<=41 || u<=11 && v>=-50 && v< -30)return null;
+        if(layer==Stratum.FOREST && SeekerTree.overlapsPerch(landmark,site))return null;
         if(layer==Stratum.CITY && FossilCity.overlaps(landmark,site.x,site.y,site.z))return null;
         return site;
     }

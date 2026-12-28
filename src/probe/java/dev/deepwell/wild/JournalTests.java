@@ -34,13 +34,13 @@ public final class JournalTests implements FabricGameTest {
         for(int bit:new int[]{63,66,71})studied.set(bit);
         c.assertTrue(seen.equals(book.sightings(reader)) && studied.equals(book.studies(reader)),
                 "Lost old journal bits or discovered a new species while upgrading");
-        for(int bit=72;bit<75;bit++) {
+        for(int bit=72;bit<FieldJournal.COUNT;bit++) {
             c.assertTrue(book.observe(reader,bit,false) && !book.observe(reader,bit,true),
                     "New observation or repeat study failed at "+bit);
             seen.set(bit);
             studied.set(bit);
         }
-        c.assertTrue(!book.observe(reader,75,true),"Accepted an out-of-range journal entry");
+        c.assertTrue(!book.observe(reader,FieldJournal.COUNT,true),"Accepted an out-of-range journal entry");
         var restored=Folio.read(book.writeNbt(new NbtCompound()));
         c.assertTrue(seen.equals(restored.sightings(reader)) && studied.equals(restored.studies(reader)),
                 "New studies displaced existing entries");
@@ -83,7 +83,7 @@ public final class JournalTests implements FabricGameTest {
                 c.assertTrue(f.studies(id).get(4),"Kill not recorded");
                 var bId=b.player.getUuid();
                 c.assertTrue(f.sightings(bId).isEmpty(),"Cross-player discovery leak");
-                c.assertTrue(FieldJournal.COUNT==75 && Species.SITE_COUNT==8,"Expected 75 journal entries");
+                c.assertTrue(FieldJournal.COUNT==96 && Species.SITE_COUNT==29,"Expected 96 journal entries");
                 checkOldJournal(c,bId);
                 var types=new HashSet<EntityType<?>>();
                 for(int i=0;i<FieldJournal.COUNT;i++){
@@ -97,13 +97,18 @@ public final class JournalTests implements FabricGameTest {
                         &&FieldJournal.page(65).type()==Fauna.LANTERN_CLAW && FieldJournal.page(66).type()==Fauna.EMPEROR,
                         "Pre-expansion entries must keep their saved bit positions");
                 var ids=List.of("forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook",
-                        "city_turbinid","rim_crimsonjaw","city_mist");
+                        "city_turbinid","rim_crimsonjaw","city_mist",
+                "rim_hammerbeak","rim_gankimasu","rim_gokouge","forest_rohana",
+                "forest_ottobasu","forest_inbyo","fault_madokajack","fault_neritantan",
+                "goblets_takeguma","goblets_onitsuchibashi","goblets_kuongatari","sea_kassyogashira",
+                "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
+                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local");
                 for(int i=0;i<Species.SITE_COUNT;i++) {
                     var entry=FieldJournal.page(67+i);
                     var kind=Species.site(i);
                     c.assertTrue(kind.data.id().equals(ids.get(i)) && kind.data.slot()==i+9,"Changed site entry "+(67+i));
                     c.assertTrue(entry.type()==kind.type&&entry.product()==kind.reward()
-                            &&entry.role().equals(kind.trader?"trader":"hostile"),"Wrong site profile "+i);
+                            &&entry.role().equals(kind.trader?"trader":kind.hunter?"hostile":i==Ecology.DAIO?"neutral":"friend"),"Wrong site profile "+i);
                 }
                 var save=Folio.read(f.writeNbt(new NbtCompound()));
                 c.assertTrue(save.sightings(bId).cardinality()==FieldJournal.COUNT

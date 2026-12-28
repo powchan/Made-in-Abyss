@@ -1,0 +1,641 @@
+{
+  "blocks": [
+    [
+      "RIM_SEAL",
+      "survey_seal",
+      "奥斯探窟铭板",
+      "Orth Survey Plaque",
+      "slate",
+      "到观测台，空手轻触铭板查看记录。",
+      "At the lookout, use an empty hand to read your survey log."
+    ],
+    [
+      "FOSSIL",
+      "fossil_wood",
+      "树居木化石",
+      "Petrified Wood",
+      "petrified",
+      "一层吊篮边的树干已经变成了石头。用镐采，留意断面上的年轮。",
+      "Fossil trunks by the rim hoist. Mine with a pickaxe. Look for rings at a broken end."
+    ],
+    [
+      "SILK_LINE",
+      "dew_thread",
+      "结露黏丝",
+      "Beaded Snare Silk",
+      "cross",
+      "看见亮晶晶的细线，先留意四周的巢。潜行可以穿过。",
+      "Look for a nest before crossing. Sneak to step over the silk."
+    ],
+    [
+      "MIST_BUD",
+      "amagiri_bud",
+      "天雾树新芽",
+      "Amagiri Shoot",
+      "cross",
+      "看老枝找井心，看黄绿色新芽找北边。",
+      "The long bough points inward. The young shoot marks north."
+    ],
+    [
+      "UPSTREAM",
+      "skyfall",
+      "天上瀑布",
+      "Inverted Waterfall",
+      "flow",
+      "站在水幕里会被卷上去，潜行能降下。上升仍会引发诅咒。",
+      "Carries you up. Sneak to descend. The curse still applies."
+    ],
+    [
+      "ROOT",
+      "baracocha_root",
+      "蔷子根",
+      "Baracocha Root",
+      "wood",
+      "毯毯鼠爱在根洞里挤成一团。",
+      "Neritantan crowd into the hollows of these roots."
+    ],
+    [
+      "FRUIT_VINE",
+      "baracocha_vine",
+      "蔷子果树根",
+      "Baracocha Vine",
+      "cross",
+      "这儿的果子可以摘。只闻到甜香却看不到果子？小心脚下的甘瓶兽。",
+      "Pick fruit in the root caves. A second scent on bare rock can be a trap."
+    ],
+    [
+      "PITCHER",
+      "sweet_pitcher",
+      "甘瓶兽捕食口",
+      "Amakagame Mouth",
+      "tooth",
+      "它的嘴藏在树根里。脚下发黏就后退，或用斧头砍开。",
+      "Its mouth hides among the roots. Step back or cut free with an axe."
+    ],
+    [
+      "CUP_SKIN",
+      "dairakazura",
+      "平蔓杯壁",
+      "Dairakazura Frond",
+      "petal",
+      "巨杯边的平蔓，循叶脉能找到积水。",
+      "Follow the veins to the basin in each giant cup."
+    ],
+    [
+      "STEAM",
+      "cup_pore",
+      "平蔓气孔",
+      "Dairakazura Vent",
+      "pore",
+      "水汽会从杯中升起。若雾里有东西靠近，别直着跑。",
+      "Vapour rises through the pool. Break your stride if something follows."
+    ],
+    [
+      "FALSE_BLOOM",
+      "false_bloom",
+      "拟态的不屈之花",
+      "Mimic Bloom",
+      "cross",
+      "叶子会在无风时抖动。离开花丛再观察。",
+      "Its leaves flutter in still air. Watch from outside the flower bed."
+    ],
+    [
+      "FLOE",
+      "hanging_ice",
+      "悬海冰壳",
+      "Suspended Lake Ice",
+      "ice",
+      "隔着薄冰能看见湖水。冰壳下方就是深渊。",
+      "The lake rests on this thin ice above the void."
+    ],
+    [
+      "SCOUR",
+      "scoured_sand",
+      "螫痕砂岩",
+      "Stung Sandstone",
+      "sand",
+      "旧蜕壳旁有一股刺鼻气味。看看身后能不能退回水里。",
+      "A bitter scent hangs over the molt. Leave a path back to the water."
+    ],
+    [
+      "CRADLE",
+      "last_dive",
+      "绝界行祭坛",
+      "Last Dive Altar",
+      "metal",
+      "五层前线基地。主手拿自己的白笛，用它唤醒祭坛。",
+      "At the Idofront, sound a White Whistle bearing your own name."
+    ],
+    [
+      "MIMIC",
+      "water_imitation",
+      "拟水",
+      "Water Imitation",
+      "shiver",
+      "旧都的水洼不一定能喝。拿玻璃瓶取样，靠近石灯观察。",
+      "Sample the pool with a glass bottle. Check the contents against the light."
+    ],
+    [
+      "TERRACE",
+      "hot_sinter",
+      "地热泉华",
+      "Geothermal Sinter",
+      "sinter",
+      "留意热泉边的巢穴。",
+      "Look for nests around the hot spring."
+    ],
+    [
+      "IRON_RAIN",
+      "iron_slag",
+      "铁雨凝块",
+      "Iron Rain Slag",
+      "rust",
+      "铁屑落下之前会先有零星火点。去有实顶的地方。",
+      "Sparks precede the iron rain. Find a solid roof."
+    ],
+    [
+      "TOLL",
+      "village_lure",
+      "村口的狩猎号角",
+      "Village Hunting Horn",
+      "horn",
+      "等大霞靠近村外，空手吹响。先看好头顶，再跟村民迎猎。",
+      "Sound it with an empty hand when a giant mist approaches. Check the roof before hunting."
+    ],
+    [
+      "CASE",
+      "expedition_cache",
+      "探窟队的记事匣",
+      "Expedition Log Case",
+      "paper",
+      "空手翻阅前人留下的字条。",
+      "Read the notes left by earlier delvers."
+    ],
+    [
+      "RIB",
+      "whorl_rib",
+      "层生骨质岩",
+      "Laminar Ribstone",
+      "rib",
+      "骨骼般的长脊沿着旋涡伸向下方。",
+      "The ribbed ridges coil down toward the heart of the vortex."
+    ],
+    [
+      "VEIN",
+      "whorl_tissue",
+      "脉络状岩层",
+      "Veined Stratum",
+      "vein",
+      "形似血管，是否有生命还没人能断言。",
+      "The shape suggests veins. There is no proof the rock lives."
+    ],
+    [
+      "ORGAN",
+      "spiracle",
+      "涡道气孔",
+      "Spiral Vent",
+      "eye",
+      "靠近时，留意脚步的回音从哪边传来。",
+      "Listen for the direction of your own footsteps."
+    ],
+    [
+      "STONE_LIGHT",
+      "vibration_stone",
+      "石灯",
+      "Vibration Lamp",
+      "amber",
+      "空手敲击开关，近处吹笛也能点亮。亮着时别让铁砧从高处落在上面。",
+      "Tap to toggle. A whistle nearby can light it. Keep falling anvils off a lit lamp."
+    ],
+    [
+      "NEST",
+      "black_egg_nest",
+      "鬼锤嘴鸟的巢",
+      "Onitsuchibashi Nest",
+      "nest",
+      "空手捡起一枚黑蛋，收下后再等鸟回来。",
+      "Take a dark egg with an empty hand. Give the bird time to return."
+    ],
+    [
+      "THERMAL",
+      "hot_egg_nest",
+      "温泉边的巢",
+      "Hot Spring Nest",
+      "hotnest",
+      "空前蜥把蛋留在温泉边。空手捡一枚，记得抬头看看。",
+      "Mizoujack leave eggs beside the hot spring. Look up before taking one."
+    ],
+    [
+      "WATER_CAP",
+      "water_cap",
+      "水菇菌床",
+      "Water Mushroom Bed",
+      "cap",
+      "水菇和竹熊相互照应。用水菇种下，等长出新伞再采。",
+      "These fungi help Takeguma recover. Plant a mushroom and wait for new caps."
+    ],
+    [
+      "HEATER",
+      "hearth_plate",
+      "发热遗物炉",
+      "Relic Hotplate",
+      "hob",
+      "空手点炉身，暗红的铜环发亮后，把探窟锅架上去。再点一次关火。",
+      "Tap with an empty hand. When the copper rings glow, put a pot on top. Tap again to cool."
+    ],
+    [
+      "SCOPE",
+      "camp_telescope",
+      "监视基地望远镜",
+      "Seeker Camp Telescope",
+      "scope",
+      "让大镜头朝向林间。空手看，拿生物志再看一遍，就能记下镜中的生物。",
+      "Point the wide lens at the forest. Look with an empty hand, then use your journal to log a sighting."
+    ],
+    [
+      "HOIST",
+      "seeker_winch",
+      "监视基地吊笼踏板",
+      "Seeker Camp Lift",
+      "winch",
+      "站到铜环正中，空手点脚下。抓牢，吊笼上升也会引起诅咒。",
+      "Stand on the copper ring. Use the pad with an empty hand. Riding up still builds strain."
+    ],
+    [
+      "LAP",
+      "village_lap",
+      "白笛磨轮",
+      "Whistle Wheel",
+      "lap",
+      "在生骸村的工房里，主手拿自己的白笛，副手给一颗价值珠。",
+      "In the workshop, hold your own White Whistle and one value pearl in the off hand."
+    ],
+    [
+      "COCOON",
+      "honey_cot",
+      "蜂巢旅舍的卧茧",
+      "Inn Cocoon",
+      "cot",
+      "受伤时拿一颗价值珠换个铺位。不会改出生点，也治不了成骸。",
+      "Spend a pearl to recover health at the inn. No spawn change or cure for hollowing."
+    ],
+    [
+      "DARK_EYE",
+      "balancing_eye",
+      "眼底的清算之瞳",
+      "Balancing Eye",
+      "pupil",
+      "空手查自己欠的价值。欠下的账可以拿村里认可的货物分次还。",
+      "Check your own debt empty-handed. The village accepts partial payments in goods it values."
+    ],
+    [
+      "HATCH",
+      "bell_hatch",
+      "祭坛舱盖",
+      "Diving Bell Hatch",
+      "hatch",
+      "同伴用白笛启动祭坛后，站上舱盖，主手空手点脚下。",
+      "After the caller sounds their White Whistle, stand here and use the hatch with an empty main hand."
+    ],
+    [
+      "VESSEL",
+      "curse_vessel",
+      "除咒之笼",
+      "Curse-Repelling Vessel",
+      "vessel",
+      "箱盖上方留空，拿生肉点一下。它往哪儿爬，大穴中心就在哪边。",
+      "Keep the lid clear and offer raw meat. Watch which way it crawls."
+    ],
+    [
+      "REMAINS",
+      "praying_skeleton",
+      "祈祷骸骨",
+      "Praying Skeleton",
+      "burial",
+      "用刷子扫开浮土。露出合掌的手骨后，空手就能查看。",
+      "Brush away the soil, then inspect the folded hands with an empty hand."
+    ]
+  ],
+  "items": [
+    [
+      "FRUIT",
+      "baracocha",
+      "蔷子果",
+      "Baracocha",
+      4,
+      "断层的根洞里长出的果子。带上一颗，毯毯鼠就会跟过来。",
+      "Fruit from the root galleries. Neritantan follow its scent."
+    ],
+    [
+      "TROUT",
+      "gankimasu",
+      "岸木鳟",
+      "Gankimasu",
+      2,
+      "在一层和四层的淡水里都能捉到。是奈落炖菜的主料。",
+      "A freshwater fish of layers I and IV. The base of a delver’s stew."
+    ],
+    [
+      "ROAST_TROUT",
+      "roast_gankimasu",
+      "烤岸木鳟",
+      "Grilled Gankimasu",
+      6,
+      "趁鱼皮还脆，撒上少许盐。",
+      "Eat while the skin still crackles."
+    ],
+    [
+      "CUT",
+      "neritantan_meat",
+      "毯毯鼠肉",
+      "Neritantan Meat",
+      3,
+      "带着淡淡的薯果香，烤透更好吃。",
+      "A faint fruit perfume survives cooking."
+    ],
+    [
+      "SKEWER",
+      "neritantan_roast",
+      "烤毯毯鼠肉",
+      "Roast Neritantan",
+      8,
+      "出了根洞老远，还能闻到烤肉的甜味。",
+      "The sweet smell follows you long after you leave the roots."
+    ],
+    [
+      "MUSHROOM",
+      "water_mushroom",
+      "水菇",
+      "Water Mushroom",
+      2,
+      "水菇长在竹熊背上。拿水菇和菌丝，可以给自己的营地培一床。",
+      "Grows on a Takeguma. Plant it on mycelium to start a bed in camp."
+    ],
+    [
+      "EGG",
+      "dark_egg",
+      "鬼锤嘴鸟的蛋",
+      "Onitsuchibashi Egg",
+      0,
+      "四层，留意雾里伸出来的高枝。鸟巢常在巨杯旁。",
+      "Look for high boughs near the great cups of layer IV."
+    ],
+    [
+      "HAMA",
+      "hamashirama",
+      "泥草鲳",
+      "Hamashirama",
+      1,
+      "在骸海的冰下游动。先拿海盐处理，再下锅。",
+      "Swims under the ice. Cure with sea salt before cooking."
+    ],
+    [
+      "CURED",
+      "salt_hamashirama",
+      "盐渍泥草鲳",
+      "Cured Hamashirama",
+      5,
+      "沿鱼背抹盐，余下的事交给时间。",
+      "Rub salt into the back and leave the fish to cure."
+    ],
+    [
+      "SPRING_EGG",
+      "mizoujack_egg",
+      "空前蜥蛋",
+      "Mizoujack Egg",
+      0,
+      "靠近旧都的温泉。拾蛋之前，先看一眼树梢和石柱。",
+      "Check the tops of the columns before reaching into a hot spring nest."
+    ],
+    [
+      "HOT_EGG",
+      "spring_egg",
+      "温泉煮蛋",
+      "Hot Spring Egg",
+      3,
+      "光煮熟还有点腥，试试连壳烤一遍。",
+      "Still a little fishy. Try roasting it in its shell."
+    ],
+    [
+      "SAMPLE",
+      "still_sample",
+      "一瓶“水”",
+      "Suspended Sample",
+      0,
+      "拿着它点亮着的石灯。喝下去可能会生病。",
+      "Check against a lit vibration lamp. Drinking the sample can make you ill."
+    ],
+    [
+      "CYST",
+      "water_cyst",
+      "拟水凝珠",
+      "Water Imitation Cyst",
+      0,
+      "光下分离出的拟水样本。留作记录，别拿它做饭。",
+      "A sample separated in lamplight. Keep it away from your food."
+    ],
+    [
+      "PLUME",
+      "rohana_tail",
+      "落花黾的尾光",
+      "Rohana Tail Light",
+      0,
+      "水面漂着的点点微光。和石灯一样，可以带回营地照明。",
+      "A pinprick of light on still water. Useful for lighting a camp."
+    ],
+    [
+      "STEAK",
+      "ottobasu_meat",
+      "驱行兽肉",
+      "Ottobasu Meat",
+      3,
+      "厚实的肉块。行囊里有海盐的话，可以熬一锅汤。",
+      "A generous cut for the pot. Bring along a little sea salt."
+    ],
+    [
+      "STEAK_DONE",
+      "ottobasu_roast",
+      "烤驱行兽肉",
+      "Roast Ottobasu",
+      8,
+      "把油脂烤透，切成厚片。",
+      "Rich slices roasted in their own fat."
+    ],
+    [
+      "STEW",
+      "abyss_stew",
+      "奈落炖菜",
+      "Netherworld Stew",
+      -1,
+      "",
+      "",
+      "REGENERATION",
+      9
+    ],
+    [
+      "FISH_SOUP",
+      "hamashirama_soup",
+      "泥草鲳汤",
+      "Hamashirama Soup",
+      -1,
+      "",
+      "",
+      "WATER_BREATHING",
+      55
+    ],
+    [
+      "HOT_POT",
+      "ottobasu_pot",
+      "驱行兽炖锅",
+      "Ottobasu Hotpot",
+      -1,
+      "",
+      "",
+      "RESISTANCE",
+      45
+    ],
+    [
+      "ROAST_EGG",
+      "baked_spring_egg",
+      "煮烤空前蜥蛋",
+      "Roast Spring Egg",
+      7,
+      "先煮后烤，掰开时能闻到焦香。",
+      "Simmered then roasted until the shell smells of toast."
+    ]
+  ],
+  "messages": {
+    "outside": [
+      "这里听不见大穴的回声。",
+      "There is no echo of the Abyss here."
+    ],
+    "plaque": [
+      "%s 的探窟记录　到过 %s 层，鉴定过 %s 种遗物。信箱里还有 %s 件邮包。",
+      "%s · %s layers visited, %s relics catalogued, %s parcels in transit."
+    ],
+    "garden": [
+      "「那几丛花的叶子在抖。别顺着脚印走了，贴着没开花的土绕过去。」",
+      "“The leaves keep twitching. Forget the tracks. Go around on bare earth.”"
+    ],
+    "camp": [
+      "「摆在这儿的石头一直在响，声音却像从背后传来。下段路沿骨脊走，别靠耳朵找人。」",
+      "“The stone here rings behind my back. Follow the ribs. Don’t try to locate anyone by sound.”"
+    ],
+    "ruins": [
+      "「看到零星的火点就到廊下躲雨。温泉里能煮蛋。旁边那滩静水千万别喝，用瓶子装一点，照照石灯就知道了。」",
+      "“Head under the arcade at the first sparks. Try the spring for eggs. For that still pool, use a bottle and a lamp. Don’t drink it.”"
+    ],
+    "north": [
+      "黄绿的新芽都朝北长。顺着最长的老枝看去，是井心。",
+      "The yellow-green shoots face north. The longest old branch points towards the shaft."
+    ],
+    "vent": [
+      "石头的回声从另一侧传来。贴着骨脊走，抬头看看上方。",
+      "The echo comes from the other side. Follow the ribs and check overhead."
+    ],
+    "owner": [
+      "祭坛没有回应。把刻着自己名字的白笛拿在主手。",
+      "Silence. Hold the White Whistle bearing your name in your main hand."
+    ],
+    "stand": [
+      "双脚站在祭坛正中，再对着脚下吹响白笛。",
+      "Stand in the centre of the altar and sound the whistle at your feet."
+    ],
+    "blocked": [
+      "井道受阻，或下方的缓冲池已经损坏。祭坛没有启动。",
+      "The shaft is obstructed or its landing pool was damaged. Descent cancelled."
+    ],
+    "last": [
+      "脚下响起一声低鸣。别急着移动，下面就是六层。上行前记得先献上一级或特级遗物。",
+      "The floor hums. Keep still on the descent. Offer a Grade 1 or Special relic before ascending from VI."
+    ],
+    "bottle": [
+      "瓶底有一缕东西没有随水晃动。找盏石灯，迎着光看看。",
+      "A strand stays put when you shake the bottle. Try it against a vibration lamp."
+    ],
+    "tap": [
+      "石灯还没亮。先空手轻敲一下。",
+      "Tap the lamp with an empty hand to light it first."
+    ],
+    "tested": [
+      "细丝聚到瓶口，结成一团。这是拟水。",
+      "The filaments knot together at the lip. Water Imitation."
+    ],
+    "dry": [
+      "气孔上方已经没水了。",
+      "No water remains above this vent."
+    ],
+    "boil": [
+      "煮熟了，还有股腥味。用炉子连壳再烤一遍试试。",
+      "Cooked, but still fishy. Try roasting the shell."
+    ],
+    "silent": [
+      "外面没有动静。等大霞飘到村外，再吹号角。",
+      "Nothing stirs outside. Wait for a Great Mist to drift near the gate."
+    ],
+    "busy": [
+      "回声已经传进村里。抬头看！",
+      "The call has been answered. Look up!"
+    ],
+    "hunt": [
+      "号角响了，大霞正顺着长桥进村！用火破开外膜，别挤在一起。",
+      "A Great Mist is crossing the bridge! Scorch its membrane and give one another room."
+    ],
+    "silk": [
+      "脚边的细丝绷紧了。潜行脱身，别在巢里逗留。",
+      "Threads tighten at your feet. Sneak out of the nest."
+    ],
+    "pitcher": [
+      "香味就从脚下传来！赶快用斧头砍开，或退回岩地。",
+      "The sweet scent is underfoot! Break through with an axe or get back to stone."
+    ],
+    "smell": [
+      "风里有股刺鼻的甜腐味。小心，附近有蝎掌头的巢。",
+      "A sickly, acrid smell. A seven-tailed scorpion nests nearby."
+    ],
+    "nectar": [
+      "闻到了熟透的蔷子果。抬头看看，果子真的长在藤上吗？",
+      "The scent of ripe Baracocha. Can you see any fruit on the vines?"
+    ],
+    "iron": [
+      "热风里夹着火星。铁雨快来了，躲到石廊下！",
+      "Sparks ride the hot wind. Find cover under the arcade!"
+    ],
+    "shelter": [
+      "铁屑打在头顶的屋面上。",
+      "Hot fragments patter against the roof."
+    ],
+    "clear": [
+      "空中不再有火星了。",
+      "The sparks have cleared."
+    ],
+    "still": [
+      "水面静得出奇。带个玻璃瓶来吧，先照一照石灯。",
+      "The pool is strangely still. Check a bottleful against a lit lamp."
+    ],
+    "swallowed": [
+      "刚才那口水……肚子里好像有什么在动。",
+      "Something in that mouthful of water is moving."
+    ],
+    "swarm": [
+      "花丛里传出一声尖鸣，成片的叶子同时动了！",
+      "A shrill call. A whole bed of leaves stirs as one!"
+    ],
+    "vent_echo": [
+      "回声把方向搅乱了。看路，别跟着声音走。",
+      "The echoes are confusing. Follow the ground, not the sound."
+    ],
+    "canopy": [
+      "头顶传来折断树枝的声音。",
+      "A twig snaps overhead."
+    ],
+    "whirl": [
+      "脚下的碎石突然悬了起来。快找个实顶躲起来！",
+      "Loose stones lift into the air. Get under a solid roof!"
+    ],
+    "spore": [
+      "水菇慢慢鼓了起来。",
+      "The mushroom swells with moisture."
+    ]
+  }
+}

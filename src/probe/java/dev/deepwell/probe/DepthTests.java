@@ -69,7 +69,7 @@ public final class DepthTests implements FabricGameTest {
                 e.hands(b.item("tea"),null);
                 var left=e.player.getMainHandStack().finishUsing(w,e.player);
                 ctx.assertTrue(left.isOf(Items.GLASS_BOTTLE),"Missing bottle "+s);
-                if(s==Stratum.SEA)ctx.assertTrue(e.player.hasStatusEffect(StatusEffects.WATER_BREATHING),"Brine tea");
+                if(s==Stratum.SEA)ctx.assertTrue(!e.player.hasStatusEffect(StatusEffects.WATER_BREATHING),"Legacy tea still grants air");
             }
         }
         ctx.complete();

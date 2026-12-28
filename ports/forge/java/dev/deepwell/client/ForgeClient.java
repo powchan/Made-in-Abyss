@@ -30,6 +30,7 @@ public final class ForgeClient {
     public static void install(IEventBus mod) {
         new DeepwellClient().onInitializeClient();
         mod.addListener(ForgeClient::render);
+        mod.addListener(ForgeClient::shells);
         mod.addListener(ForgeClient::effects);
         mod.addListener(ForgeClient::setup);
         var game=MinecraftForge.EVENT_BUS;
@@ -50,11 +51,20 @@ public final class ForgeClient {
     private static void setup(FMLClientSetupEvent e) {
         e.enqueueWork(FieldArt::layers);
     }
+    static void translucent(Block... blocks) {
+        for (var block:blocks) RenderLayers.setRenderLayer(block, RenderLayer.getTranslucent());
+    }
     static void cutout(Block... blocks) {
         for (var block:blocks) RenderLayers.setRenderLayer(block, RenderLayer.getCutout());
     }
     private static void effects(RegisterDimensionSpecialEffectsEvent e) {
         EFFECTS.forEach(e::register);
+    }
+    private static void shells(EntityRenderersEvent.AddLayers e) {
+        for(var key:e.getSkins()){
+            Object renderer=e.getPlayerSkin(key);
+            if(renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer p)p.addFeature(new HollowForm(p));
+        }
     }
     private static void render(EntityRenderersEvent.RegisterRenderers e) {
         renderers=e;

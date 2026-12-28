@@ -70,7 +70,7 @@ public final class ServerProbe {
             e.discard();
         }
         Deepwell.LOG.info("MATRIX blocks={} items={} eggs={} mobs={} other={}",blocks,items,eggs,mobs,other);
-        check(blocks==496 && items==828 && eggs==67 && mobs==75 && other==2,"Registration totals");
+        check(blocks==531 && items==918 && eggs==88 && mobs==96 && other==5,"Registration totals");
         check(RECIPES.length==832,"Recipe inputs");
         for(String path:RECIPES)
             check(w.getRecipeManager().get(Deepwell.id(path)).isPresent(),"Missing recipe "+path);
@@ -88,14 +88,20 @@ public final class ServerProbe {
 
     private static void verifyJournal(ServerWorld w,int run) {
         String[] sites={"forest_carrion","goblets_orbpiercer","sea_lurefin","city_weaver","city_cook",
-                "city_turbinid","rim_crimsonjaw","city_mist"};
-        check(Species.SITE_COUNT==sites.length && FieldJournal.COUNT==75,"Incomplete journal");
+                "city_turbinid","rim_crimsonjaw","city_mist",
+                "rim_hammerbeak","rim_gankimasu","rim_gokouge","forest_rohana",
+                "forest_ottobasu","forest_inbyo","fault_madokajack","fault_neritantan",
+                "goblets_takeguma","goblets_onitsuchibashi","goblets_kuongatari","sea_kassyogashira",
+                "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
+                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local"};
+        check(Species.SITE_COUNT==sites.length && FieldJournal.COUNT==96,"Incomplete journal");
         var ids=new java.util.HashSet<Identifier>();
         int eggs=0;
         for(int i=0;i<FieldJournal.COUNT;i++) {
             var page=FieldJournal.page(i);
             var id=Registries.ENTITY_TYPE.getId(page.type());
             check(page.index()==i && page.product()!=null && ours(id) && ids.add(id),"Invalid profile "+i);
+            check(!page.notes().getString().isBlank(),"Missing journal notes "+id);
             if(i>=67) {
                 var kind=Species.site(i-67);
                 check(sites[i-67].equals(id.getPath()) && page.type()==kind.type
@@ -107,21 +113,25 @@ public final class ServerProbe {
                 eggs++;
             }
         }
-        check(eggs==67,"Missing journal egg coverage");
+        check(eggs==88,"Missing journal egg coverage");
+        for(String sound:java.util.List.of("peep","signal","resonance","talons","wings","shell","quills","bellow"))
+            check(Registries.SOUND_EVENT.containsId(Deepwell.id(sound)),"Missing sound "+sound);
+        Deepwell.LOG.info("MATRIX notes={} sounds=8",ids.size());
         var book=Folio.get(w);
         if(run==1) {
-            for(int i=72;i<75;i++)check(book.observe(A,i,i!=73),"Duplicate observation "+i);
+            for(int i=72;i<FieldJournal.COUNT;i++)check(book.observe(A,i,i!=73),"Duplicate observation "+i);
             check(book.observe(B,73,false),"Aliased second observer");
         }
         check(book.studies(A).get(66) && book.studies(A).get(72) && book.studies(A).get(74)
+                && book.studies(A).get(75) && book.studies(A).get(92) && book.studies(A).get(93) && book.studies(A).get(94) && book.studies(A).get(95)
                 && !book.studies(A).get(73) && book.sightings(A).get(73),"New journal bits lost");
         check(book.sightings(B).get(73) && book.sightings(B).cardinality()==2 && book.studies(B).isEmpty(),
                 "Mixed journal owners");
-        Deepwell.LOG.info("MATRIX journal round={} profiles={} eggs={} slots=72+73+74",run,ids.size(),eggs);
+        Deepwell.LOG.info("MATRIX journal round={} profiles={} eggs={} slots=72+73+74+75..95",run,ids.size(),eggs);
     }
 
     private static void checkNatural(ServerWorld w,BlockPos pos) {
-        var ref=new dev.deepwell.field.FieldModel(w.getSeed(),dev.deepwell.field.Expeditions.config().stratumStrength);
+        var ref=new dev.deepwell.field.FieldModel(dev.deepwell.ruins.Surveyor.seed(w),dev.deepwell.field.Expeditions.config().stratumStrength);
         var found=new Survey(w,pos,0).read(pos);
         check(found.exported()==0 && found.imported()==0
                 && Math.abs(found.strength()-ref.natural(pos.getX(),pos.getY(),pos.getZ()))<1e-9,

@@ -1,0 +1,44 @@
+<div class="survey" id="verticalSurvey">
+  <div class="lineUp">
+    <div class="axes" role="group" aria-label="选择剖切方向">
+      <button type="button" data-cut="0" aria-pressed="true">东西</button>
+      <button type="button" data-cut="1" aria-pressed="false">南北</button>
+    </div>
+    <span id="compassLine">东西向　Z −9</span>
+  </div>
+  <div class="atlasGrid">
+    <div class="profileWrap">
+      <div class="profilePic">
+        <canvas id="profileMap" width="384" height="672" tabindex="0" role="group"
+          aria-label="七层纵剖面。点图查看方块，方向键移动一格，按住 Shift 移动十六格。" aria-describedby="surveyRead"></canvas>
+        <div id="aimColumn"></div><div id="aimRow"></div><div id="aimRing"></div>
+      </div>
+      <div id="probeBands" role="group" aria-label="定位各层中一块有代表性的方块"></div>
+    </div>
+    <div class="surveyNotes">
+      <div class="focusGroup">
+        <div id="surveyRead" aria-live="polite" aria-atomic="true">
+          <b id="sampleName"></b><span id="samplePosition"></span>
+        </div>
+        <div class="loupe"><canvas id="sampleGrid" width="49" height="23" aria-hidden="true"></canvas></div>
+        <div class="slabName"><code id="sampleCode"></code><small>局部 49 × 23</small></div>
+      </div>
+      <div class="cutNumbers">
+        <label><span id="cutAxis">X</span><input type="number" id="cutCoord" step="1"></label>
+        <label>Y<input type="number" id="cutHeight" min="-384" max="287" step="1"></label>
+      </div>
+      <a class="sectionRoute" href="#sea" id="sectionRoute">去看这一层怎么走 →</a>
+      <div class="compare">
+        <b>从上面往下看</b>
+        <div class="axes" role="group" aria-label="对比相隔 176 格的几根竖列">
+          <button data-offset="-176" type="button">西 176 格</button>
+          <button data-offset="0" type="button">井心</button>
+          <button data-offset="176" type="button">东 176 格</button>
+        </div>
+        <div class="columnReading" id="columnReading"></div>
+      </div>
+    </div>
+  </div>
+  <div class="cutLegend"><span>洞内空气</span><span>岩土</span><span>草木</span><span>水</span><span>冰</span><span>建筑及其他</span></div>
+  <small class="sampleCredit">种子 750714　·　1.20.4 Fabric　·　图中每格对应存档里的一块，颜色按材质简化。灰色虚线是层界。</small>
+</div>

@@ -8,6 +8,10 @@ HERE=Path(__file__).resolve().parent
 def version(v):
     return (tuple(int(x) for x in v.split('.'))+(0,0))[:3]
 
+def needs_registry_preparation(v,loader):
+    # These Fabric builds share the same configuration packet and lookup cache.
+    return loader=='fabric' and (1,20,2)<=version(v)<=(1,20,4)
+
 def shared(path,text,v,loader):
     name=path.stem
     release=version(v)
@@ -74,12 +78,9 @@ def java_sources(v,loader):
         import forge_sources
         sources.update(forge_sources.all_sources())
     for file,text in sources.items():
+        if file.stem=='RegistryPreparation' and not needs_registry_preparation(v,loader):continue
         if loader=='forge': text=forge_sources.adapt(file,text,version(v))
         yield file,shared(file,text,v,loader)
-    if loader=='fabric' and version(v)<(1,19,2):
-        base=HERE/'legacy/java'
-        for file in base.rglob('*.java'):
-            yield file.relative_to(base),file.read_text('utf8')
     if version(v)>=(1,20,5):
         import modern
         for file,text in modern.sources(loader):

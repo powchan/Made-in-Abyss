@@ -16,7 +16,7 @@ final class SiteBuilder {
     private final ChunkSection[] sections;
     private static final BlockState AIR=Blocks.AIR.getDefaultState();
 
-    private SiteBuilder(Chunk c,Landmark s,int x,int z) {
+    SiteBuilder(Chunk c,Landmark s,int x,int z) {
         site=s;band=Band.of(s.layer());sections=c.getSectionArray();
         int a=s.u(x,z),b=s.u(x+15,z+15),d=s.v(x,z),e=s.v(x+15,z+15);
         left=min(a,b); right=max(a,b); front=min(d,e); back=max(d,e);
@@ -28,8 +28,9 @@ final class SiteBuilder {
                 Landmark s=Landmark.forCell(seed,land,0,0,layer);
                 if(!s.present())continue;
                 SiteBuilder b=new SiteBuilder(chunk,s,x,z);
-                if(b.intersects(-31,-31,31,31))b.raise();
-                if(b.intersects(-4,-43,4,-31))b.approach();
+                if(b.intersects(-34,-34,34,34))b.raise();
+                if(b.intersects(-10,-44,10,-7))Landings.build(b,layer,seed);
+                if(layer==Stratum.FOREST)SeekerTree.build(b,seed);
                 if(layer==Stratum.CITY){
                     Landmark ruins=FossilCity.plan(s);
                     SiteBuilder city=new SiteBuilder(chunk,ruins,x,z);
@@ -38,6 +39,23 @@ final class SiteBuilder {
             }
     }
     boolean intersects(int x,int z,int X,int Z) {return x<=right && X>=left && z<=back && Z>=front;}
+    void northShoot(int u,int h,int v) {
+        // World north is -Z, no matter which way a landmark faces.
+        int x=site.dx(),z=-site.dz();
+        for(int a=1;a<=3;a++)set(u+x*a,h,v+z*a,dev.deepwell.explore.Catalog.LOG);
+        set(u+x*3,h+1,v+z*3,dev.deepwell.explore.Catalog.MIST_BUD);
+    }
+    /** Materialise connections even across a chunk seam. No neighbour updates in worldgen. */
+    net.minecraft.util.math.Direction outward() {
+        if(site.dx()!=0)return site.dx()>0?net.minecraft.util.math.Direction.WEST:net.minecraft.util.math.Direction.EAST;
+        return site.dz()>0?net.minecraft.util.math.Direction.NORTH:net.minecraft.util.math.Direction.SOUTH;
+    }
+    BlockState rail(boolean alongV) {
+        var state=Blocks.SPRUCE_FENCE.getDefaultState();
+        return (site.dx()!=0)==alongV ?
+                state.with(net.minecraft.state.property.Properties.EAST,true).with(net.minecraft.state.property.Properties.WEST,true):
+                state.with(net.minecraft.state.property.Properties.NORTH,true).with(net.minecraft.state.property.Properties.SOUTH,true);
+    }
     BlockState mat(String name) {return band.state(name);}
     BlockState trim() {return mat("landmark");}
     private void raw(int u,int h,int v,BlockState state) {
@@ -71,6 +89,28 @@ final class SiteBuilder {
             else fill(u-radius,h-radius,v-radius,u+radius,h+radius,v+radius,state);
         }
     }
+    void set(int x,int h,int z,net.minecraft.block.Block block) {set(x,h,z,block.getDefaultState());}
+    void fill(int x,int y,int z,int X,int Y,int Z,net.minecraft.block.Block block) {
+        fill(x,y,z,X,Y,Z,block.getDefaultState());
+    }
+    /** Weathered shafts and grottoes meet the existing cliff in uneven
+     * shoulders instead of cutting a box with a flat rectangular ceiling. */
+    void grotto(int cx,int floor,int cz,int sizeX,int rise,int sizeZ,int depth,long salt) {
+        int edgeX=sizeX+5, edgeZ=sizeZ+5;
+        if(!intersects(cx-edgeX,cz-edgeZ,cx+edgeX,cz+edgeZ))return;
+        for(int u=max(cx-edgeX,left);u<=min(cx+edgeX,right);u++)
+            for(int v=max(cz-edgeZ,front);v<=min(cz+edgeZ,back);v++){
+                double a=(double)(u-cx)/sizeX,b=(double)(v-cz)/sizeZ;
+                double d=a*a+b*b;
+                double ridge=Noise.n(salt,u*.13,v*.13);
+                double taper=1-d+(.08+ridge*.15)*d;
+                if(taper<=0)continue;
+                int height=(int)floor(rise*min(1,sqrt(taper))+1.7*ridge);
+                if(height<2)continue;
+                fill(u,max(Stratum.MIN_Y+1,floor-(int)(depth*min(1,taper)+.5)),v,
+                     u,min(Stratum.TOP-1,floor+height),v,AIR);
+            }
+    }
     private void raise() {
         // Leave rock around the smaller sites. The village and the ring fortress
         // have their own outer shell. The floor of the great lake stays intact.
@@ -79,33 +119,34 @@ final class SiteBuilder {
             case FOREST,VORTEX -> 25;
             default -> 31;
         };
+        if(site.layer()==Stratum.RIM){
+            grotto(0,-1,0,29,33,29,8,site.cx()*137L+site.cz());
+            fill(-4,-2,-31,4,5,-12,AIR);
+            Outposts.burial(this);
+            return;
+        }
+        if(side<31){
+            grotto(0,-4,0,side+4,34,side+5,6,site.cx()*73L+site.cz()*17L);
+            fill(-4,-3,-31,4,6,-13,AIR);
+        }
         if(!intersects(-side,-31,side,side))return;
         for(int u=max(-side,left);u<=min(side,right);u++)for(int v=max(-31,front);v<=min(side,back);v++) {
             if(side<31 && v < -side && abs(u)>5)continue;
+            double dist=hypot((double)u/side,(double)v/side);
+            if(dist>.99&&abs(u)>5&&site.layer()!=Stratum.GOBLETS&&site.layer()!=Stratum.SEA)continue;
             int top=side==31?26:24-max(0,abs(u)-12)/2;
+            if(dist>.72)top-=max(0,(int)((dist-.72)*28));
             if(v < -side)top=7;
             fill(u,-9,v,u,top,v,AIR);
         }
         switch(site.layer()) {
-            case RIM -> Outposts.burial(this);
+            case RIM -> throw new IllegalStateException("Rim already built");
             case FOREST -> Outposts.camp(this);
             case FAULT -> Outposts.wreck(this);
             case GOBLETS -> CliffRefuge.build(this);
             case SEA -> LastDive.build(this);
             case CITY -> HollowVillage.build(this);
             case VORTEX -> Outposts.eye(this);
-        }
-    }
-    private void approach() {
-        fill(-3,1,-43,3,5,-32,AIR);
-        fill(-2,-1,-43,2,-1,-31,mat("bricks"));
-        fill(-2,0,-43,2,0,-31,mat("tiles"));
-        for(int s:new int[]{-2,2}) {
-            fill(s,1,-43,s,1,-32,mat("planks"));
-            for(int k=-42;k<=-33;k+=5) {
-                fill(s,1,k,s,2,k,mat("pillar"));
-                set(s,3,k,mat("lamp"));
-            }
         }
     }
 }

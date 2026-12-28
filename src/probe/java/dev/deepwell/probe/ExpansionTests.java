@@ -41,6 +41,36 @@ public final class ExpansionTests implements FabricGameTest {
     }
 
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void fishSuppersAndEmptyBowls(TestContext ctx) {
+        var world=ctx.getWorld();
+        try(var e=new Explorer(ctx,"FieldSupper")) {
+            var grid=new CraftingInventory(new CraftingScreenHandler(0,e.player.getInventory()),3,3);
+            craft(ctx,grid,Catalog.CURED,1,Catalog.SALT,Catalog.HAMA);
+            craft(ctx,grid,Catalog.FISH_SOUP,1,Items.KELP,Items.BOWL,Catalog.CURED);
+            craft(ctx,grid,Catalog.STEW,1,Catalog.MUSHROOM,Catalog.EGG,Items.BOWL,Catalog.TROUT);
+            for(var meal:List.of(Catalog.FISH_SOUP,Catalog.STEW)) {
+                var effect=meal==Catalog.FISH_SOUP ? StatusEffects.WATER_BREATHING : StatusEffects.REGENERATION;
+                int expected=meal==Catalog.FISH_SOUP ? 1100 : 180;
+                e.player.clearStatusEffects();
+                e.player.getInventory().clear();
+                e.player.getHungerManager().setFoodLevel(20);
+                e.hands(meal,null);
+                ctx.assertTrue(e.use()&&e.player.isUsingItem(),"Full player cannot eat "+meal);
+                // Finish the accepted use directly without making animation timing part of the test.
+                var serving=e.player.getMainHandStack();
+                e.player.stopUsingItem();
+                var remainder=serving.finishUsing(world,e.player);
+                e.player.setStackInHand(Hand.MAIN_HAND,remainder);
+                var active=e.player.getStatusEffect(effect);
+                ctx.assertTrue(active!=null&&active.getDuration()==expected&&active.getAmplifier()==0,
+                        "Wrong duration for "+meal+": "+active);
+                ctx.assertTrue(e.count(Items.BOWL)==1&&e.count(meal)==0,"Expected one empty bowl after "+meal);
+            }
+        }
+        ctx.complete();
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void survivalCrafts(TestContext ctx) {
         var grid=new CraftingInventory(new CraftingScreenHandler(0,ctx.createMockSurvivalPlayer().getInventory()),3,3);
         var ws=Catalog.WHISTLES;
@@ -81,8 +111,8 @@ public final class ExpansionTests implements FabricGameTest {
             world.getChunk(left);
             for (BlockPos bed:List.of(left,right)) {
                 var s=world.getBlockState(bed);
-                ctx.assertTrue(s.isOf(Catalog.bed(layer)) && s.get(DigBlock.MOON)==bed.equals(right),"Missing natural bed in "+layer);
-                ctx.assertTrue(world.getBlockState(bed.up()).isAir(),"Blocked brush surface in "+layer);
+                ctx.assertTrue(s.isOf(Catalog.bed(layer)) && s.get(DigBlock.MOON)==bed.equals(right),"Missing natural bed in "+layer+" "+bed+" contains "+s+" seed="+seed);
+                ctx.assertTrue(world.getBlockState(bed.up()).isAir(),"Blocked brush surface in "+layer+" "+bed.up()+" contains "+world.getBlockState(bed.up())+" seed="+seed);
             }
             ctx.assertTrue(left.equals(WhistleItem.nearest(world,left.up(),48)),"Missing echo in "+layer);
             world.setBlockState(left,Blocks.STONE.getDefaultState());
@@ -130,7 +160,7 @@ public final class ExpansionTests implements FabricGameTest {
             p.setStackInHand(Hand.MAIN_HAND,inv.removeStack(slot));
             p.setStackInHand(Hand.OFF_HAND,new ItemStack(Content.ECHO));
             e.click(pos.east());
-            ctx.assertTrue(e.count(Catalog.relic(Relic.EMBER_LENS))==1 && e.count(Catalog.SEALED)==0 && e.count(Content.ECHO)==0,
+            ctx.assertTrue(e.count(Catalog.relic(Relic.SUN_SPHERE))==1 && e.count(Catalog.SEALED)==0 && e.count(Content.ECHO)==0,
                     "Inversion output or consumption");
             for (var layer:Stratum.values()) for (int n=0;n<2;n++) {
                 p.setStackInHand(Hand.MAIN_HAND,FindItem.seal(layer,n==1));
@@ -139,15 +169,28 @@ public final class ExpansionTests implements FabricGameTest {
             }
             var book=Folio.get(w);
             ctx.assertTrue(Integer.bitCount(book.known(p.getUuid()))==14 && book.known(friend.player.getUuid())==0,"Records leaked");
-            e.hands(Catalog.relic(Relic.LIFE_STONE),Catalog.WHISTLES.get(3));
+            // The loop replaces the stack in the selected slot on each
+            // pass. Appraise the actual crescent find used by the two players.
+            p.setStackInHand(Hand.MAIN_HAND,FindItem.seal(Stratum.SEA,true));
+            e.click(pos.east());
+            var stone=WhistleItem.stone(p);
+            int owned=inv.getSlotWithStack(stone);
+            ctx.assertTrue(owned>=0&&WhistleItem.answers(inv.getStack(owned),p),"No signed stone");
+            friend.visit(w,pos.south().up());
+            friend.hands(null,Catalog.WHISTLES.get(3));
+            friend.player.setStackInHand(Hand.MAIN_HAND,inv.removeStack(owned));
+            friend.click(pos.east());
+            ctx.assertTrue(friend.count(Catalog.WHISTLES.get(4))==0&&friend.count(stone.getItem())==1,"Borrowed stone");
+            e.hands(null,Catalog.WHISTLES.get(3));
+            p.setStackInHand(Hand.MAIN_HAND,friend.player.getMainHandStack().split(1));
             e.click(pos.east());
             var white=p.getMainHandStack();
             ctx.assertTrue(WhistleItem.recognizes(white,p) && !WhistleItem.recognizes(white,friend.player),"White whistle identity");
-            ctx.assertTrue(p.getOffHandStack().isEmpty(),"Black whistle duplication");
+            ctx.assertTrue(p.getOffHandStack().isOf(Catalog.WHISTLES.get(3))&&e.count(Catalog.WHISTLES.get(3))==1,"Black whistle missing or duplicated");
             e.hands(Catalog.HEART,Content.STAR);
             e.click(pos.east());
             ctx.assertTrue(e.count(Catalog.HEART)==1 && e.count(Content.STAR)==1
-                    && e.count(Catalog.relic(Relic.ABYSS_CROWN))==0 && book.known(p.getUuid())==16383,
+                    && e.count(Catalog.relic(Relic.ABYSS_CROWN))==0 && book.known(p.getUuid())==Relic.COLLECTION,
                     "Old heart was spent or a retired crown was discovered");
         }
         ctx.complete();
@@ -165,7 +208,7 @@ public final class ExpansionTests implements FabricGameTest {
         try (var e=new Explorer(ctx,"Trader")) {
             e.visit(w,pos.up());
             var stand=(StandEntity)w.getBlockEntity(pos);
-            var held=Catalog.relic(Relic.FROST_EYE);
+            var held=Catalog.relic(Relic.WATER_CUP);
             e.hands(held,null);
             e.click(pos);
             ctx.assertTrue(e.count(held)==0 && stand.display().isOf(held) && w.getBlockState(pos).getComparatorOutput(w,pos)==12,"Display output");
@@ -187,6 +230,57 @@ public final class ExpansionTests implements FabricGameTest {
         ctx.complete();
     }
 
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="deep-letters",tickLimit=500)
+    public void deepBalloonPilotAndRoute(TestContext t) {
+        var w=abyss(t);
+        var ground=new BlockPos(6,-253,7);
+        Explorer.whenReady(t,w,()->{
+            var old=new java.util.HashMap<BlockPos,net.minecraft.block.BlockState>();
+            try(var a=new Explorer(t,"Pilot");var b=new Explorer(t,"Addressee")){
+                // Test only the launch column and a short flight path in front of the pilot.
+                for(int y=0;y<=24;y++)for(int x=0;x<=(y<6?5:0);x++){
+                    var p=ground.add(x,y,0);old.put(p,w.getBlockState(p));w.setBlockState(p,Blocks.AIR.getDefaultState());
+                }
+                a.visit(w,ground);b.visit(w,ground.east(4));
+                var book=Folio.get(w);
+                var id=b.player.getUuid();
+                a.hands(Catalog.BOAT,Items.PAPER);
+                var boat=a.player.getMainHandStack();
+                b.player.setSneaking(true);
+                Catalog.BOAT.useOnEntity(boat,a.player,b.player,Hand.MAIN_HAND);
+                b.player.setSneaking(false);
+                t.assertTrue(!a.use()&&a.count(Catalog.BOAT)==1&&a.count(Items.PAPER)==1,"Unmodified post at VI");
+                a.player.setStackInHand(Hand.OFF_HAND,WhistleItem.attune(b.player));
+                t.assertTrue(!a.use()&&a.count(Catalog.WHISTLES.get(4))==1,"Borrowed whistle rigged balloon");
+                a.player.setStackInHand(Hand.OFF_HAND,WhistleItem.attune(a.player));
+                t.assertTrue(a.use()&&boat.getNbt().getUuid("Pilot").equals(a.player.getUuid())
+                        &&WhistleItem.recognizes(a.player.getOffHandStack(),a.player),"Pilot signature");
+                b.player.setStackInHand(Hand.MAIN_HAND,boat.copy());
+                b.player.setStackInHand(Hand.OFF_HAND,new ItemStack(Items.PAPER));
+                t.assertTrue(!b.use()&&b.count(Items.PAPER)==1,"Pilot authorization crossed accounts");
+                a.player.setStackInHand(Hand.OFF_HAND,new ItemStack(Items.DIAMOND));
+                t.assertTrue(!a.use()&&a.count(Items.DIAMOND)==1,"Heavy cargo reached the surface");
+                var paper=dev.deepwell.depth.Band.of(Stratum.CITY).item("imprint");
+                a.player.setStackInHand(Hand.OFF_HAND,new ItemStack(paper,3));
+                w.setBlockState(ground.up(24),Blocks.STONE.getDefaultState());
+                t.assertTrue(!a.use()&&a.count(paper)==3,"Blocked deep launch");
+                w.setBlockState(ground.up(24),Blocks.AIR.getDefaultState());
+                var bird=dev.deepwell.wild.Species.site(0).type.create(w);
+                try {
+                    bird.refreshPositionAndAngles(9.5,-251,7.5,0,0);
+                    t.assertTrue(w.spawnEntity(bird)&&a.player.canSee(bird),"Missing aerial predator");
+                    t.assertTrue(!a.use()&&a.count(paper)==3&&book.pending(id)==0,"Hunter failed to deter launch");
+                }finally{bird.discard();}
+                t.assertTrue(a.use()&&a.count(Catalog.BOAT)==0&&a.count(paper)==2,"Light parcel debit");
+                t.assertTrue(book.pending(id)==1&&book.pending(a.player.getUuid())==0,"Ship lost its address");
+                long due=t.getWorld().getTime()+1200;
+                t.assertTrue(book.collect(id,due-1).isEmpty()&&book.collect(id,due).isOf(paper)
+                        &&book.collect(id,due).isEmpty(),"A letter must arrive exactly once");
+            }finally{old.forEach((block,state)->w.setBlockState(block,state));}
+            t.complete();
+        },ground);
+    }
+
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=500)
     public void courierAndLedgerIsolation(TestContext ctx) {
         var w=abyss(ctx);
@@ -194,7 +288,7 @@ public final class ExpansionTests implements FabricGameTest {
         var upper=ctx.getWorld();
         var box=ctx.getAbsolutePos(new BlockPos(2,1,2));
         upper.setBlockState(box,Catalog.BOX.getDefaultState());
-        for(int i=0;i<=6;i++)w.setBlockState(p.up(i),Blocks.AIR.getDefaultState());
+        for(int i=0;i<=12;i++)w.setBlockState(p.up(i),Blocks.AIR.getDefaultState());
         try(var a=new Explorer(ctx,"Sender"); var b=new Explorer(ctx,"Recipient")) {
             a.visit(w,p); b.visit(w,p.east());
             a.hands(Catalog.BOAT,Items.SHULKER_BOX);
@@ -212,7 +306,7 @@ public final class ExpansionTests implements FabricGameTest {
             w.setBlockState(p.up(4),Blocks.STONE.getDefaultState());
             ctx.assertTrue(!a.use() && a.count(Items.DIAMOND)==23,"Launched through roof");
             w.removeBlock(p.up(4),false);
-            ctx.assertTrue(a.use() && a.count(Items.DIAMOND)==7 && a.count(Catalog.BOAT)==0,"Quantity or sender debit");
+            ctx.assertTrue(a.use() && a.count(Items.DIAMOND)==19 && a.count(Catalog.BOAT)==0,"Quantity or sender debit");
             ctx.assertTrue(book.pending(to)==1 && book.pending(from)==0,"Mail leaked");
             b.visit(upper,box.up());
             b.click(box);
@@ -225,7 +319,7 @@ public final class ExpansionTests implements FabricGameTest {
             ctx.assertTrue(restored.known(to)==Relic.FROST_EYE.bit && (restored.visited(to)&16)!=0,"Collection NBT");
             ctx.assertTrue(restored.collect(to,now+799).isEmpty() && restored.collect(from,now+800).isEmpty(),"Delivery isolation");
             var delivery=restored.collect(to,now+800);
-            ctx.assertTrue(delivery.isOf(Items.DIAMOND)&&delivery.getCount()==16 && restored.collect(to,now+801).isEmpty(),"Mail collect once");
+            ctx.assertTrue(delivery.isOf(Items.DIAMOND)&&delivery.getCount()==4 && restored.collect(to,now+801).isEmpty(),"Mail collect once");
             for(int i=0;i<8;i++) ctx.assertTrue(restored.post(to,new ItemStack(Items.STICK),now+i),"Capacity");
             ctx.assertTrue(!restored.post(to,new ItemStack(Items.STICK),now),"Overflow accepted");
             ctx.assertTrue(book.post(to,new ItemStack(Items.EMERALD),now),"Ready mail was not queued");
@@ -235,6 +329,48 @@ public final class ExpansionTests implements FabricGameTest {
             ctx.assertTrue(book.pending(to)==1 && b.count(Items.DIAMOND)==0,"Claimed wrong mail");
         }
         ctx.complete();
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="trip-log",tickLimit=500)
+    public void clocksAndPersonalFinds(TestContext t) {
+        var a=UUID.randomUUID();var b=UUID.randomUUID();
+        var first=Folio.read(new NbtCompound());
+        first.identify(a,Relic.SCALE_UMBRELLA);
+        first.observe(a,6,false);
+        for(int i=0;i<100;i++){
+            first.recordTime(a,Stratum.CITY);
+            first.recordTime(b,Stratum.FOREST);
+        }
+        first.identify(a,Relic.GHOST_SEEK);
+        first.observe(a,6,true);first.observe(a,82,false);
+        var next=Folio.read(first.writeNbt(new NbtCompound()));
+        for(int i=0;i<200;i++)next.recordTime(a,Stratum.VORTEX);
+        t.assertTrue(next.finishJourney(a)&&!next.finishJourney(a),"Trip closed twice");
+        var book=Folio.read(next.writeNbt(new NbtCompound()));
+        var one=book.journey(a);var two=book.journey(b);
+        t.assertTrue(one.finished()&&one.surface()==300&&one.subjective()==84
+                &&one.finds(0)==1&&one.observations(0)==1,"Wrong trip totals");
+        t.assertTrue(!two.finished()&&two.surface()==100&&two.subjective()==97,"Player clock leaked");
+        book.recordTime(a,Stratum.RIM);
+        t.assertTrue(!book.journey(a).finished()&&book.journey(a).surface()==1,"Did not start a new log");
+        t.assertTrue(two.surface()==100,"Shared reset");
+        var w=abyss(t);
+        var anchor=Transect.destination(Transect.frame(dev.deepwell.ruins.Surveyor.seed(w),
+                new Landform(dev.deepwell.ruins.Surveyor.seed(w)),Stratum.RIM));
+        var owner=new Explorer(t,"Timekeeper");
+        owner.visit(w,anchor);
+        owner.hands(Content.METER,Items.CLOCK);
+        t.createTimedTaskRunner().expectMinDurationAndRun(20,()->{
+            try{
+                var report=Folio.get(w);
+                var id=owner.player.getUuid();
+                t.assertTrue(owner.use()&&report.journey(id)!=null&&report.journey(id).surface()>=15
+                        &&owner.count(Items.CLOCK)==1,"No live reading");
+                owner.visit(t.getWorld(),t.getAbsolutePos(new BlockPos(2,2,2)));
+                t.assertTrue(report.journey(id).finished(),"Lost current trip on dimension transfer");
+            }finally{owner.close();}
+            t.complete();
+        });
     }
 
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=300)

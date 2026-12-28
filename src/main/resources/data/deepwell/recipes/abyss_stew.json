@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "deepwell:gankimasu"
+    },
+    {
+      "item": "deepwell:dark_egg"
+    },
+    {
+      "item": "deepwell:water_mushroom"
+    }
+  ],
+  "result": {
+    "item": "deepwell:abyss_stew",
+    "count": 1
+  }
+}

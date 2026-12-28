@@ -14,7 +14,13 @@ public final class StandEntity extends BlockEntity {
     public void set(ItemStack value) {
         stack = value;
         markDirty();
-        if (world != null) world.updateListeners(pos, getCachedState(), getCachedState(), 3);
+        if(world!=null){
+            boolean lit=value.isOf(Catalog.relic(Relic.SUN_SPHERE));
+            var property=net.minecraft.state.property.Properties.LIT;
+            if(!world.isClient && getCachedState().get(property)!=lit)
+                world.setBlockState(pos,getCachedState().with(property,lit),3);
+            else world.updateListeners(pos,getCachedState(),getCachedState(),3);
+        }
     }
     @Override public void readNbt(NbtCompound tag) {
         super.readNbt(tag);

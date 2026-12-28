@@ -35,6 +35,11 @@ public final class DeepwellClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         SurveyOverlay.init();
         FieldArt.init();
+        HollowForm.install();
+        dev.deepwell.explore.MemoryItem.playback=frame->{
+            var mc=MinecraftClient.getInstance();
+            if(mc.player!=null && mc.world!=null)mc.setScreen(new MemoryView(frame));
+        };
         ClientPlayNetworking.registerGlobalReceiver(Deepwell.JOURNAL,(client,handler,buf,sender)->{
             int start=buf.readUnsignedByte();
             var seen=java.util.BitSet.valueOf(buf.readLongArray(null,2));
@@ -70,7 +75,7 @@ public final class DeepwellClient implements ClientModInitializer {
         var player = mc.player;
         var d = display;
         if (player == null || d == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud()
-                || !player.isHolding(Content.METER) || player.isSpectator() || !Deepwell.inside(player.getWorld())
+                || !Survey.instrument(player) || player.isSpectator() || !Deepwell.inside(player.getWorld())
                 || Math.abs(player.age - d.age) > 28 || mc.currentScreen != null || player.hasStatusEffect(Catalog.NUMB)) return;
         var font = mc.textRenderer;
         var band = Stratum.at(player.getBlockY());
@@ -78,10 +83,11 @@ public final class DeepwellClient implements ClientModInitializer {
         int color = d.field.clear() ? 0x6AF8D1 : value >= 2 ? 0xFF8570
                 : value >= 1.2 ? 0xFFCD73 : 0xC0ED89;
         Text heading = Text.literal(band.numeral + "  ").append(Text.translatable(band.key()));
-        String altitude = "Y " + player.getBlockY();
+        int height=player.getBlockY();
+        String altitude = (band==Stratum.VORTEX?"≥15500":"~"+dev.deepwell.world.Transect.depth(height))+" m  ·  Y "+height;
         Text number=d.number, rise=d.ascent, home=d.home;
         String balance=d.balance;
-        int width = Math.max(146, Math.max(font.getWidth(heading)+font.getWidth(altitude)+28,
+        int width = Math.max(Math.max(146,font.getWidth(number)+font.getWidth(rise)+26), Math.max(font.getWidth(heading)+font.getWidth(altitude)+28,
                 (home == null ? 0 : font.getWidth(home))+26));
         int x = 8, y = 8;
         draw.fill(x,y,x+width,y+(home == null ? 61 : 76),0xD0101A24);

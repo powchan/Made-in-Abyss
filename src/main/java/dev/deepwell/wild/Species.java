@@ -32,7 +32,7 @@ public final class Species {
     private static final Map<EntityType<?>,Species> INDEX=new IdentityHashMap<>();
     private static final Species[][] FAUNA=new Species[7][9];
     private static final Gson GSON=new Gson();
-    public static final int SITE_COUNT=8;
+    public static final int SITE_COUNT=29;
     private static final Species[] SITES=new Species[SITE_COUNT];
     private static final JsonArray EXTRAS=extraDefinitions();
     private static JsonArray extraDefinitions() {
@@ -73,6 +73,8 @@ public final class Species {
             INDEX.put(animal.type,animal);
         }
     }
+    public boolean current() {return data.slot()>=9&&!skill.equals("lurefin");}
+    public int siteIndex() {return data.slot()-9;}
     public Item reward() {
         return switch(skill){
             case "carrion" -> Items.FEATHER;
@@ -82,26 +84,53 @@ public final class Species {
             case "cook" -> Catalog.HERB_SOUP;
             case "turbinid" -> Catalog.SPINE;
             case "crimsonjaw" -> Items.RABBIT;
-            case "mist" -> Catalog.SILK;
+            case "mist","gokouge","kuongatari","abductor" -> Catalog.SILK;
+            case "hammerbeak","onitsuchibashi" -> Items.FLINT;
+            case "gankimasu" -> Catalog.TROUT;
+            case "rohana" -> Catalog.PLUME;
+            case "ottobasu" -> Catalog.STEAK;
+            case "inbyo" -> Items.STICK;
+            case "madokajack","sakawatari" -> Items.FEATHER;
+            case "neritantan" -> Catalog.CUT;
+            case "amakagame" -> Catalog.FRUIT;
+            case "edusan" -> Catalog.SALT;
+            case "local" -> Catalog.ROAST_EGG;
+            case "takeguma" -> Catalog.MUSHROOM;
+            case "kassyogashira" -> Catalog.SPINE;
+            case "hamashirama" -> Catalog.HAMA;
+            case "mizoujack" -> Catalog.SPRING_EGG;
+            case "yadone" -> Catalog.FLUFF;
+            case "daiokaburi" -> Catalog.SHELL;
             default -> band.item(data.reward);
         };
     }
-    public Item food() {return trader?Catalog.PEARL:hunter?Items.AIR:band.item(data.food);}
+    public Item food() {
+        if(trader)return Catalog.PEARL;
+        if(hunter)return Items.AIR;
+        return switch(skill){
+            case "hammerbeak","onitsuchibashi" -> Items.WHEAT_SEEDS;
+            case "gankimasu","hamashirama","edusan" -> Items.KELP;
+            case "amakagame" -> Catalog.CUT;
+            case "rohana" -> Items.SUGAR;
+            case "inbyo","neritantan","mizoujack" -> Catalog.FRUIT;
+            case "takeguma" -> Items.BAMBOO;
+            case "yadone" -> Items.BOWL;
+            case "daiokaburi" -> Catalog.MUSHROOM;
+            case "sakawatari" -> Catalog.TROUT;
+            default -> band.item(data.food);
+        };
+    }
     private Species(Band b,Definition d) {
         band=b;data=d;skill=d.skill();
-        trader=d.slot>=9 && d.damage()==0;
-        hunter=d.slot>=4&&!trader; boss=d.slot==8;
+        trader=skill.equals("weaver")||skill.equals("cook")||skill.equals("local");
+        hunter=d.slot>=9?d.damage()>0&&!skill.equals("daiokaburi"):d.slot>=4; boss=d.slot==8;
         flier=d.motion.equals("flier");swimmer=d.motion.equals("swimmer");
-        aerial=skill.equals("turbinid")||skill.equals("crimsonjaw")||skill.equals("mist");
-        // Match the habitat entries in tools/depths/animals.py. Keep all old
-        // types registered for existing animals, eggs and reference pages.
-        background=switch(d.id()){
-            case "rim_bloom","rim_glow","rim_dig",
-                 "forest_quiet","forest_honey","forest_feather","forest_reveal",
-                 "fault_twine","fault_leap","fault_find",
-                 "goblets_cleanse","goblets_mend","goblets_nectar",
-                 "sea_air","sea_swim","sea_night","sea_warm",
-                 "city_lucky","vortex_light","vortex_survey" -> true;
+        aerial=skill.equals("turbinid")||skill.equals("crimsonjaw")||skill.equals("mist")
+                ||skill.equals("madokajack")||skill.equals("abductor");
+        // Surface heightmaps cannot describe a stack of habitats. Eligibility
+        // for the small ledge sampler is separate from marker-based spawning.
+        background=switch(skill){
+            case "hammerbeak","gankimasu","takeguma","hamashirama","yadone" -> true;
             default -> false;
         };
         var group=hunter?SpawnGroup.MONSTER:swimmer?SpawnGroup.WATER_CREATURE:SpawnGroup.CREATURE;
@@ -109,6 +138,8 @@ public final class Species {
         var dims=EntityDimensions.fixed(d.width,d.height);
         if(hunter) type=Registry.register(Registries.ENTITY_TYPE,id,
                 FabricEntityTypeBuilder.create(group,Hunter::new).dimensions(dims).trackRangeChunks(boss?10:6).build());
+        else if(skill.equals("daiokaburi"))type=Registry.register(Registries.ENTITY_TYPE,id,
+                FabricEntityTypeBuilder.create(group,ShellLizard::new).dimensions(dims).trackRangeChunks(6).build());
         else type=Registry.register(Registries.ENTITY_TYPE,id,
                 FabricEntityTypeBuilder.create(group,Resident::new).dimensions(dims).trackRangeChunks(6).build());
         boolean bird=skill.equals("carrion");
@@ -156,8 +187,8 @@ public final class Species {
     /** Only use active chunks. No extra tickets when exploring or tending a nest. */
     public boolean fits(ServerWorld w,BlockPos p) {
         if(!w.isChunkLoaded(p)||w.isOutOfHeightLimit(p)||w.isOutOfHeightLimit(p.up((int)Math.ceil(data.height)-1)))return false;
-        if(aerial) {
-            if(!w.isAir(p)||HuntingGround.sheltered(w,p))return false;
+        if(aerial || flier&&current()&&!skill.equals("carrion")) {
+            if(!w.isAir(p)||hunter&&HuntingGround.sheltered(w,p))return false;
         } else if(swimmer) {
             if(!w.getFluidState(p).isIn(FluidTags.WATER)||!w.getFluidState(p.up()).isIn(FluidTags.WATER))return false;
         } else {
@@ -170,13 +201,18 @@ public final class Species {
         return w.getWorldBorder().contains(box)&&w.isSpaceEmpty(box)&&w.getOtherEntities(null,box,e->e instanceof LivingEntity).isEmpty();
     }
     public PathAwareEntity spawn(ServerWorld w,BlockPos p,SpawnReason why) {
-        if(why==SpawnReason.NATURAL&&!background&&data.slot()<9)return null;
+        if(why==SpawnReason.NATURAL&&!current())return null;
         if(hunter&&Deepwell.inside(w)&&p.getY()>=Stratum.FOREST.bottom()){
             if(why==SpawnReason.TRIGGERED)return null;
             if(why==SpawnReason.NATURAL){
                 boolean rim=p.getY()>=Stratum.RIM.bottom();
-                if(rim?!skill.equals("crimsonjaw")||!Shallows.clearOfLanding(w,p):!skill.equals("carrion"))return null;
-                if(w.isPlayerInRange(p.getX()+.5,p.getY(),p.getZ()+.5,rim?30:24))return null;
+                if(rim){
+                    if(skill.equals("gokouge")){
+                        if(!Ecology.byThreads(w,p))return null;
+                    }else if(!skill.equals("crimsonjaw")||!Shallows.clearOfLanding(w,p))return null;
+                }else if(!skill.equals("carrion")&&!skill.equals("ottobasu"))return null;
+                int gap=skill.equals("ottobasu")?11:skill.equals("gokouge")?8:rim?30:24;
+                if(w.isPlayerInRange(p.getX()+.5,p.getY(),p.getZ()+.5,gap))return null;
                 if(!w.getEntitiesByType(type,new net.minecraft.util.math.Box(p).expand(64,48,64),Entity::isAlive).isEmpty())return null;
             }
         }

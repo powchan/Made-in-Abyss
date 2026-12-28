@@ -52,6 +52,11 @@ public final class MeterItem extends ExplorerItem {
             return;
         }
         player.getItemCooldownManager().set(this, 8);
+        if(player.getMainHandStack().isOf(this)&&player.getOffHandStack().isOf(net.minecraft.item.Items.CLOCK)){
+            var book=Folio.get(player.getServerWorld());
+            player.sendMessage(book.report(player.getUuid()),false);
+            return;
+        }
         Survey.scan(player, sample == null ? player.getBlockPos() : sample);
     }
 }

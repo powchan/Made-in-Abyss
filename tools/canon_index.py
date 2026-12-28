@@ -6,10 +6,12 @@ import json
 from pathlib import Path
 import re
 
+from guide.names import TERMS
+
 ROOT = Path(__file__).resolve().parents[1]
 TABLE = ROOT / "docs/registry-audit.tsv"
 REVIEW = ROOT / "docs/canon-review.md"
-OUT = ROOT / "review/大穴/设定对照.html"
+OUT = ROOT / "review/探窟纪行/设定对照.html"
 FIELDS = "分类 ID 中文名 英文名 适用层或来源层 是否停用 机制与取得条件 来源类别 原作对应置信度 原作依据或核对范围 原作差距与后续建议 项目证据 版本范围".split()
 DIGITS = "一二三四五六七"
 ROMAN = ("Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ")
@@ -162,6 +164,10 @@ section{margin:29px 0}
 label{display:block}input,select{display:block;width:100%;font-size:1rem;color:var(--ink);margin-top:5px;height:47px}
 #clear{background:var(--red);color:white;border-color:var(--red);height:47px}
 #hits{scroll-margin-top:1rem}
+#backToEntry{display:block;width:100%;padding:.4rem 0;line-height:1.6;font-weight:600;scroll-margin-top:1rem}
+#backToEntry[hidden]{display:none}
+dd a{display:inline-block;margin-right:.9em;line-height:1.9}
+dd a:last-child{margin-right:0}
 .bar,.pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:18px 0 9px}
 .bar strong{font-size:1.08rem}
 .pager{justify-content:center;gap:16px}
@@ -206,7 +212,7 @@ dl{grid-template-columns:1fr;padding:12px;gap:0}dt{font-weight:600}dd{margin-bot
 <path d="M705 262Q884 180 1190 229M782 275Q955 205 1180 244" stroke="#eff2e8" opacity=".65" fill="none" stroke-width="5"/>
 <path fill="#536f7b" d="M788 310L837 284 885 279 889 297 909 310M1052 310L1089 288 1091 264 1143 261 1158 206 1191 198 1200 170V310Z"/>
 </svg>
-<header><div class="top"><strong>来自深渊　/　探窟资料</strong><a href="七层地标手记.html">返回七层地标手记</a></div>
+<header><div class="top"><strong>来自深渊　/　探窟资料</strong><a id="return" href="七层探窟手记.html">返回七层探窟手记</a></div>
 <h1>设定对照</h1>
 <p>从一层或一个名字查起，看看原作写到了哪里，游戏又改了哪些地方。</p>
 <small>含后续情节。正文可离线看，打开出处需要联网。</small></header></div>
@@ -215,30 +221,31 @@ dl{grid-template-columns:1fr;padding:12px;gap:0}dt{font-weight:600}dd{margin-bot
 <div id="choose"></div><div id="summary"></div></section>
 <section id="index"><h2>查找条目</h2>
 <div id="inputs">
-<label>全文或 ID<input type="search" id="term" placeholder="如 生骸村、city_mist" autocomplete="off"></label>
+<label>全文或 ID<input type="search" id="term" placeholder="如 大云霞、リュウサザイ" autocomplete="off"></label>
 <label>适用层或来源层<select id="zone"><option value="">全部层级</option></select></label>
 <label>资源种类<select id="kind"><option value="">全部种类</option></select></label>
 <label>核对结论<select id="state"><option value="">全部结论</option><option value="basis">原作有据</option><option value="game">游戏设计</option><option value="todo">细节待核</option><option value="old">旧档兼容</option><option value="rare">取得受限</option></select></label>
 <button id="clear">清空条件</button></div>
 <p class="small">“原作有据”只说明题材能找到出处。点开条目可看具体改编。未查到依据的部分仍有待核实。</p>
-<div id="hits" class="bar"><strong id="count" role="status"></strong><a id="jump" href="#refs">阅读核对笔记</a></div>
+<div id="hits" class="bar"><a id="backToEntry" hidden href="七层探窟手记.html">回到手记</a><strong id="count" role="status"></strong><a id="jump" href="#refs">阅读核对笔记</a></div>
 <div id="list"></div>
 <div class="pager" id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
 <details id="refs"><summary id="refTitle">核对笔记与出处</summary><div id="notes"></div></details>
 <p class="small" id="scope"></p>
 <noscript>请在浏览器中允许本地脚本，以便查看随页面保存的资料。</noscript>
 </section></main>
-<footer><a href="七层地标手记.html">七层地标手记</a><small>来自深渊 · 非官方同人模组</small><a href="#top">回到页首 ↑</a></footer>
+<footer><a href="七层探窟手记.html">七层探窟手记</a><small>来自深渊 · 非官方同人模组</small><a href="#top">回到页首 ↑</a></footer>
 <script id="data" type="application/json">__PAYLOAD__</script>
 <script>
 'use strict';
 const el = id => document.getElementById(id);
-const {rows,notes,levels,roman} = JSON.parse(el('data').textContent);
+const {rows,notes,levels,roman,terms,volumes} = JSON.parse(el('data').textContent);
 const labels = {basis:'原作有据',game:'游戏设计',todo:'细节待核',old:'旧档兼容'};
-const stateText = {'是':'已停用','否':'未停用','限制取得':'取得受限','旧用途停用':'仅旧用途停用'};
+const stateText = {'是':'已停用','否':'现役','限制取得':'取得受限','旧用途停用':'仅旧用途停用'};
 const norm = v => v.normalize('NFKC').toLowerCase();
 const esc = s => String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const corpus = rows.map(r=>norm([...r.slice(0,13),labels[r[14]],stateText[r[5]]].join(' ')));
+const byName = r => (r[0]==='生物'||r[0]==='物品') ? (terms[r[1].split(':')[1]] || []) : [];
+const corpus = rows.map(r=>norm([...r.slice(0,13),...byName(r),labels[r[14]],stateText[r[5]]].join(' ')));
 const referenceCorpus = notes.map(n=>norm(n[0]+' '+n[3]));
 const limit = 20;
 let page = 0, matches = [], matchesNotes = [];
@@ -252,7 +259,7 @@ function collect(q,z,k,s){
     if(k && r[0]!==k)return;
     if(s && (s==='rare' ? r[5]!=='限制取得' : s!==r[14]))return;
     if(!accepts(corpus[i]))return;
-    if(full && [r[1],r[1].split(':').pop(),r[2],r[3]].some(v=>norm(v)===full))exact.push(i);
+    if(full && [r[1],r[1].split(':').pop(),r[2],r[3],...byName(r)].some(v=>norm(v)===full))exact.push(i);
     else if(full && accepts(norm(r[1]+' '+r[2]+' '+r[3])))named.push(i);
     else others.push(i);
   });
@@ -265,6 +272,9 @@ function collect(q,z,k,s){
     if(s==='rare'&&!/取得|材料|旧猎手/.test(referenceCorpus[i]))return;
     if(accepts(referenceCorpus[i]))docMatches.push(i);
   });
+  // The legacy drill deliberately has the same localised names. Prefer active
+  // entries for a name search and keep the original ID searchable on its own.
+  exact.sort((a,b)=>Number(rows[a][14]==='old')-Number(rows[b][14]==='old'));
   return [exact.concat(named,others),docMatches];
 }
 function sourceText(raw){
@@ -272,21 +282,49 @@ function sourceText(raw){
   if(!urls.length)return '见本页核对笔记。项目资料未列出可直接对应的原作出处。';
   return urls.map(url=>{
     const u = new URL(url);
-    const title = u.hostname.endsWith('takeshobo.co.jp') ? '竹书房' :
-                  u.hostname==='miabyss.com' ? '动画官网' : u.hostname;
+    const episode=/^\/(story\/)?story(\d+)\.html$/.exec(u.pathname);
+    const names = {
+      'www.ching-win.com.tw':u.pathname==='/reader/main.html'?'青文首卷试阅':'青文出版',
+      'newsdig.tbs.co.jp':'山阴放送作者访谈',
+      'hamivideo.hinet.net':'台版第二季简介','www.myvideo.net.tw':'台版电影简介',
+      'www.time12345678.com':'遗物图鉴笔记','zundad.com':'遗物分级整理','anime-drama.jp':'分集回顾',
+      'nika100th.com':'生物资料整理','asianboogie.com':'分层笔记','animedeeply.com':'对白整理',
+      'nico25eigo.com':u.pathname.includes('abyss-06')?'书信整理':'剧场版观后笔记',
+      'anicobin.ldblog.jp':'动画观后笔记','mouhitotunosekai77.blog.fc2.com':'埋葬遗迹整理',
+      'www.youtube.com':'视频目录 3 分 53 秒'
+    };
+    let title=names[u.hostname]||u.hostname;
+    if (u.hostname==='miabyss.com') {
+      title=episode ? '动画第'+(episode[1]?'二':'一')+'季第 '+Number(episode[2])+' 话' :
+        u.pathname.endsWith('/qa01.pdf') ? '作者答问第 '+u.hash.replace('#page=','')+' 页' :
+        u.pathname.endsWith('/comics.html') ? '动画官网卷介' :
+        u.pathname.endsWith('/event09.html') ? '动画官网活动页' :
+        u.pathname.endsWith('/2nd_chara05.html') ? '动画第二季人物页' : '剧场版人物介绍';
+    }
+    if (u.hostname==='www.takeshobo.co.jp') {
+      title=volumes[url] ? '竹书房第 '+volumes[url]+' 卷' : '竹书房七层指南';
+    }
     return '<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+
-           esc(title+' · '+u.pathname.split('/').filter(Boolean).pop())+' ↗</a>';
-  }).join('　');
+           esc(title)+' ↗</a>';
+  }).join('');
 }
 function record(i){
   const r=rows[i];
   const [type,id,name,en,zone,disabled,rule,source,confidence,refs,delta,file,version,,verdict]=r;
   const label = labels[verdict];
+  const findings = {
+    '模组设计':'这项内容是为游戏设计的，暂未找到直接依据。',
+    '旧版兼容':'为读取老存档保留。查当前玩法时可以跳过。',
+    '题材对应，机制改编':'原作有相关记载。游戏里的操作和数值经过改编。',
+    '二手资料，机制改编':'目前能查到的是读者整理。细节还待原文核对。',
+    '仅有检索线索':'目前只找到一条检索线索，物种和栖息地还有待核实。'
+  };
+  const usage = version==='基础数据' ? stateText[disabled] : stateText[disabled]+' · '+version;
   const notes = [
-    ['游戏中的作用',esc(rule)],['与原作的差别',esc(delta)],
-    ['核对结论',esc(source)+' · '+esc(confidence)],
-    ['依据',sourceText(refs)],['使用状态',esc(stateText[disabled]||disabled)+' · '+esc(version)],
-    ['英文名',esc(en)],['项目文件','<code>'+esc(file)+'</code>']
+    ['游戏中的作用',esc(rule.replace(/^按栖息地出现 · /,''))],['与原作的差别',esc(delta)],
+    ['核对结论',esc(findings[source]||confidence)],
+    ['依据',sourceText(refs)],['使用状态',esc(usage)],
+    ['英文名和检索词',esc([en,...byName(r)].join(' · '))],['项目文件','<code>'+esc(file)+'</code>']
   ];
   const restriction = disabled==='限制取得' ? ' · 取得受限' : '';
   return '<details><summary><span><strong>'+esc(name)+'</strong><code>'+esc(id)+'</code></span>'+
@@ -318,9 +356,18 @@ function locationInfo(z){
     '</p></div><div><strong>游戏里的取舍</strong><p>'+layer[3]+'</p></div></div></div>' :
     '<div class="small">点一个深界看原作环境和模组差别，再点一次返回全部。原作深度以米计，游戏每层高 96 格。</div>';
 }
-function refresh(){
+function refresh(pin=null){
   const z=el('zone').value;
+  if(!Array.isArray(pin)) {
+    el('backToEntry').hidden=true;
+    el('return').textContent='返回七层探窟手记';
+    el('return').setAttribute('href',homeURL);
+  }
   [matches,matchesNotes] = collect(el('term').value,z,el('kind').value,el('state').value);
+  if (Array.isArray(pin)) {
+    const target = matches.indexOf(rows.indexOf(pin));
+    if (target>0) matches.unshift(...matches.splice(target,1));
+  }
   locationInfo(z);
   page=0;
   draw();
@@ -365,7 +412,35 @@ el('clear').onclick=()=>{
 };
 for(const id of ['zone','kind','state'])el(id).onchange=refresh;
 el('term').oninput=refresh;
-refresh();
+// Each link has the same fragment on both sides. Avoid query strings so this
+// works from the extracted offline pack as well as on GitHub Pages.
+const homeURL = el('return').getAttribute('href');
+function openEntry(fragment){
+  const path = /^#(life|finds)\/([a-z0-9_]+)$/.exec(fragment);
+  if(!path)return false;
+  const kind = path[1]==='life' ? '生物' : '物品';
+  const item = rows.find(r=>r[0]===kind && r[1]==='deepwell:'+path[2] && r[5]==='否');
+  if(!item)return false;
+  el('term').value=item[2];
+  el('kind').value=kind;
+  el('state').value=el('zone').value='';
+  el('return').setAttribute('href',homeURL+fragment);
+  el('return').textContent='回到七层探窟手记';
+  el('backToEntry').setAttribute('href',homeURL+fragment);
+  el('backToEntry').textContent='← 回到'+(path[1]==='life'?'生物志':'遗物图鉴')+' · '+item[2];
+  el('backToEntry').hidden=false;
+  refresh(item);
+  if(rows[matches[0]]!==item)return false;
+  const row=el('list').firstElementChild;
+  row.open=true;
+  el('refs').open=matchesNotes.length>0;
+  const title=row.querySelector('summary');
+  title.focus({preventScroll:true});
+  el('hits').scrollIntoView({block:'start'});
+  return true;
+}
+window.addEventListener('hashchange',()=>openEntry(location.hash));
+if(!openEntry(location.hash))refresh();
 </script>
 </body></html>
 """
@@ -374,7 +449,9 @@ refresh();
 def build():
     levels, notes = read_notes()
     rows = read_rows()
-    payload = json.dumps(dict(levels=levels,notes=notes,rows=rows,roman=ROMAN),
+    volumes = {url:n for n,url in re.findall(
+        r"\[第 (\d+) 卷\]\((https://www\.takeshobo\.co\.jp/book/[^)]+)\)",REVIEW.read_text("utf8"))}
+    payload = json.dumps(dict(levels=levels,notes=notes,rows=rows,roman=ROMAN,terms=TERMS,volumes=volumes),
                          ensure_ascii=False,separators=(",",":")).replace("<",r"\u003c")
     page = PAGE.replace("__PAYLOAD__",payload)
     if page.count("</script>") != 2 or len(notes) < 7:

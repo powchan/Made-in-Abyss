@@ -1,7 +1,7 @@
 """Package production code and data only. Never include game libraries or the test driver."""
 from pathlib import Path
 import io, json, re, zipfile
-from prepare import version
+from prepare import version, needs_registry_preparation
 from port_data import adapt as update_data
 from fetch import ROOT,CACHE,configs
 
@@ -79,11 +79,8 @@ def resources(v,loader):
         if rel=='fabric.mod.json':
             if loader!='fabric':continue
             meta=json.loads(data)
+            if not needs_registry_preparation(v,loader):meta['entrypoints'].pop('server')
             meta['version']=MOD_VERSION
-            if release<(1,19,2):
-                meta['mixins']=['deepwell-legacy.mixins.json']
-                yield 'deepwell-legacy.mixins.json',encode({'required':True,'package':'dev.deepwell.mixin',
-                    'compatibilityLevel':'JAVA_17','minVersion':'0.8','mixins':['SoulLampMixin']})
             meta['name']=NAME
             meta['depends']={'fabricloader':'>='+cfg['loader'],('fabric' if v in ('1.19','1.19.1') else 'fabric-api'):'>='+cfg['api'].split('+')[0],
                              'minecraft':'='+v, 'java':'>='+str(cfg['java'])}

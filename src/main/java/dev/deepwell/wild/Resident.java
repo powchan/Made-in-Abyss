@@ -8,6 +8,7 @@ import net.minecraft.entity.*;
 import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.ai.pathing.EntityNavigation;
 import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.*;
 import net.minecraft.entity.effect.*;
 import net.minecraft.entity.mob.*;
 import net.minecraft.entity.player.PlayerEntity;
@@ -23,8 +24,16 @@ import net.minecraft.util.*;
 import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 
-public final class Resident extends PathAwareEntity {
+public class Resident extends PathAwareEntity {
+    private static final TrackedData<Boolean> SPECIAL=DataTracker.registerData(Resident.class,TrackedDataHandlerRegistry.BOOLEAN);
     private long ready;
+    private Swoop swoop;
+    final boolean sated(ServerWorld w){return ready>w.getTime();}
+    @Override protected void initDataTracker() {
+        super.initDataTracker();dataTracker.startTracking(SPECIAL,false);
+    }
+    public boolean special(){return dataTracker.get(SPECIAL);}
+    void special(boolean value){if(value!=special())dataTracker.set(SPECIAL,value);}
 
     public Resident(EntityType<? extends Resident> type,World w) {
         super(type,w);
@@ -44,12 +53,24 @@ public final class Resident extends PathAwareEntity {
     @Override protected void initGoals() {
         Species s=kind();
         if(s.trader){
+            if(s.skill.equals("local"))goalSelector.add(1,new VillageWalk(this));
             goalSelector.add(0,new SwimGoal(this));
             goalSelector.add(1,new LookAtEntityGoal(this,PlayerEntity.class,9));
             goalSelector.add(2,new LookAroundGoal(this));
             return;
         }
+        if(s.skill.equals("amakagame")){
+            goalSelector.add(0,new Burrow(this));
+            goalSelector.add(2,new SwimGoal(this));
+            goalSelector.add(4,new LookAroundGoal(this));
+            goalSelector.add(5,new TemptGoal(this,.85,Ingredient.ofItems(s.food()),false));
+            return;
+        }
         s.wander(this,goalSelector);
+        if(s.skill.equals("sakawatari")){
+            swoop=new Swoop(this);
+            goalSelector.add(4,swoop);
+        }
         if(s.data.damage()>0){
             goalSelector.add(1,new MeleeAttackGoal(this,1.1,false));
             targetSelector.add(1,new RevengeGoal(this));
@@ -57,15 +78,31 @@ public final class Resident extends PathAwareEntity {
         goalSelector.add(3,new TemptGoal(this,1.12,Ingredient.ofItems(s.food()),false));
     }
     @Override public boolean damage(DamageSource src,float amount) {
+        if(special()&&kind().skill.equals("daiokaburi"))amount*=.35f;
+        float before=getHealth();
         boolean hit=super.damage(src,amount);
-        if(hit&&amount>0&&kind().trader&&src.getAttacker() instanceof ServerPlayerEntity p
+        if(hit&&amount>0&&kind().skill.equals("hamashirama")&&src.getAttacker() instanceof LivingEntity a
+                &&squaredDistanceTo(a)<16&&getWorld() instanceof ServerWorld server){
+            server.spawnParticles(ParticleTypes.SQUID_INK,getX(),getEyeY(),getZ(),16,.4,.24,.4,.08);
+            if(a.isTouchingWater())effect(a,StatusEffects.SLOWNESS,44);
+        }
+        if(hit&&getHealth()<before&&kind().trader&&src.getAttacker() instanceof ServerPlayerEntity p
                 &&!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS))
-            dev.deepwell.ruins.SiteUse.owe(p);
+            dev.deepwell.ruins.SiteUse.owe(p,getBlockPos(),before-getHealth());
         return hit;
     }
     @Override protected SoundEvent getAmbientSound() {
         if(kind().trader)return SoundEvents.ENTITY_VILLAGER_AMBIENT;
+        if(kind().skill.equals("rohana")||kind().skill.equals("amakagame"))return null;
         if(kind().swimmer)return SoundEvents.ENTITY_COD_AMBIENT;
+        if(kind().current())return switch(kind().skill){
+            case "neritantan","yadone" -> SoundEvents.ENTITY_RABBIT_AMBIENT;
+            case "takeguma" -> SoundEvents.ENTITY_PANDA_AMBIENT;
+            case "daiokaburi","mizoujack" -> SoundEvents.ENTITY_TURTLE_AMBIENT_LAND;
+            case "inbyo" -> SoundEvents.ENTITY_FOX_AMBIENT;
+            case "sakawatari" -> SoundEvents.ENTITY_PHANTOM_FLAP;
+            default -> SoundEvents.ENTITY_PARROT_AMBIENT;
+        };
         if(kind().flier)return SoundEvents.ENTITY_PARROT_AMBIENT;
         return switch(kind().data.slot()) {
             case 0 -> SoundEvents.ENTITY_RABBIT_AMBIENT;
@@ -77,8 +114,60 @@ public final class Resident extends PathAwareEntity {
     @Override public int getLimitPerChunk(){return 3;}
     @Override protected void mobTick(){
         super.mobTick();
+        if(kind().current() && getWorld() instanceof ServerWorld world && !kind().trader){
+            observe(world);return;
+        }
         if(!isPersistent()&&!kind().hunter&&(age+getId())%140==0&&kind().skill.equals("bloom")&&random.nextInt(4)==0)
             cultivate((ServerWorld)getWorld(),2,1);
+    }
+    private void observe(ServerWorld w){
+        int time=age+getId();
+        switch(kind().skill) {
+            case "rohana" -> {
+                if(time%15==0) {
+                    w.spawnParticles(ParticleTypes.GLOW,getX(),getY()+.15,getZ(),2,.13,.03,.13,.004);
+                    if(!isPersistent()&&getNavigation().isIdle()){
+                        BlockPos p=getBlockPos();
+                        for(int i=0;i<5;i++){
+                            BlockPos q=p.add(random.nextInt(9)-4,random.nextInt(5)-3,random.nextInt(9)-4);
+                            if(!w.isChunkLoaded(q)||!w.getBlockState(q).isOf(Blocks.WATER)||!w.isAir(q.up()))continue;
+                            getMoveControl().moveTo(q.getX()+.5,q.getY()+1.35,q.getZ()+.5,.73);
+                            break;
+                        }
+                    }
+                }
+            }
+            case "takeguma" -> {
+                if(time%80!=0)return;
+                if(special()&&ready<=w.getTime())special(false);
+                if(!special()&&getHealth()<=getMaxHealth()*.55f) {
+                    heal(6);special(true);ready=w.getTime()+1200;
+                    w.spawnParticles(ParticleTypes.HAPPY_VILLAGER,getX(),getEyeY(),getZ(),7,.4,.1,.4,.01);
+                }
+            }
+            case "inbyo" -> {
+                if(time%127!=0||ready>w.getTime())return;
+                var p=w.getClosestPlayer(this,12);
+                if(!(p instanceof ServerPlayerEntity player)||p.isSpectator()||p.isCreative()||
+                        p.getY()>=getY()-.5||p.isHolding(kind().food())||!canSee(p))return;
+                // A nuisance in the canopy. It can startle an explorer on
+                // a ledge but never knocks them into the shaft.
+                var v=p.getEyePos().subtract(getEyePos());
+                for(int i=0;i<9;i++){
+                    var pt=getEyePos().add(v.multiply(.115*i)).add(0,.8*Math.sin(i*.36),0);
+                    w.spawnParticles(ParticleTypes.CRIT,pt.x,pt.y,pt.z,1,.02,.01,.02,.004);
+                }
+                w.playSound(null,p.getBlockPos(),SoundEvents.BLOCK_WOOD_HIT,SoundCategory.NEUTRAL,.63f,1.2f);
+                dev.deepwell.explore.FieldBlock.say(player,"canopy");
+            }
+            case "neritantan" -> {
+                if(time%77!=0||isPersistent()||!getNavigation().isIdle())return;
+                for(var a:w.getEntitiesByType(getType(),getBoundingBox().expand(7),e->e!=this&&e.isAlive())){
+                    if(a.getId()>=getId()||squaredDistanceTo(a)<2)continue;
+                    getNavigation().startMovingTo(a,.83);break;
+                }
+            }
+        }
     }
     private void cultivate(ServerWorld w,int radius,int limit) {
         for(var p:BlockPos.iterateOutwards(getBlockPos(),radius,2,radius)) {
@@ -111,6 +200,18 @@ public final class Resident extends PathAwareEntity {
     }
     private static void effect(LivingEntity e,StatusEffect type,int ticks) {
         e.addStatusEffect(new StatusEffectInstance(type,ticks,0));
+    }
+    private void feed(ServerWorld w,PlayerEntity p){
+        boolean gift=switch(kind().skill){
+            case "yadone" -> {special(!special());yield true;}
+            case "inbyo","rohana","sakawatari" -> true;
+            case "takeguma" -> {boolean ripe=!special();special(true);yield ripe;}
+            default -> false;
+        };
+        if(gift){
+            p.getInventory().offerOrDrop(new ItemStack(kind().reward()));
+            p.sendMessage(Text.translatable("deepwell.wild.gift",getDisplayName(),kind().reward().getName()),true);
+        }else p.sendMessage(Text.translatable("deepwell.wild.fed",getDisplayName()),true);
     }
     private void share(ServerWorld w,PlayerEntity p) {
         switch(kind().skill) {
@@ -156,21 +257,22 @@ public final class Resident extends PathAwareEntity {
     private ActionResult trade(PlayerEntity p,Hand hand,Species s) {
         var held=p.getStackInHand(hand);
         boolean weaver=s.skill.equals("weaver");
-        Item desired=weaver?Catalog.FLUFF:Catalog.SALT;
-        boolean buying=held.isOf(Catalog.PEARL);
-        if(!buying&&!held.isOf(desired)&&!held.isEmpty())return super.interactMob(p,hand);
+        boolean local=s.skill.equals("local");
+        var offer=local?(held.isOf(Catalog.PEARL)?new dev.deepwell.ruins.VillageValue.Offer(1,Catalog.ROAST_EGG,1):null)
+                :dev.deepwell.ruins.VillageValue.buy(weaver,held);
+        if(offer==null&&!held.isEmpty())return super.interactMob(p,hand);
         if(getWorld() instanceof ServerWorld w) {
-            int cost=buying?1:weaver?4:2;
-            if(held.isEmpty()||held.getCount()<cost) {
-                p.sendMessage(Text.translatable("deepwell.wild."+s.skill),true);
+            if(offer==null||held.getCount()<offer.cost()) {
+                int path=local?Math.floorMod(getUuid().hashCode(),4):0;
+                p.sendMessage(Text.translatable("deepwell.wild."+s.skill+(path==0?"":path)),false);
             } else if(!(p instanceof ServerPlayerEntity customer)||!dev.deepwell.ruins.SiteUse.settled(customer)){
                 return ActionResult.success(false);
             } else if(ready>w.getTime()){
                 p.sendMessage(Text.translatable("deepwell.wild.restock",(ready-w.getTime()+19)/20),true);
             } else {
                 Item payment=held.getItem();
-                Item output=buying?s.reward():Catalog.PEARL;
-                int count=buying&&weaver?2:1;
+                Item output=offer.output();
+                int cost=offer.cost(),count=offer.count();
                 ready=w.getTime()+100;
                 if(!p.isCreative())held.decrement(cost);
                 p.getInventory().offerOrDrop(new ItemStack(output,count));
@@ -182,7 +284,7 @@ public final class Resident extends PathAwareEntity {
         }
         return ActionResult.success(getWorld().isClient);
     }
-    @Override public boolean isPushable(){return !kind().trader&&super.isPushable();}
+    @Override public boolean isPushable(){return !kind().trader&&!(special()&&kind().skill.equals("amakagame"))&&super.isPushable();}
     @Override protected ActionResult interactMob(PlayerEntity p,Hand hand) {
         var s=kind();
         if(s.trader)return trade(p,hand,s);
@@ -198,16 +300,29 @@ public final class Resident extends PathAwareEntity {
                 ready=w.getTime()+1200;
                 setPersistent();heal(6);
                 if(!p.isCreative())food.decrement(1);
-                share(w,p);
-                    FieldJournal.study(p,this);
-                p.getInventory().offerOrDrop(new ItemStack(s.reward()));
-                p.sendMessage(Text.translatable("deepwell.wild.gift",getDisplayName(),s.reward().getName()),true);
+                if(s.current())feed(w,p);
+                else {
+                    share(w,p);
+                    p.getInventory().offerOrDrop(new ItemStack(s.reward()));
+                    p.sendMessage(Text.translatable("deepwell.wild.gift",getDisplayName(),s.reward().getName()),true);
+                }
+                FieldJournal.study(p,this);
                 w.spawnParticles(ParticleTypes.HEART,getX(),getEyeY(),getZ(),5,.26,.13,.26,.03);
                 playSound(SoundEvents.ENTITY_FOX_EAT,.8f,1.18f);
             }
         }
         return ActionResult.success(getWorld().isClient);
     }
-    @Override public void writeCustomDataToNbt(NbtCompound tag){super.writeCustomDataToNbt(tag);tag.putLong("DepthsMeal",ready);}
-    @Override public void readCustomDataFromNbt(NbtCompound tag){super.readCustomDataFromNbt(tag);ready=tag.getLong("DepthsMeal");}
+    @Override public void writeCustomDataToNbt(NbtCompound tag){
+        super.writeCustomDataToNbt(tag);
+        tag.putLong("DepthsMeal",ready);
+        if(swoop==null)tag.putBoolean("Habit",special());
+        else tag.putLong("SwoopAfter",swoop.next());
+    }
+    @Override public void readCustomDataFromNbt(NbtCompound tag){
+        super.readCustomDataFromNbt(tag);
+        ready=tag.getLong("DepthsMeal");
+        if(swoop==null)special(tag.getBoolean("Habit"));
+        else swoop.restore(tag.getLong("SwoopAfter"));
+    }
 }

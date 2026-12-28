@@ -45,7 +45,10 @@ public final class WorldProbe implements ClientModInitializer {
         boolean installed = FabricLoader.getInstance().isModLoaded("deepwell");
         if (!Boolean.getBoolean("deepwell.prepare")) {
             require(installed, "Missing production jar");
-            if (Boolean.getBoolean("deepwell.migration")) new MigrationProbe().onInitializeClient();
+            if (Boolean.getBoolean("deepwell.migration")) {
+                if ("2.2.0-beta.4".equals(System.getProperty("deepwell.previous"))) new PreviewMigrationProbe().onInitializeClient();
+                else new MigrationProbe().onInitializeClient();
+            }
             else if (Boolean.getBoolean("deepwell.expedition")) new ExpeditionProbe().onInitializeClient();
             else if (Boolean.getBoolean("deepwell.atlas")) new AtlasProbe().onInitializeClient();
             else if (Boolean.getBoolean("deepwell.loadout")) new LoadoutProbe().onInitializeClient();

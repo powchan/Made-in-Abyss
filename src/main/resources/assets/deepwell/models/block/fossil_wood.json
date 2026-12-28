@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "deepwell:block/fossil_wood_end",
+    "side": "deepwell:block/fossil_wood"
+  }
+}

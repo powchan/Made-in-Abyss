@@ -34,11 +34,15 @@ public final class Shallows {
     static boolean allows(Hunter hunter,Entity target){
         if(!(target instanceof PlayerEntity) || !Deepwell.inside(hunter.getWorld()))return true;
         int y=target.getBlockY(), from=hunter.getBlockY();
-        if(y<Stratum.FOREST.bottom() && from<Stratum.FOREST.bottom())return true;
+        if(y<Stratum.FOREST.bottom() && from<Stratum.FOREST.bottom())
+            return !hunter.kind().skill.equals("orbpiercer")||hunter.withinBasin(target);
         if(Stratum.at(y)!=Stratum.at(from))return false;
         if(y<Stratum.RIM.bottom()){
+            if(hunter.kind().skill.equals("ottobasu"))return target.isTouchingWater()
+                    &&hunter.isTouchingWater()&&hunter.squaredDistanceTo(target)<=100;
             return hunter.kind().skill.equals("carrion") && hunter.squaredDistanceTo(target)<=BIRD_RANGE*BIRD_RANGE;
         }
+        if(hunter.kind().skill.equals("gokouge"))return hunter.inSnare(target);
         // A displaced splitjaw in the first layer only defends itself. A
         // bystander in its marked lane must not inherit another player's fight.
         if(!hunter.kind().skill.equals("crimsonjaw") || hunter.getAttacker()!=target

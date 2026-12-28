@@ -59,6 +59,13 @@ public final class Explorer implements AutoCloseable {
 
     /** GameTest runs faster than async chunk status transitions. Wait for the entity index too. */
     public static void whenReady(TestContext t,ServerWorld w,Runnable action,BlockPos... places) {
+        whenHeld(t,w,release->{
+            try{action.run();}finally{release.run();}
+        },places);
+    }
+    /** For observations that span several ticks the owner releases the
+     * tickets in its last callback, after all entity ages have been read. */
+    public static void whenHeld(TestContext t,ServerWorld w,java.util.function.Consumer<Runnable> action,BlockPos... places) {
         for (BlockPos pos:places) {
             w.setChunkForced(pos.getX()>>4,pos.getZ()>>4,true);
             w.getChunk(pos);
@@ -66,15 +73,17 @@ public final class Explorer implements AutoCloseable {
         ready(t,w,action,places);
     }
 
-    private static void ready(TestContext t,ServerWorld w,Runnable action,BlockPos[] places) {
+    private static void ready(TestContext t,ServerWorld w,java.util.function.Consumer<Runnable> action,BlockPos[] places) {
         for(BlockPos pos:places) {
             if (!w.shouldTick(pos) || !w.isChunkLoaded(ChunkPos.toLong(pos))) {
-                t.waitAndRun(1,()->ready(t,w,action,places));
+                // The action may queue more test steps. Never mutate GameTestState's
+                // runAtTick map while its iterator is still executing this poll.
+                t.createTimedTaskRunner().expectMinDurationAndRun(1,()->ready(t,w,action,places));
                 return;
             }
         }
-        try { action.run(); }
-        finally { for(BlockPos pos:places) w.setChunkForced(pos.getX()>>4,pos.getZ()>>4,false); }
+        Runnable release=()->{for(BlockPos pos:places) w.setChunkForced(pos.getX()>>4,pos.getZ()>>4,false);};
+        try{action.accept(release);}catch(Throwable error){release.run();throw error;}
     }
     @Override public void close() {
         connection.disconnect(Text.literal("Probe done"));

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "deepwell:block/hearth_plate"
+    },
+    "lit=true": {
+      "model": "deepwell:block/hearth_plate_lit"
+    }
+  }
+}

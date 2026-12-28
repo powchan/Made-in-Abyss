@@ -29,6 +29,39 @@ public class WildTests implements FabricGameTest {
         return w;
     }
     @GameTest(templateName=EMPTY_STRUCTURE)
+    public void hamashiramaInkInWater(TestContext c) {
+        var w=c.getWorld();
+        var pos=c.getAbsolutePos(new BlockPos(1,2,2));
+        var slow=net.minecraft.entity.effect.StatusEffects.SLOWNESS;
+        var species=allSpecies().stream().filter(s->s.skill.equals("hamashirama")).findFirst().orElseThrow();
+        try(var e=new Explorer(c,"IceFishing")) {
+            for(boolean wet:new boolean[]{false,true}) {
+                w.setBlockState(pos,(wet?Blocks.WATER:Blocks.AIR).getDefaultState(),Block.NOTIFY_LISTENERS);
+                e.visit(w,pos);
+                e.player.baseTick();
+                c.assertTrue(e.player.isTouchingWater()==wet,"Expected wet feet: "+wet);
+                for(int distance:new int[]{4,3}) {
+                    e.player.clearStatusEffects();
+                    var fish=species.type.create(w);
+                    var p=pos.east(distance);
+                    fish.refreshPositionAndAngles(p.getX()+.5,p.getY(),p.getZ()+.5,0,0);
+                    c.assertTrue(w.spawnEntity(fish),"No hamashirama in test pool");
+                    try {
+                        c.assertTrue(fish.damage(w.getDamageSources().playerAttack(e.player),1),"Missed the fish");
+                        var ink=e.player.getStatusEffect(slow);
+                        c.assertTrue(wet&&distance<4 ? ink!=null&&ink.getDuration()==44 : ink==null,
+                                "Ink effect at distance "+distance+", wet="+wet);
+                    } finally {
+                        fish.discard();
+                    }
+                }
+            }
+            w.setBlockState(pos,Blocks.AIR.getDefaultState(),Block.NOTIFY_LISTENERS);
+        }
+        c.complete();
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE)
     public void livingRegistryAndGifts(TestContext c) {
         var w=stage(c,ROOT);
         Set<String> all=new HashSet<>();
@@ -47,7 +80,8 @@ public class WildTests implements FabricGameTest {
                     e.player.getInventory().clear();
                     e.hands(s.food(),null);
                     e.player.getMainHandStack().increment(1);
-                    int amount=s.skill.equals("weaver")?2:1;
+                    int amount=s.skill.equals("weaver")?2:
+                            !s.current() || s.trader || Set.of("takeguma","yadone","rohana","inbyo","sakawatari").contains(s.skill)?1:0;
                     c.assertTrue(r.interact(e.player,Hand.MAIN_HAND).isAccepted()&&e.count(s.reward())==amount&&e.count(s.food())==1,"Feeding or trading "+s.skill);
                     var tag=r.writeNbt(new NbtCompound());
                     var restored=(Resident)s.type.create(w);

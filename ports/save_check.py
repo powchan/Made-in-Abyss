@@ -165,25 +165,29 @@ def inspect_save(record):
     else:
         a,b,*visitors=sorted(pages,key=lambda p:-p['Visited'])
         assert a['Visited']==127 and b['Visited']==1 and a['Explorer']!=b['Explorer']
-        # Second long stores the legacy emperor (66) plus three new observations (72–74).
-        assert a['Studies']==[0,0x504] and a['Sightings']==[0,0x704]
+        # This profile sees the historical emperor (66) and slots 72..95.
+        # Only 73 is an observation without a completed study.
+        mask=(1<<(66-64)) | sum(1<<(i-64) for i in range(72,96))
+        assert a['Studies']==[0,mask^(1<<(73-64))] and a['Sightings']==[0,mask]
         assert b['Studies']==[] and b['Sightings']==[16,0x200]
         if game=='1.20.4' and record['loader']=='fabric':
             # Two extra market visitors only exist in the settlement scenario.
             assert len(visitors)==2 and len({tuple(p['Explorer']) for p in pages})==4
-            assert sorted(p['Studies'] for p in visitors)==[[0,0x40],[0,0x80]]
+            assert sorted(p['Studies'] for p in visitors)==[[0,0x80],[0,(1<<(95-64))|0x40]]
             assert all(p['Visited']==0 and p['Sightings']==p['Studies'] for p in visitors)
         else:assert not visitors
         trial,=nbt(root,root/'data/deepwell_halls.dat')['data']['Puzzles']
         assert trial['Player']==a['Explorer'] and trial['Vault']==1357
         assert trial['Bits']==19 and trial['End']==22000 and not trial['Solved'] and not trial['Claimed']
         anchors=[]
-        for y,name,facing in [(270,'deep_relay','east'),(-96,'relay','south')]:
+        # Preserve both legacy block states for old saves. These are inert
+        # compatibility blocks even when the stored powered flag is true.
+        for y,name,facing,powered in [(270,'deep_relay','east',False),(-96,'relay','south',True)]:
             pos=[-17,y,-18]
             state,entity=block(root,abyss,pos)
             assert state['Name']=='deepwell:'+name and entity['id']=='deepwell:relay'
-            assert state['Properties']['powered']=='false' and state['Properties']['facing']==facing
-            anchors.append(dict(pos=pos,name=name,facing=facing,powered=False))
-        result.update(anchors=anchors,two_owners=True,new_journal_slots=[72,73,74],trial_bits=trial['Bits'],
+            assert state['Properties']['powered']==str(powered).lower() and state['Properties']['facing']==facing
+            anchors.append(dict(pos=pos,name=name,facing=facing,powered=powered))
+        result.update(anchors=anchors,two_owners=True,new_journal_slots=list(range(72,96)),trial_bits=trial['Bits'],
                       trial_deadline=trial['End'],mail_collected=True)
     return result

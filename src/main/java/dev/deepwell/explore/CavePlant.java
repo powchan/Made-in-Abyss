@@ -27,6 +27,11 @@ public final class CavePlant extends PlantBlock {
     }
     @Override public MapCodec<CavePlant> getCodec() { return CODEC; }
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder) { builder.add(RIPE); }
+    @Override public boolean canPlaceAt(BlockState state, net.minecraft.world.WorldView world, BlockPos pos) {
+        if (this == Catalog.FRUIT_VINE)
+            return world.getBlockState(pos.up()).isSideSolidFullSquare(world,pos.up(),Direction.DOWN);
+        return super.canPlaceAt(state,world,pos);
+    }
     @Override protected boolean canPlantOnTop(BlockState floor, BlockView world, BlockPos pos) {
         return floor.isSideSolidFullSquare(world, pos, Direction.UP);
     }
@@ -35,14 +40,25 @@ public final class CavePlant extends PlantBlock {
     }
     @Override public boolean hasRandomTicks(BlockState state) { return !state.get(RIPE); }
     @Override public void randomTick(BlockState state, ServerWorld world, BlockPos pos, Random random) {
-        if (random.nextInt(3) == 0) world.setBlockState(pos, state.with(RIPE, true), NOTIFY_LISTENERS);
+        if (random.nextInt(3) != 0)return;
+        if (this == Catalog.NEST || this == Catalog.THERMAL) {
+            var bird = dev.deepwell.wild.Species.site(this==Catalog.NEST?
+                    dev.deepwell.wild.Ecology.ONI:dev.deepwell.wild.Ecology.MIZOU);
+            if (world.getEntitiesByType(bird.type, new net.minecraft.util.math.Box(pos).expand(18),
+                    net.minecraft.entity.Entity::isAlive).isEmpty())return;
+        }
+        world.setBlockState(pos, state.with(RIPE, true), NOTIFY_LISTENERS);
     }
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if (!state.get(RIPE) || !player.canModifyBlocks()) return ActionResult.PASS;
+        if ((this==Catalog.NEST || this==Catalog.THERMAL) && !player.getStackInHand(hand).isEmpty())return ActionResult.PASS;
+        if (!state.get(RIPE) || !player.canModifyBlocks() || !world.canPlayerModifyAt(player,pos)) return ActionResult.PASS;
         if (!world.isClient) {
-            world.setBlockState(pos, state.with(RIPE, false), NOTIFY_LISTENERS);
-            if (this == Catalog.BUSH) dev.deepwell.fauna.Fauna.forage((ServerWorld)world,pos);
+            if(!world.setBlockState(pos, state.with(RIPE, false), NOTIFY_LISTENERS))return ActionResult.FAIL;
             player.getInventory().offerOrDrop(this == Catalog.BUSH ? new ItemStack(Catalog.BERRY, 2)
+                    : this == Catalog.NEST ? new ItemStack(Catalog.EGG)
+                    : this == Catalog.THERMAL ? new ItemStack(Catalog.SPRING_EGG)
+                    : this == Catalog.FRUIT_VINE ? new ItemStack(Catalog.FRUIT, 2)
+                    : this == Catalog.WATER_CAP ? new ItemStack(Catalog.MUSHROOM, 2)
                     : this == Catalog.BULB ? new ItemStack(Catalog.DEW) : new ItemStack(this));
         }
         return ActionResult.success(world.isClient);

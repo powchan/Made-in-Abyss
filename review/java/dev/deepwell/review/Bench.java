@@ -104,24 +104,24 @@ final class Bench {
         }
         return markers;
     }
-    /** Independent reference, from the known layout rather than the live chunk index. */
+    /** Retired blocks must not affect the natural field, even after eviction. */
     private void validate(ServerWorld w){
         verify(countMarkers(w)==placed,"Reloaded "+countMarkers(w)+" markers, expected "+placed);
-        var points=new ArrayList<FieldModel.Relay>();
         for(int i=0;i<placed;i++){
-            var p=sites.get(i);
-            points.add(new FieldModel.Relay(p.getX(),p.getY(),p.getZ(),FieldModel.Bearing.values()[(i/2)%4],(i&1)==0));
+            var pos=sites.get(i);
+            verify(w.getBlockState(pos).isOf((i&1)==0?Content.DEEP_RELAY:Content.RELAY)
+                    && w.getBlockEntity(pos) instanceof RelayEntity,"Wrong historical block "+pos);
         }
-        var direct=new FieldModel(w.getSeed(),Expeditions.config().stratumStrength);
+        var direct=new FieldModel(dev.deepwell.ruins.Surveyor.seed(w),Expeditions.config().stratumStrength);
         var actual=new Survey(w,CENTER,Survey.RANGE);
         int n=0;
         for(int z=-12;z<=12;z+=2)for(int x=-12;x<=12;x+=2){
             var p=CENTER.add(x,0,z);
-            compare(direct.sample(p.getX(),p.getY(),p.getZ(),points),actual.read(p));n++;
+            compare(new FieldModel.Reading(direct.natural(p.getX(),p.getY(),p.getZ()),0,0),actual.read(p));n++;
         }
         for(int y:new int[]{0,6,12}){
             var p=CENTER.up(y);
-            compare(direct.sample(p.getX(),p.getY(),p.getZ(),points),actual.read(p));
+            compare(new FieldModel.Reading(direct.natural(p.getX(),p.getY(),p.getZ()),0,0),actual.read(p));
             compare(actual.read(p),new Survey(w,p,0).read(p));n++;
         }
         log("layout verified, round={} count={} grid={} center={}",run+1,placed,n,actual.read(CENTER));

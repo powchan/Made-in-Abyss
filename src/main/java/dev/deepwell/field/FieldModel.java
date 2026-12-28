@@ -1,47 +1,33 @@
 package dev.deepwell.field;
 
+import dev.deepwell.world.Landform;
 import dev.deepwell.world.Noise;
 import dev.deepwell.world.Stratum;
 import java.util.List;
 
 /**
- * A relay diverts a sample to the same relative position in a parallel cylinder.
- * Only native field can move. Imports cannot be re-exported, even in a loop.
+ * The field follows the actual warped radius of the shaft. It thins toward
+ * the outer caves, then levels off. Traveling to a remote coordinate never
+ * creates a second centre or an exemption from the last two crossings.
  */
 public final class FieldModel {
-    public static final int RADIUS = 4;
-    public static final int REACH = 12;
-    public static final int HALF_HEIGHT = 10;
-    public static final int TALL_HALF_HEIGHT = 15;
-    public static final double CAPACITY = 1.55;
-    public static final double TALL_CAPACITY = 4.0;
-    public static final int SEARCH = REACH + RADIUS;
-
-    public enum Bearing {
-        NORTH(0, -1), EAST(1, 0), SOUTH(0, 1), WEST(-1, 0);
-        public final int dx, dz;
-        Bearing(int x, int z) { dx = x * REACH; dz = z * REACH; }
-    }
-
-    public record Relay(int x, int y, int z, Bearing bearing, boolean tall) {
-        public double capacity() { return tall ? TALL_CAPACITY : CAPACITY; }
-        public boolean covers(int px, int py, int pz) {
-            int dx = Math.abs(px - x), dz = Math.abs(pz - z);
-            return dx <= RADIUS && dz <= RADIUS && dx * dx + dz * dz <= RADIUS * RADIUS
-                    && Math.abs(py - y) <= (tall ? TALL_HALF_HEIGHT : HALF_HEIGHT);
-        }
-    }
-
+    // The two zero channels retain the wire format of old meter packets.
     public record Reading(double natural, double exported, double imported) {
         public double strength() { return natural - exported + imported; }
         public boolean clear() { return strength() < 1.0e-6; }
     }
 
+    private final Landform land;
     private final long seed;
     private final double[] multipliers;
-    public record Shelter(int x,int y,int z,int radius,int rise,int fall) {
+    public record Shelter(int x,int y,int z,int radius,int rise,int fall,
+                          dev.deepwell.world.Landmark village) {
+        public Shelter(int x,int y,int z,int radius,int rise,int fall){
+            this(x,y,z,radius,rise,fall,null);
+        }
         boolean contains(int px,int py,int pz) {
             if(py-y>rise || y-py>fall)return false;
+            if(village!=null)return dev.deepwell.world.HollowVillage.indoors(village,px,py,pz);
             int a=px-x,b=pz-z;
             return Math.abs(a)<=radius && Math.abs(b)<=radius && a*a+b*b<=radius*radius;
         }
@@ -52,6 +38,7 @@ public final class FieldModel {
         this(seed,multipliers,List.of());
     }
     public FieldModel(long seed,double[] multipliers,List<Shelter> shelters) {
+        land=new Landform(seed);
         this.shelters=List.copyOf(shelters);
         this.seed = Noise.mix(seed + 0x3f8b4dL);
         this.multipliers = multipliers.clone();
@@ -74,35 +61,13 @@ public final class FieldModel {
         };
         // Thin pressure fronts in the last layer form pockets of severe turbulence.
         if (band == Stratum.VORTEX) strength += 2.5 * Math.max(0, strength - 3.32);
-        return strength * multipliers[band.ordinal()];
+        return strength * land.exposure(x,y,z) * multipliers[band.ordinal()];
     }
 
-    public Reading sample(int x, int y, int z, List<Relay> relays) {
-        double base = natural(x, y, z);
-        if (relays.isEmpty()) return new Reading(base, 0, 0);
-        double local = 0;
-        int sources = 0;
-        for (Relay r : relays) {
-            if (r.covers(x, y, z)) local += r.capacity();
-            Bearing b = r.bearing;
-            if (r.covers(x - b.dx, y, z - b.dz)) sources |= 1 << b.ordinal();
-        }
-        double imported = 0;
-        if (sources != 0) {
-            // At most four source points, even for dense player-built arrays.
-            for (Bearing b : Bearing.values()) {
-                if ((sources & (1 << b.ordinal())) == 0) continue;
-                int sx = x - b.dx, sz = z - b.dz;
-                double total = 0, here = 0;
-                for (Relay r : relays) {
-                    if (r.covers(sx, y, sz)) {
-                        total += r.capacity();
-                        if (r.bearing == b) here += r.capacity();
-                    }
-                }
-                imported += Math.min(natural(sx, y, sz), total) * (here / total);
-            }
-        }
-        return new Reading(base, Math.min(base, local), imported);
+
+    /** Predictability of a moving quarry. A creature still sees a target in
+     * a thin patch but cannot lead it by the usual distance. */
+    public static double anticipation(double strength) {
+        return Math.max(0,Math.min(1,(strength-.5)/1.12));
     }
 }

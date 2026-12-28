@@ -24,7 +24,6 @@ SUBSTITUTIONS={
     '.dimensions(dims)':'.setDimensions(d.width,d.height)',
     'FabricDefaultAttributeRegistry.register':'ForgeContent.addAttributes',
     'SpawnRestriction.register':'ForgeContent.addSpawn',
-    'Registries.ENTITY_TYPE.getId(type)':'ForgeContent.pending(type)',
     'new SpawnEggItem(type,':'new net.minecraftforge.common.ForgeSpawnEggItem(()->type,',
     'ServerTickEvents.END_SERVER_TICK.register':'ForgeHooks.serverTick',
     'ServerTickEvents.END_WORLD_TICK.register':'ForgeHooks.worldTick',
@@ -47,6 +46,14 @@ SUBSTITUTIONS={
 
 def adapt(path,text,version):
     name=path.stem
+    if name=='HollowForm':
+        start=text.index('    static void install(){')
+        end=text.index('    @Override public void render',start)
+        text=text[:start]+text[end:]
+    if name=='DeepwellClient':
+        text=text.replace('        HollowForm.install();\n','')
+    if name=='ForgeClient' and version<(1,20,1):
+        text=text.replace('e.getPlayerSkin(key)','e.getSkin(key)')
     if name=='ForgePackets' and version>=(1,20,2):
         text=text.replace('import net.minecraftforge.common.util.FakePlayer;\n','')
         text=text.replace('!(p instanceof FakePlayer) && ','')
@@ -75,6 +82,9 @@ def adapt(path,text,version):
     for src,dst in SUBSTITUTIONS.items():
         text=text.replace(src,dst)
     if name=='Fauna':
+        # The pending map exists only during registration. Later book lookups
+        # must go through the live registry, after Forge has cleared this map.
+        text=text.replace('Registries.ENTITY_TYPE.getId(type)','ForgeContent.pending(type)')
         text=re.sub(r'ForgeContent.addAttributes\((\w+),\s*',r'ForgeContent.addAttributes(\1,()->',text)
     if name=='Species':
         text=text.replace('var attributes=MobEntity.createMobAttributes()',
@@ -82,11 +92,15 @@ def adapt(path,text,version):
     if name in ('Fauna','Species'):
         text=text.replace('.build());','.build(id.toString()));')
     if name=='FieldArt':
-        text=re.sub(r'        for\(var s:dev\.deepwell\.world\.Stratum\.values\(\)\) \{.*?BlockRenderLayerMap\.INSTANCE\.putBlocks\([^;]+;\n','',text,flags=re.S)
-        text=text.replace('    static void init() {','''    static void layers() {
-        for (var s:dev.deepwell.world.Stratum.values())
-            for (var block:dev.deepwell.depth.Band.of(s).cutouts()) ForgeClient.cutout(block);
-        ForgeClient.cutout(Catalog.FLOWER,Catalog.BUSH,Catalog.BULB,Catalog.GLOW,Catalog.ROPE);
-    }
-    static void init() {''')
+        # Derive the layers from FieldArt itself. Maintaining a second list
+        # dropped translucent blocks such as the bell hatch on Forge.
+        start=text.index('        for(var s:dev.deepwell.world.Stratum.values())')
+        end=text.index('        creature(Fauna.',start)
+        layers=text[start:end]
+        layers=layers.replace('BlockRenderLayerMap.INSTANCE.putBlock(b,RenderLayer.getCutout())','ForgeClient.cutout(b)')
+        for method,dest in [('getCutout','cutout'),('getTranslucent','translucent')]:
+            layers=layers.replace('BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.'+method+'(),','ForgeClient.'+dest+'(')
+        if 'BlockRenderLayerMap' in layers:raise ValueError('Unmapped render layer')
+        text=text[:start]+text[end:]
+        text=text.replace('    static void init() {','    static void layers() {\n'+layers+'    }\n    static void init() {')
     return text

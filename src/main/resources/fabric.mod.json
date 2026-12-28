@@ -9,7 +9,8 @@
   "icon": "assets/deepwell/icon.png",
   "entrypoints": {
     "main": ["dev.deepwell.Deepwell"],
-    "client": ["dev.deepwell.client.DeepwellClient"]
+    "client": ["dev.deepwell.client.DeepwellClient"],
+    "server": ["dev.deepwell.RegistryPreparation"]
   },
   "depends": {
     "fabricloader": ">=0.15.6",

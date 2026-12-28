@@ -19,7 +19,7 @@ public final class Survey {
 
     /** Historical blocks cannot change the field, even while loading an old world. */
     public Survey(ServerWorld world, BlockPos center, int radius) {
-        field = new FieldModel(world.getSeed(), Expeditions.config().stratumStrength,
+        field = new FieldModel(dev.deepwell.ruins.Surveyor.seed(world), Expeditions.config().stratumStrength,
                 dev.deepwell.ruins.SiteUse.shelters(world,center,radius));
     }
 
@@ -27,6 +27,9 @@ public final class Survey {
         return new FieldModel.Reading(field.natural(at.getX(),at.getY(),at.getZ()),0,0);
     }
 
+    public static boolean instrument(net.minecraft.entity.player.PlayerEntity p) {
+        return p.isHolding(Content.METER) || p.isHolding(dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.GHOST_SEEK));
+    }
     public static String number(double n) { return String.format(Locale.ROOT,"%.2f",n); }
 
     /** One bounded snapshot instead of sending a particle packet for every sample. */
@@ -35,7 +38,7 @@ public final class Survey {
         var buf = PacketByteBufs.create();
         buf.writeBlockPos(center);
         buf.writeBoolean(false); // Reserved in the existing survey packet.
-        boolean meter = player.isHolding(Content.METER);
+        boolean meter = instrument(player);
         buf.writeBoolean(meter);
         Survey survey = null;
         if (meter) {
@@ -56,6 +59,10 @@ public final class Survey {
         ServerWorld world = player.getServerWorld();
         if (!Deepwell.inside(world)) {
             player.sendMessage(Text.translatable("deepwell.outside"), true);
+            return;
+        }
+        if(player.hasStatusEffect(dev.deepwell.explore.Catalog.NUMB)) {
+            player.sendMessage(Text.translatable("deepwell.power.numb"),true);
             return;
         }
         Survey survey = transmit(player,pos);

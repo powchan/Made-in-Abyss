@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=true": {
+      "model": "deepwell:block/baracocha_vine"
+    },
+    "ripe=false": {
+      "model": "deepwell:block/baracocha_vine_bud"
+    }
+  }
+}

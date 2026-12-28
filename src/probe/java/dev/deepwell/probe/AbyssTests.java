@@ -88,7 +88,7 @@ public final class AbyssTests implements FabricGameTest {
     @GameTest(templateName = EMPTY_STRUCTURE)
     public void allCraftingRecipes(TestContext ctx) {
         var world = ctx.getWorld();
-        for (String path : List.of("star_compass","field_meter","star_chime")) {
+        for (String path : List.of("star_compass","field_meter","hearth_plate")) {
             ctx.assertTrue(world.getRecipeManager().get(Deepwell.id(path)).isPresent(), "Missing recipe: "+path);
         }
         var player = ctx.createMockSurvivalPlayer();
@@ -103,9 +103,9 @@ public final class AbyssTests implements FabricGameTest {
                 null,Items.REDSTONE,null);
         craft(ctx,grid,Content.METER,1, null,Items.GLASS,null, Items.COPPER_INGOT,Items.COMPASS,Items.COPPER_INGOT,
                 null,Items.REDSTONE,null);
-        for (String retired : List.of("relay","deep_relay"))
+        for (String retired : List.of("relay","deep_relay","star_chime"))
             ctx.assertTrue(world.getRecipeManager().get(Deepwell.id(retired)).isEmpty(),"Retired recipe "+retired);
-        craft(ctx,grid,Content.CHIME,1,null,Content.STAR,null,Items.GOLD_INGOT,Content.PRISM,Items.GOLD_INGOT,null,Items.FEATHER,null);
+        craft(ctx,grid,Catalog.HEATER.asItem(),1,null,Content.ECHO,null,Items.BRICK,Catalog.SHARD,Items.BRICK,null,Items.COPPER_INGOT,null);
         ctx.complete();
     }
 
@@ -200,9 +200,8 @@ public final class AbyssTests implements FabricGameTest {
                     && saved.driller()==null,"Saved a paired entrance instead of a compass landing");
             ctx.assertTrue(below.isAir(player.getBlockPos()) && below.isAir(player.getBlockPos().up()),"Suffocating landing");
             visitor.hands(Content.CHIME,null);
-            ctx.assertTrue(visitor.use() && player.hasStatusEffect(StatusEffects.SLOW_FALLING)
-                    && player.hasStatusEffect(StatusEffects.NIGHT_VISION)
-                    && player.getItemCooldownManager().isCoolingDown(Content.CHIME),"Chime effects or cooldown missing");
+            ctx.assertTrue(!visitor.use() && !player.hasStatusEffect(StatusEffects.SLOW_FALLING)
+                    && !player.hasStatusEffect(StatusEffects.NIGHT_VISION),"An archived chime still casts spells");
             visitor.hands(compass,null);
             visitor.click(dest);
             player.onTeleportationDone();
