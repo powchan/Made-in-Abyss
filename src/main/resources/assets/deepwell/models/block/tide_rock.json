@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "deepwell:block/tide_rock",
+    "particle": "deepwell:block/current_haze"
+  }
+}

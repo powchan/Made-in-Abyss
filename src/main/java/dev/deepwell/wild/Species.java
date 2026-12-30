@@ -32,7 +32,7 @@ public final class Species {
     private static final Map<EntityType<?>,Species> INDEX=new IdentityHashMap<>();
     private static final Species[][] FAUNA=new Species[7][9];
     private static final Gson GSON=new Gson();
-    public static final int SITE_COUNT=29;
+    public static final int SITE_COUNT=31;
     private static final Species[] SITES=new Species[SITE_COUNT];
     private static final JsonArray EXTRAS=extraDefinitions();
     private static JsonArray extraDefinitions() {
@@ -85,12 +85,14 @@ public final class Species {
             case "turbinid" -> Catalog.SPINE;
             case "crimsonjaw" -> Items.RABBIT;
             case "mist","gokouge","kuongatari","abductor" -> Catalog.SILK;
-            case "hammerbeak","onitsuchibashi" -> Items.FLINT;
+            case "hammerbeak" -> Catalog.QUILL;
+            case "onitsuchibashi" -> Items.FLINT;
+            case "springfish" -> Items.BONE_MEAL;
             case "gankimasu" -> Catalog.TROUT;
             case "rohana" -> Catalog.PLUME;
             case "ottobasu" -> Catalog.STEAK;
             case "inbyo" -> Items.STICK;
-            case "madokajack","sakawatari" -> Items.FEATHER;
+            case "madokajack","sakawatari","tidebird" -> Items.FEATHER;
             case "neritantan" -> Catalog.CUT;
             case "amakagame" -> Catalog.FRUIT;
             case "edusan" -> Catalog.SALT;
@@ -109,14 +111,14 @@ public final class Species {
         if(hunter)return Items.AIR;
         return switch(skill){
             case "hammerbeak","onitsuchibashi" -> Items.WHEAT_SEEDS;
-            case "gankimasu","hamashirama","edusan" -> Items.KELP;
+            case "gankimasu","hamashirama","edusan","springfish" -> Items.KELP;
             case "amakagame" -> Catalog.CUT;
             case "rohana" -> Items.SUGAR;
             case "inbyo","neritantan","mizoujack" -> Catalog.FRUIT;
             case "takeguma" -> Items.BAMBOO;
             case "yadone" -> Items.BOWL;
             case "daiokaburi" -> Catalog.MUSHROOM;
-            case "sakawatari" -> Catalog.TROUT;
+            case "sakawatari","tidebird" -> Catalog.TROUT;
             default -> band.item(data.food);
         };
     }

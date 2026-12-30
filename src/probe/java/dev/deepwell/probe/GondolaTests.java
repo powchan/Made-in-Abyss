@@ -23,6 +23,15 @@ public final class GondolaTests implements FabricGameTest {
         var s=Landmark.forCell(seed,new Landform(seed),0,0,Stratum.FOREST);
         Explorer.whenReady(t,w,()->checkCabin(t,w,s),berth(s,false),berth(s,true),s.point(2,21,-12));
     }
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="orth-cable",tickLimit=3200)
+    public void secondCableFromTheQuay(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
+        var seed=Surveyor.seed(w);
+        var s=dev.deepwell.world.Transect.frame(seed,new Landform(seed),Stratum.RIM);
+        var low=berth(s,false);var high=berth(s,true);
+        Explorer.whenReady(t,w,()->checkCabin(t,w,s),low,high,low.add(-1,0,-1),low.add(1,0,1),
+                high.add(-2,0,-2),high.add(2,0,2));
+    }
     private static void checkCabin(TestContext t,ServerWorld w,Landmark s){
         var first=berth(s,false);
         var last=berth(s,true);
@@ -33,8 +42,8 @@ public final class GondolaTests implements FabricGameTest {
         a.visit(w,first.up());b.visit(w,last.up());
         a.hands(null,null);b.hands(null,null);
         t.assertTrue(GondolaEntity.clear(w,s),"Shaft missing or obstructed "+first+" "+last);
-        var hatch=s.point(0,12,-16);
-        var edge=s.point(1,20,-16);
+        var hatch=first.up(12);
+        var edge=first.add(s.dz(),last.getY()-first.getY(),-s.dx());
         var empty=w.getBlockState(edge);
         w.setBlockState(edge,Blocks.SPRUCE_PLANKS.getDefaultState());
         a.click(first);
@@ -50,7 +59,7 @@ public final class GondolaTests implements FabricGameTest {
         t.assertTrue(a.player.getVehicle() instanceof GondolaEntity,"No first ride from "+a.player.getPos());
         b.click(last);
         t.assertTrue(a.player.getVehicle() instanceof GondolaEntity && !b.player.hasVehicle(),"Concurrent rides");
-        b.visit(w,s.point(2,21,-12));
+        b.visit(w,last.up().add(2*s.dz(),0,-2*s.dx()));
         watch(t,w,s,a,b,0,0,0,first.getY()+1);
     }
     private static void watch(TestContext t,ServerWorld w,Landmark s,Explorer a,Explorer b,
@@ -59,7 +68,7 @@ public final class GondolaTests implements FabricGameTest {
             var p=a.player;
             double current=p.getY();
             var to=berth(s,run==0);
-            if(tick>260)throw new IllegalStateException("Timed out in the cableway "+p.getPos());
+            if(tick>320)throw new IllegalStateException("Timed out in the cableway "+p.getPos());
             if(p.getVehicle() instanceof GondolaEntity car){
                 int next=moved;
                 if(Math.abs(current-previous)>.01){
@@ -67,7 +76,7 @@ public final class GondolaTests implements FabricGameTest {
                     t.assertTrue(Math.abs(current-previous)<.6,"Passenger jumped a block");
                 }
                 if(run==2 && tick==43) p.stopRiding();
-                if(run==3 && tick==43) w.setBlockState(s.point(0,12,-16),Blocks.STONE.getDefaultState());
+                if(run==3 && tick==43) w.setBlockState(berth(s,false).up(12),Blocks.STONE.getDefaultState());
                 if(run==4 && tick==43){
                     a.close();
                     t.waitAndRun(10,()->{
@@ -88,7 +97,7 @@ public final class GondolaTests implements FabricGameTest {
                 watch(t,w,s,a,b,run,tick+1,next,current);
                 return;
             }
-            var zone=new Box(berth(s,false)).expand(7,26,7);
+            var zone=new Box(berth(s,false)).expand(7,32,7);
             if(run==2||run==3){
                 t.waitAndRun(5,()->{
                     t.assertTrue(w.getEntitiesByClass(GondolaEntity.class,zone,e->e.isAlive()).isEmpty(),
@@ -97,7 +106,7 @@ public final class GondolaTests implements FabricGameTest {
                     var start=berth(s,false);
                     t.assertTrue(w.getBlockState(p.getBlockPos()).isOf(Catalog.ROPE),"No safety cable after stop");
                     if(run==3){
-                        var obstacle=s.point(0,12,-16);
+                        var obstacle=berth(s,false).up(12);
                         t.assertTrue(tick>43&&p.getY()+1.8<=obstacle.getY(),"Clipped the new hatch "+p.getPos());
                         w.setBlockState(obstacle,w.getBlockState(obstacle.up()));
                     }
@@ -109,7 +118,7 @@ public final class GondolaTests implements FabricGameTest {
             }
             Deepwell.LOG.info("[CABIN] run={} ticks={} moved={} arrived={} expected={} health={}",
                     run,tick,moved,p.getPos(),to,p.getHealth());
-            t.assertTrue(p.isAlive() && moved>=154 && p.getBlockPos().equals(to.up())
+            t.assertTrue(p.isAlive() && moved>=GondolaEntity.steps(s)-38 && p.getBlockPos().equals(to.up())
                     && p.getHealth()==20 && !p.isCreative(),"Missed landing on ride "+run+" "+p.getPos());
             t.waitAndRun(4,()->{
                 // The probe does not send gravity packets. Simulate the small

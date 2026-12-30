@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "deepwell:hammerbeak_meat"
+  },
+  "result": "deepwell:roast_hammerbeak",
+  "experience": 0.35,
+  "cookingtime": 600
+}

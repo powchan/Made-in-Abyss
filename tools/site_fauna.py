@@ -32,6 +32,8 @@ FOODS = {
     "rim_sakawatari": "deepwell:gankimasu",
     "fault_amakagame": "deepwell:neritantan_meat",
     "sea_edusan": "minecraft:kelp",
+    "vortex_tidebird": "deepwell:gankimasu",
+    "goblets_springfish": "minecraft:kelp",
     "city_local": "deepwell:value_pearl",
 }
 
@@ -56,8 +58,8 @@ SPECIES = [
      "A pearl buys two silks. Bring four silks for a Geburo tuft. Use it with shears off hand."),
     ("city_cook", "生骸汤贩", "Hollow Cook", "ground", 42, 3, 0, .96, 1.49, 1.0,
      "herb_soup", "377c75 f5d39a 294556 d37848 fff5cd 2d1f29 ffdb67 704958",
-     "六层生骸村。果子、盐、蛋和盐渍泥草鲳都收。空手问价，花一颗珠就能喝上热汤。",
-     "VI. Buys fruit, salt, eggs and cured fish. Ask with an empty hand. A pearl buys hot soup."),
+     "六层生骸村。果子、盐、蛋和盐渍泥草鲳都收。一颗珠买热汤，副手带空玻璃瓶就换成两颗果子和一瓶水。",
+     "VI. Buys fruit, salt, eggs and cured fish. Pay a pearl for soup. Hold a bottle off hand for two fruits and water instead."),
     ("city_turbinid", "龙鬃螺鸩", "Turbinid-Dragon", "flier", 132, 12, 13, 2.5, 2.75, 1.68,
      "venom_spine", "77b9b0 c3decb 25454d 86d4bc ffe9bd 332035 ffd661 4c8278",
      "六层。焰线亮起就往侧面闪。两只在半空对峙时，快躲到石檐下。猛击和撞击都会震落毒鳞。",
@@ -71,9 +73,9 @@ SPECIES = [
      "六层。薄膜下藏着一群小生物。火焰能暂时破膜。淡色的圈一出现，赶紧跑到圈外，别让它缠住。",
      "VI. A floating colony. Fire briefly breaks its membrane. Get outside the pale ring before it closes."),
     ("rim_hammerbeak", "锤嘴鸟", "Hammerbeak", "flier", 9, 1, 0, 0.67, 0.86, 0.81,
-     "flint", "97553a f5dea2 4d3031 8cb59c f6bd61 261931 fcdf92 b35b48",
-     "一层泉边常见。头骨和硬喙连成一体，探窟家会拿来取火。拿麦种能让它靠近。",
-     "I. By the spring. A hard bill strikes sparks. It will come closer for seeds."),
+     "hammerbeak_quill", "97553a f5dea2 4d3031 8cb59c f6bd61 261931 fcdf92 b35b48",
+     "一至四层都能见到。喂小麦种子拾绒羽。把金粒递给它，跟着它找到巢，再空手取回。",
+     "Layers I to IV. Offer wheat seeds for down. Give it a gold nugget, follow it to the nest and take the nugget back with an empty hand."),
     ("rim_gankimasu", "岸木鳟", "Gankimasu", "swimmer", 6, 0, 0, 0.73, 0.43, 0.7,
      "gankimasu", "376779 f0d594 18354d ba6543 d6af73 18243a f6dfa8 5aa19b",
      "一层泉水和四层的巨杯里都能见到。找几只，配黑蛋和水菇煮炖菜。",
@@ -112,8 +114,8 @@ SPECIES = [
      "IV. Black eggs on a high bough near the garden. Leave the nest intact for the bird to return."),
     ("goblets_kuongatari", "永伪虫", "Kuongatari", "flier", 8, 0, 2, 0.46, 0.43, 0.48,
      "cliff_silk", "bcc78b e5dbad 526853 8a945b f9eacc 3a2236 fe8a33 74975c",
-     "四层不屈之花的叶片间。听到尖鸣就离开花带，别在虫群里停下来收花。",
-     "IV. A high whine in the flowers signals the swarm. Leave the patch immediately."),
+     "六层大草原和四层花园。听到尖鸣，就退回石路，别在花丛里硬扛。",
+     "VI grassland and IV garden. A high whine in the flowers means a swarm. Fall back to stone."),
     ("sea_kassyogashira", "蝎掌头", "Seven-tailed Scorpion", "ground", 76, 11, 11, 2.58, 1.76, 1.6,
      "venom_spine", "664255 b77754 342538 b7453b e9ac60 2c1b2d e8bb44 854349",
      "五层砂岩滩。有股怪味，七条尾巴就藏在附近。等尾刺扎下再靠近。",
@@ -152,8 +154,16 @@ SPECIES = [
      "V. Look through a gap to spot the broad fins. The name and range in the source are unconfirmed."),
     ("city_local", "村里的生骸", "Village Hollow", "ground", 29, 1, 0, .82, 1.38, 1.0,
      "baked_spring_egg", "557174 ead1a2 322733 b56549 f3e2bb 211f36 f6bf74 763d42",
-     "六层。常在村里的街巷、食堂和工房间来往。空手问路，一颗价值珠换烤蛋。别随便动手。",
-     "VI. Goes between homes, workshops and the kitchen. Ask the way empty-handed or trade one pearl for a baked egg."),
+     "六层。常在村里的街巷、食堂和工房间来往。空手问路，拿纸请他画张图。一颗价值珠换烤蛋。别随便动手。",
+     "VI. Goes between homes, workshops and the kitchen. Ask directions empty-handed. Bring paper for a sketch or a pearl for a baked egg."),
+    ("vortex_tidebird", "光流中的鸟影", "Bird in the light current", "flier", 15, 1, 0, 1.15, .92, 1.05,
+     "feather", "283746 8ca7a5 243046 b54b36 f1e1b6 1b1b28 f9a857 5b7a8b",
+     "七层。循血味盘旋。和同伴走散了就抬头看看。进棚包扎，或喂一条岸木鳟让它散开。种名待核。",
+     "VII. Watch for circles over a wounded companion. Dress the wound under cover or offer a trout. Species unconfirmed."),
+    ("goblets_springfish", "温泉里的小鱼", "Hot spring fish", "swimmer", 5, 0, 0, .46, .31, .44,
+     "bone_meal", "397c88 f8f1bc 204055 c6512f fffdef 10233f c6ece0 67b8b6",
+     "四层。穿过小屋的药圃，沿木桥下两级台阶。站在浅水里别动，让小鱼游过来。正式种名待核。",
+     "IV. Beyond the herb racks, take two steps down to the spring. Stand still in the shallows. Species name unconfirmed."),
 ]
 
 
@@ -173,12 +183,12 @@ def material(id_, colors):
             base = bytes.fromhex(colors[panel])
             light = rng.choice([-5, -3, -1, 0, 1, 4, 6])
             alpha = 255
-            if id_ in ("rim_hammerbeak", "goblets_onitsuchibashi", "rim_sakawatari", "fault_madokajack") and panel in (0, 1, 7):
+            if id_ in ("rim_hammerbeak", "goblets_onitsuchibashi", "rim_sakawatari", "fault_madokajack", "vortex_tidebird") and panel in (0, 1, 7):
                 tuft = (u + 3 * (v // 5)) % 7
                 light += 18 if tuft == 3 else -21 if v % 5 == 4 - abs(tuft-3) // 2 else -4
                 if panel == 7 and v % 16 > 11:
                     base = bytes.fromhex(colors[3])
-            elif id_ in ("rim_gankimasu", "sea_hamashirama", "city_mizoujack") and panel in (0, 1, 7):
+            elif id_ in ("rim_gankimasu", "sea_hamashirama", "city_mizoujack", "goblets_springfish") and panel in (0, 1, 7):
                 light += (14, -3, -15)[(v + ((u+v//3) % 4) // 2) % 3]
                 if panel == 0 and (u+v*5) % 31 == 0:
                     base = bytes.fromhex(colors[3])
@@ -295,7 +305,7 @@ def main():
         assert len(colors) == 8
         friendly = id_ in ("city_weaver", "city_cook", "city_local")
         assert (id_ in FOODS) == (damage == 0 or id_ == "city_daiokaburi")
-        product = ("minecraft:" if reward in ("feather", "rabbit", "flint", "stick") else "deepwell:") + reward
+        product = ("minecraft:" if reward in ("feather", "rabbit", "flint", "stick", "bone_meal") else "deepwell:") + reward
         table.append(dict(id=id_, slot=slot, rig=skill, skill=skill, motion=motion, layer=layer,
                           health=hp, armor=armor, damage=damage, width=width, height=height,
                           scale=scale, tint=colors[0], reward=product,
@@ -303,6 +313,9 @@ def main():
         material(id_, colors)
         put(ASSETS / f"models/item/{id_}_spawn_egg.json", {"parent": "minecraft:item/template_spawn_egg"})
         pools = [] if friendly else [dict(rolls=1, entries=[dict(type="minecraft:item", name=product)])]
+        if id_ == 'rim_hammerbeak':
+            pools.append(dict(rolls=1, entries=[dict(type='minecraft:item', name='deepwell:hammerbeak_meat')]))
+            pools.append(dict(rolls=1, entries=[dict(type='minecraft:item', name='deepwell:hammerbeak_skull')]))
         put(RES / f"data/deepwell/loot_tables/entities/{id_}.json", dict(type="minecraft:entity", pools=pools))
         lang(f"entity.deepwell.{id_}", cn, en)
         lang(f"item.deepwell.{id_}_spawn_egg", cn + "刷怪蛋", en + " Spawn Egg")
@@ -336,7 +349,7 @@ def main():
         lang("deepwell.wild.move."+key,cn,en)
     lang("deepwell.wild.carrion", "林冠里有人在喊救命……", "A cry for help from the canopy…")
     lang("deepwell.wild.weaver", "四份绒或两束尾光换一颗珠，棘针换两颗。给我一颗珠，我给你两份断崖丝。拿四份丝来，换一束盖布罗毛。", "Four fluffs or two tails for a pearl. A spine earns two. One pearl buys two silks. Four silks buy one Geburo tuft.")
-    lang("deepwell.wild.cook", "两份盐、三颗蔷子果或一枚煮烤空前蜥蛋，各值一颗珠。鬼锤嘴鸟蛋和盐渍泥草鲳各值两颗。喝汤一碗一颗。", "One pearl for two sea salt, three fruits or a baked spring egg. Two for a dark egg or cured fish. Soup costs one.")
+    lang("deepwell.wild.cook", "两份盐、三颗蔷子果或一枚煮烤空前蜥蛋，各值一颗珠。鬼锤嘴鸟蛋和盐渍泥草鲳各值两颗。一颗买汤，副手带个空玻璃瓶，我就换成果子和水。", "One pearl for two sea salt, three fruits or a baked spring egg. Two for a dark egg or cured fish. One buys soup, or fruit and water with a glass bottle off hand.")
     lang("deepwell.wild.fed","%s 把食物吃光了。","%s finished the food.")
     lang("deepwell.wild.deal", "交出 %s × %s，拿到 %s × %s。", "Paid %s × %s. Received %s × %s.")
     lang("deepwell.wild.restock", "我得再理理货，等 %s 秒就好。", "Give me %s s to sort my stock.")

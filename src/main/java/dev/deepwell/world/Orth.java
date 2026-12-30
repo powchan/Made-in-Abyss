@@ -62,6 +62,8 @@ final class Orth {
         switchback(b,seed);
         seam(b,seed);
         FossilGrove.build(b,seed);
+        RimWalk.build(b,seed);
+        StoneSteps.build(b,seed);
         b.fill(-2,253,-88,2,253,-71,STONE_BRICKS);
         b.fill(-2,254,-88,2,257,-71,AIR);
         b.set(-2,254,-78,Catalog.RIM_SEAL);

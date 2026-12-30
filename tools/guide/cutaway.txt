@@ -43,6 +43,7 @@ diorite 闪长岩
 dirt 泥土
 dripstone_block 滴水石块
 exposed_copper 斑驳的铜块
+exposed_cut_copper 斑驳的切制铜块
 fern 蕨
 flowering_azalea_leaves 盛开的杜鹃树叶
 glass 玻璃
@@ -55,6 +56,7 @@ hanging_roots 垂根
 iron_ore 铁矿石
 jungle_leaves 丛林树叶
 light_gray_terracotta 淡灰色陶瓦
+lightning_rod 避雷针
 moss_block 苔藓块
 mossy_cobblestone 苔石
 mossy_stone_bricks 苔石砖
@@ -71,6 +73,7 @@ packed_ice 浮冰
 pearlescent_froglight 珠光蛙明灯
 pink_tulip 粉红色郁金香
 podzol 灰化土
+polished_andesite 磨制安山岩
 polished_basalt 磨制玄武岩
 polished_blackstone 磨制黑石
 polished_blackstone_bricks 磨制黑石砖

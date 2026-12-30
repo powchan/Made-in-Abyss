@@ -44,14 +44,15 @@ public final class CampScope extends Block {
     }
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
         var held=player.getStackInHand(hand);
-        boolean record=held.isOf(FieldJournal.BOOK);
-        if(!record && !held.isEmpty())return ActionResult.PASS;
+        boolean survey=held.isOf(Catalog.LENS);
+        boolean record=held.isOf(FieldJournal.BOOK)||survey&&player.getInventory().count(FieldJournal.BOOK)>0;
+        if(!record&&!survey&&!held.isEmpty())return ActionResult.PASS;
         if(world.isClient)return ActionResult.SUCCESS;
         if(!(player instanceof ServerPlayerEntity p)||p.isSpectator())return ActionResult.PASS;
         if(p.getItemCooldownManager().isCoolingDown(this.asItem()))return ActionResult.CONSUME;
         p.getItemCooldownManager().set(this.asItem(),16);
         Direction facing=state.get(Properties.HORIZONTAL_FACING);
-        FieldJournal.watch(p,pos,facing,record);
+        FieldJournal.watch(p,pos,facing,record,survey);
         world.playSound(null,pos,SoundEvents.ITEM_SPYGLASS_USE,SoundCategory.BLOCKS,.7f,1.15f);
         return ActionResult.CONSUME;
     }

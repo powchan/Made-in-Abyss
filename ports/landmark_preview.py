@@ -16,7 +16,7 @@ from fetch import CACHE, digest
 DEST=ROOT/'review'/'探窟纪行'
 PACK=DEST/'安装包'
 SITES=('rim','forest','fault','goblets','sea','city','vortex')
-VER='2.2.0-beta.5'
+VER='2.2.0-beta.6'
 
 def save(name,obj):
     (DEST/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n','utf8')
@@ -27,10 +27,14 @@ def package(rows):
         inspect(row)
         with ZipFile(OUT/row['filename']) as archive:
             keys=set(archive.namelist())
-            for file in ('wild/Shallows','world/Landmark','world/FossilCity','wild/AerialHunt','world/HollowVillage','world/LastDive','world/CliffRefuge','ruins/SiteUse',
+            for file in ('wild/Shallows','wild/JournalIndex','world/Landmark','world/FossilCity','wild/AerialHunt','world/HollowVillage','world/LastDive','world/CliffRefuge','ruins/SiteUse',
                          'world/FossilGrove','world/BurialTower','world/FaultMouth','world/SpringRuins','world/WindForest',
-                         'world/Orth','world/CrownWalk','world/Whorl','explore/DivingBellEntity','explore/GondolaEntity',
-                         'wild/ShellLizard','wild/Swoop','explore/MemoryItem','field/ExpeditionWeather'):
+                         'world/Orth','world/CrownWalk','world/ClockMeadow','world/Whorl','explore/DivingBellEntity','explore/GondolaEntity',
+                         'wild/ShellLizard','wild/Swoop','explore/MemoryItem','field/ExpeditionWeather',
+                         'world/RimWalk','world/BeakRoost','world/RootShaft','world/RefugeSpring','world/LightTide',
+                         'wild/Bait','wild/BeakFlight','wild/NestGuard','wild/SpringSchool','wild/TideFlock',
+                         'explore/BeakNest','explore/BeakSkull','explore/Dressing','explore/OldPaving','explore/VibrationLamp',
+                         'explore/VillageMap','client/VillageSheet','client/SpringColour'):
                 assert f'dev/deepwell/{file}.class' in keys
             assert 'deepwell-site-fauna.json' in keys
             assert b'containsLandmarks' in archive.read('dev/deepwell/world/Landform.class')
@@ -50,8 +54,11 @@ def package(rows):
                 assert b'minecraft:copper_ingot' in archive.read(loot)
             for name in ('relay','deep_relay','calling_bell','rim_token','city_arm','vortex_trophy'):
                 assert not any(k.endswith('/'+name+'.json') and k.startswith('data/deepwell/recipe') for k in keys),name
-            for name in ('city_turbinid','rim_crimsonjaw','city_mist'):
+            for name in ('city_turbinid','rim_crimsonjaw','city_mist','rim_hammerbeak','goblets_springfish','vortex_tidebird'):
                 assert f'assets/deepwell/textures/entity/{name}.png' in keys
+            for item in ('stone_lamp_hat','kelp_bait','village_map','ritual_crystal','field_dressing',
+                         'hammerbeak_nest','hammerbeak_skull','adjustment_lens','miso_stick','riko_soup','smoked_gankimasu_liver'):
+                assert f'assets/deepwell/models/item/{item}.json' in keys
             for layer in SITES:
                 assert f'assets/deepwell/models/item/{layer}_imprint.json' in keys
                 assert f'assets/deepwell/blockstates/{layer}_landmark.json' in keys
@@ -71,7 +78,7 @@ def suites():
     import xml.etree.ElementTree as ET
     checked={}
     tests=sorted((ROOT/'build/test-results/test').glob('TEST-*.xml'))
-    for kind,files,minimum in [('unit',tests,44),('gameTest',[ROOT/'build/gametest.xml'],90)]:
+    for kind,files,minimum in [('unit',tests,46),('gameTest',[ROOT/'build/gametest.xml'],111)]:
         checked[kind]=[]
         for xml in files:
             doc=ET.parse(xml)
@@ -102,7 +109,7 @@ def result(row,record):
     return dict(row,result='pass',diagnostics=[],events=events,closed_save=inspect_save(record))
 
 
-def report(rows,cases=None,link_test=False):
+def report(rows,cases=None,link_test=False,photos=False):
     previous=json.loads((DEST/'安装包校验.json').read_bytes())
     assert [r['sha256'] for r in rows]==[r['sha256'] for r in previous['checked']]
     for row in rows:
@@ -120,10 +127,12 @@ def report(rows,cases=None,link_test=False):
     tests=suites()
     out=dict(version=VER,archive_count=len(rows),server=servers,suites=tests,round_trip_clients=clients)
     if cases:
-        from field_cases import checks
+        from field_cases import checks, published_frames
         from field_bench import results as timings
         from section_probe import verification as section_check
         out['additional_play']=checks(cases)
+        if photos:
+            out['field_photos']=published_frames(cases,out['additional_play'])
         out['terrain_sample']=section_check(cases)
         out['timings']=timings()
         out['scope']=[
@@ -152,6 +161,7 @@ Made in Abyss　v{VER}　Minecraft Java 版非官方同人模组
 
 2. 第一次下井，主手拿星之罗盘，在主世界站稳后朝空气右键。找木桥尽头两盏灯之间的绳子。
    想走得更远，打开《七层探窟手记.html》。能查 Y 坐标、出没层、配方、返程代价和安装包的校验值。
+   想在一层多待一会儿？看「跟锤嘴鸟找巢」和「在瀑布边煮莉可汤」。
    点「大穴剖面」，选一层看看实物。两张图都取自种子 750714 拍摄存档，坐标只供参考。
    手机上可以打开《入门手册.pdf》。目录能跳页，第 17 页讲回家，第 18 页查遗物。
    图片和教程都能离线看。要打开发布页、下载依赖或查看原作网页才需要联网。
@@ -178,8 +188,10 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step',choices=['package','report'])
     parser.add_argument('--field-cases',type=Path,help='Check extra play profiles and attach both timing runs')
+    parser.add_argument('--photos',action='store_true',help='Check release photographs against the original client PNGs')
     parser.add_argument('--link-test',action='store_true',help='Attach all four local multiplayer profiles after --field-cases')
     option=parser.parse_args()
+    if option.photos and not option.field_cases:parser.error('--photos requires --field-cases')
     if option.link_test and not option.field_cases:parser.error('--link-test also requires --field-cases')
     if option.field_cases and option.step!='report':parser.error('Extra verification is for report only')
     if option.step=='package':
@@ -187,4 +199,4 @@ if __name__=='__main__':
         assert len(rows)==32
         package(rows)
     else:
-        report(catalog(),option.field_cases,option.link_test)
+        report(catalog(),option.field_cases,option.link_test,option.photos)

@@ -25,7 +25,7 @@ import static java.lang.Math.*;
  */
 public final class ExpeditionWeather {
     private int silk,trap,nextScent,nextSwarm,storm,resonance,grace;
-    private boolean inCover,windy,wading;
+    private boolean inCover,windy,wading,blood;
     final Inversion inversion=new Inversion();
 
     // A brief headwind along the exposed spans. A player can crouch or
@@ -174,14 +174,19 @@ public final class ExpeditionWeather {
         if(inPool&&!wading)FieldBlock.say(p,"still");
         wading=inPool;
 
-        if(layer==Stratum.GOBLETS&&feet.isOf(Catalog.FALSE_BLOOM)&&p.age>=nextSwarm){
+        if((layer==Stratum.GOBLETS||layer==Stratum.CITY)&&feet.isOf(Catalog.FALSE_BLOOM)&&p.age>=nextSwarm){
             nextSwarm=p.age+480;
             if(normal)Ecology.disturb(w,p,pos);
         }
         if(layer==Stratum.VORTEX){
+            if(p.age%60==0){
+                boolean noticed=dev.deepwell.wild.TideFlock.gather(w,p);
+                if(noticed&&!blood)FieldBlock.say(p,"birds");
+                blood=noticed;
+            }
             inversion.tick(w,p,pos);
             if(!inversion.inside()&&below.isOf(Catalog.ORGAN))echo(w,p);
-        }
+        }else blood=false;
         if(p.age>=nextScent && (layer==Stratum.FAULT||layer==Stratum.SEA)){
             nextScent=p.age+35;
             long seed=Surveyor.seed(w);

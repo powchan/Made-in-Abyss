@@ -86,6 +86,45 @@ h1 { color:white; font-size:clamp(3.05rem,5.07vw,4.87rem); letter-spacing:.055em
          background:#19394dd1; border-radius:4px; color:#fffcf2; font-size:.75rem; letter-spacing:.04em;
          padding:5px 12px }
 .stamp:hover { color:white; background:var(--blue) }
+/* Version directory and dated entries stay readable in both file and web editions. */
+.revisionMap { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px;
+  border:1px solid var(--line); background:var(--line); border-radius:8px; overflow:hidden; margin-top:1.6rem }
+.revisionMap a { padding:.82rem 1.1rem; background:var(--white); color:var(--ink); display:flex;
+  align-items:baseline; gap:.8rem; flex-wrap:wrap; row-gap:0; line-height:1.65 }
+.revisionMap b { font-size:.94rem; font-variant-numeric:tabular-nums; color:var(--blue) }
+.revisionMap a:first-child b { color:var(--red) }
+.revisionMap a:hover,.revisionMap a:focus-visible { background:var(--mist); outline-offset:-4px }
+.leaf .dateNote { margin:.6rem 0 0; color:var(--mute); font-size:.87rem }
+.leaf .revision { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem .85rem;
+  margin:2.6rem 0 0; scroll-margin-top:.75rem; border-top:1px solid var(--line); padding-top:1.3rem }
+.leaf .revision::before { display:none }
+.revision a { color:var(--strong) }
+.revision .issue { display:block; font:600 .97rem/1.8 var(--num); color:var(--blue); letter-spacing:.02em }
+.revision .latestNote { line-height:1.7; font:600 .8rem/1.7 var(--sans); padding:1px .5em; color:var(--white);
+  background:var(--red); border-radius:4px; align-self:flex-end; margin-bottom:.14rem }
+.revision time { margin-left:auto; font:normal .95rem/1.7 var(--num); color:var(--mute) }
+.revision a:hover,.revision:target a,.revision:focus a,.revision:target .issue { color:var(--red) }
+.revision:focus { outline:none }
+.revision:focus-visible a { text-decoration:underline; text-underline-offset:.17em }
+.leaf .changes ul { margin:1.25rem 0; padding-left:1.16em }
+.leaf .changes li { margin-bottom:.85rem }
+.leaf .migration { background:var(--mist); padding:.8rem 1.05rem; border-left:3px solid var(--blue);
+  border-radius:0 5px 5px 0; font-size:.96rem }
+.leaf .backList { display:inline-block; font-size:.88rem; padding:.22rem 0 }
+@media (max-width:1100px) {
+  .tabs { gap:clamp(12px,1.65vw,18px) }
+  .revisionMap a { gap:.1rem .65rem; padding:.7rem .95rem }
+}
+@media (max-width:740px) {
+  .revisionMap { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .revisionMap a { display:block }
+  .revisionMap b { display:block }
+  .leaf .revision { gap:.2rem .6rem; align-items:baseline; margin-top:1.8rem }
+  .revision time { width:100%; margin:0; font-size:.84rem }
+  .revision .latestNote { align-self:auto; margin-bottom:0 }
+  .revision .issue { font-size:.92rem }
+  .leaf .migration { padding:.7rem .9rem }
+}
 .quick { display:grid; grid-template-columns:repeat(3,1fr); padding:31px 0; border-bottom:1px solid var(--line) }
 .quick a { gap:18px; padding:0 clamp(16px,3.5vw,58px); line-height:1.55; color:var(--ink) }
 .quick a:first-child { padding-left:0 }
@@ -95,6 +134,31 @@ h1 { color:white; font-size:clamp(3.05rem,5.07vw,4.87rem); letter-spacing:.055em
 .quick small { display:block; font-size:.88rem; margin-top:.1rem; color:var(--mute) }
 .quick b { font-size:1.12rem; letter-spacing:.035em }
 .quick .pixel { width:44px; height:44px }
+.daybook { padding:25px 0 26px; border-bottom:1px solid var(--line) }
+.daybook h2 { margin:0 0 16px; font:700 1.32rem/1.45 var(--serif); color:var(--strong) }
+.daybook>div { display:grid; gap:12px 4px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.daybook a { color:var(--ink); display:flex; gap:14px; align-items:center; line-height:1.55; padding:5px 0 }
+.daybook a:hover b,.daybook a:focus b { color:var(--red); text-decoration:underline; text-underline-offset:.22em }
+.daybook b { font-size:1.04rem }
+.daybook small { display:block; font-size:.89rem; color:var(--mute) }
+.daybook img.pixel { width:34px; height:34px }
+.detours { display:flex; flex-wrap:wrap; column-gap:23px; row-gap:7px; font-size:.92rem; margin:18px 0 26px }
+.detours a { border-bottom:1px dotted var(--blue) }
+.detours span { font-weight:bold; color:var(--red) }
+.leaf h3[data-stop] { scroll-margin-top:.5rem }
+.leaf h3[data-stop]:focus { outline:none; color:var(--red) }
+.leaf h3[data-stop] a { color:inherit }
+.leaf h3[data-stop] a:hover,.leaf h3[data-stop]:target a { color:var(--red) }
+@media (max-width:810px) { .daybook>div { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (max-width:540px) {
+  .daybook { padding:19px 0 }
+  .daybook>div { gap:10px 8px }
+  .daybook a { gap:6px; padding:2px 0 }
+  .daybook img.pixel { width:23px; height:23px }
+  .daybook small { font-size:.79rem }
+  .daybook b { font-size:.9rem }
+}
+@media (max-width:374px) { .daybook>div { grid-template-columns:1fr } .daybook small { display:inline; margin-left:.8em } }
 .quick i { margin-left:auto; font:1.25rem var(--sans); color:#698595 }
 /* Section cutaway and waypoints */
 .contents { margin-top:56px; display:grid; grid-template-columns:.36fr .64fr; gap:clamp(42px,5vw,78px) }
@@ -293,7 +357,9 @@ html:not(.reading) :is(.searchBtn,.atY,.estimate,.filter,#more,.findbox) { displ
   .depth { grid-template-columns:34px 1fr auto 17px; gap:9px }
   .depth span { font-size:.82rem }
   .reader { display:block; max-width:780px; padding-top:24px }
-  .reading #openMenu { display:block; margin-left:auto; padding:.4rem 0 }
+  .reading #openMenu { display:flex; align-items:center; margin-left:auto; padding:10px 5px; gap:6px; font-size:.94rem }
+  .reading #openMenu:not([hidden])+.searchBtn { margin-left:0 }
+  .reading #openMenu[aria-expanded="true"] { color:var(--red) }
   .reading .toc { display:none; position:fixed; inset:var(--bar) 0 auto; z-index:4; background:var(--white);
                   padding:13px 22px 24px; max-height:calc(90dvh - var(--bar)); box-shadow:0 13px 22px #1b384228 }
   .reading .toc.open { display:grid; grid-template-columns:1fr 1fr }
@@ -332,7 +398,9 @@ html:not(.reading) :is(.searchBtn,.atY,.estimate,.filter,#more,.findbox) { displ
   footer { padding:28px 0 }
 }
 @media (max-width:555px) {
-  .searchBtn span,.searchBtn kbd,.get span { display:none }
+  .searchBtn span,.searchBtn kbd,.get span,#openMenu span { display:none }
+  .bar .wordmark { margin-right:0 }
+  .reading #openMenu { padding:10px 8px }
   .wordmark { gap:6px }
   .wordmark img { width:30px; height:30px }
   .wordmark b { font-size:1.18rem }
@@ -389,7 +457,9 @@ html:not(.reading) :is(.searchBtn,.atY,.estimate,.filter,#more,.findbox) { displ
   .atY a { width:100%; margin:.19rem 0 0 }
   .depth { gap:1px 7px }
   .heroLinks a { padding:.73rem .82rem }
-  .bar { gap:5px }
+  .bar { gap:4px }
+  .bar:has(#openMenu:not([hidden])) .wordmark img { display:none }
+  .reading #openMenu,.searchBtn { padding:11px 8px }
   .quick b { font-size:.88rem }
   .toc i { margin-right:6px }
   .quick a { padding:0 3px }

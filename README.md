@@ -1,24 +1,39 @@
 # Made in Abyss · 来自深渊
 
-**[下载最新版 · 2.2.0-beta.5「探窟纪行」](https://github.com/powchan/Made-in-Abyss/releases/latest)**　[看实拍，跟着走一趟](https://powchan.github.io/made-in-abyss/wiki/)　[逐格看大穴剖面](https://powchan.github.io/made-in-abyss/wiki/#cutaway)　[下载 20 页手册](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.5/Made-in-Abyss-2.2.0-beta.5-Guide.pdf)　[查设定出处](docs/canon-review.md)　[安装与升级](#安装与升级)
+**[下载最新版 · 2.2.0-beta.6「风车与石灯」](https://github.com/powchan/Made-in-Abyss/releases/latest)**　[看实拍，跟着走一趟](https://powchan.github.io/made-in-abyss/wiki/)　[更新日志](https://powchan.github.io/made-in-abyss/wiki/#changelog)　[逐格看大穴剖面](https://powchan.github.io/made-in-abyss/wiki/#cutaway)　[下载 32 页手册](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.pdf)　[查设定出处](docs/canon-review.md)　[安装与升级](#安装与升级)
 
 一个给 Minecraft Java 版做的非官方同人模组，支持 Fabric 和 Forge。主世界照常玩，攒到一颗钻石就能动手做星之罗盘。站在家门口用它，落脚处是奥斯的吊架。往井里看，你脚下有整整七层。
 
-头一回去，不妨只走到吊篮底。顺着小桥找到月纹土，刷出一件遗物，回家鉴定成太阳玉。下次带它回来，试试从吊篮另一头爬进树冠。想走得更远，可以自己挂绳，把二层的树屋、三层的横穴和四层的小屋连成一条回家的路。
+头一回去，不妨只走到吊篮底。顺着小桥找到月纹土，刷出一件遗物，回家鉴定成太阳玉。下次进井，拿它右键，趁着 22 秒的夜视看看吊篮另一头的树冠。想走得更远，可以自己挂绳，把二层的树屋、三层的横穴和四层的小屋连成一条回家的路。
 
 **一座大穴，一张连续的地图。** 你从村庄出发，同伴从海边出发，能在同一扇门前碰头。回去时，各自回到原来的地方。这里是独立的维度，七层上下相连，跨层不传送。可以在层界上盖房、修桥、凿出一条竖井。没人派发任务，也没有必须打倒的层主。
 
 > **下六层前，先把回程的东西留好。** 从七层回五层，每人至少两件一级或特级遗物。只放在包里没有用，要在上升前自己消耗。五层的白笛能开下潜舱，救不了忘记献遗物的人。[具体操作和补救办法](#六七层怎么回来)
 
-[完整离线包](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.5/Made-in-Abyss-2.2.0-beta.5-Guide.zip)里有 32 个安装包、图解手册、可搜索的离线 Wiki 和校验表。解压后先打开《入门手册.html》，只把你选中的那个 JAR 放进游戏。也可以单独[看实测数据](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.5/Made-in-Abyss-2.2.0-beta.5-Verification.json)。
+[完整离线包](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.zip)里有 32 个安装包、32 页图解手册、可搜索的离线 Wiki 和校验表。解压后先打开《入门手册.html》，只把你选中的那个 JAR 放进游戏。也可以单独[看实测数据](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Verification.json)。
 
 ![奥斯的吊架与井口，游戏内实拍](docs/field/orth.png)
 
+## 从风车下走到瀑布边
+
+带一颗金粒、一把小麦种子和一个碗。进井后面朝大穴，往左沿铜线走到升降机，先别下去。继续过桥，等你看见整座风车，就到星见之丘了。沿石阶下到瀑布，看看亭子旁边那棵矮树上住着谁。
+
+| 在星见之丘回头看 | 一层的缆车 | 在瀑布边煮汤 |
+| --- | --- | --- |
+| [![风车](docs/field/quay-windmill.jpg)](https://powchan.github.io/made-in-abyss/wiki/#rim/wind) | [![回到栈道](docs/field/quay-ascent.jpg)](https://powchan.github.io/made-in-abyss/wiki/#rim/wind) | [![汤滚了，下味噌](docs/field/pot-miso.jpg)](https://powchan.github.io/made-in-abyss/wiki/#rim/kitchen) |
+
+- **想先找亮晶晶的东西**，递一颗普通金粒给[锤嘴鸟](https://powchan.github.io/made-in-abyss/wiki/#rim/nest)。循着金光找到巢，空手取回金粒，留意草底下的碎片。喂小麦种子得绒羽，带到亭子里引火。
+- **想请同伴喝一碗热汤**，去[石之方舟下钓岸木鳟](https://powchan.github.io/made-in-abyss/wiki/#rim/water)。把鱼和永恒香果一起下锅，化开棒味噌，关火再加赛诺娜香草。[盛出莉可汤](https://powchan.github.io/made-in-abyss/wiki/#rim/kitchen)，鱼肝记得熏好带走。
+- **想留一本生物志**，带镜片去[二层的监视基地](https://powchan.github.io/made-in-abyss/wiki/#forest/lens)。在[三层的果洞](https://powchan.github.io/made-in-abyss/wiki/#fault/roots)留意毯毯鼠，穿过四层小屋的药圃，等[温泉里的小鱼](https://powchan.github.io/made-in-abyss/wiki/#goblets/spring)靠近。
+- **约好一起下深层**，到[五层玻璃廊](https://powchan.github.io/made-in-abyss/wiki/#sea/crystal)收结晶，进[六层的生骸村](https://powchan.github.io/made-in-abyss/wiki/#city/map)拿纸换地图。出村面朝井心，往左找[两座钟塔](https://powchan.github.io/made-in-abyss/wiki/#city/towers)。顺着铜线绕过花田，就能走到营地。七层走散了，留意光带旁的鸟影。[准备清水和敷料](https://powchan.github.io/made-in-abyss/wiki/#vortex/care)，约在岩棚下碰头。上升前各自检查回程遗物。
+
 ## 安装与升级
 
-1. 在启动器里确认实例的 **Minecraft 完整版本号** 和加载器。到 [最新版的附件列表](https://github.com/powchan/Made-in-Abyss/releases/latest) 选对应的 JAR。比如 1.20.1 的 Forge 玩家选 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.5.jar`。
+1. 在启动器里确认实例的 **Minecraft 完整版本号** 和加载器。到 [最新版的附件列表](https://github.com/powchan/Made-in-Abyss/releases/latest) 选对应的 JAR。比如 1.20.1 的 Forge 玩家选 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.6.jar`。
 2. 对照[版本清单](ports/versions.json)选环境。1.19 至 1.20.4 使用 Java 17，1.20.5 至 1.21.4 使用 Java 21。清单中 1.20.5 和 1.21.2 只有 Fabric。[Forge](https://files.minecraftforge.net/) 实例只需模组本体，[Fabric](https://fabricmc.net/use/installer/) 还需安装匹配的 [Fabric API](https://modrinth.com/mod/fabric-api)。
 3. 退出游戏或停服，把 JAR 放进这个实例的 `mods` 目录。同一实例只留一个版本。联机时客户端和服务端使用相同的游戏版本、加载器及模组版本。进新世界后，可以先在创造栏搜索「星之罗盘」。
+
+**旧区块不自动重建。** 之前生成的井口不会凭空长出风车。想沿图走完整条路，建议另开世界，旧档照旧保留。
 
 **升级前备份整个存档和配置，先用副本试。** 尽量保持游戏版本和加载器不变，只替换模组 JAR。旧世界加载时可能提示实验性设置，可以选「创建备份并加载」。若提示缺少注册项或数据包，先退出核对安装。回退版本请恢复备份。卸载前先让所有人回主世界，移除模组会影响维度及其中的物品和建筑。
 
@@ -48,6 +63,8 @@
 5. **爬回来。** 站进绳子，按住跳跃，脚到桥面的高度再朝街道走。空手右键来时的锚门。出口被堵时，先把主副手都腾空，在深渊侧潜行右键原门，尝试回到主世界出生点附近。
 6. **认出太阳玉。** 主手拿月纹出土物，副手留空，右键遗物鉴定台。日纹会开出星之罗盘，已经有一只的话可以先收好。鉴定时副手放一片鸣纹碎片，会消耗碎片把日月结果对调。
 
+**在家里用太阳玉。** 放到遗物展台上，它能把屋子照亮。空手再点一下取回来。手持右键的夜视只在深渊生效。
+
 还有时间就走吊篮另一头。顺着石阶往上，在大树的空心树冠里再吹一次。那边另有两块土，主桥上的土用完也有东西可挖。赤笛只能找同层、已加载、48 格内仍可刷的遗物土。算距离时也算高度，没回声就换个落脚点。
 
 一层的亮丝边蹲着走。赤红裂口蛇只可能在一层底部的 Y 192 到 205 一带误入，你不先动手，它不会追着打。要当心的是崖边的落差，刚学会挂绳时别直接跳下去。
@@ -63,7 +80,7 @@
 | Ⅲ 大断层　0～95 | 悬壁船骸 | 弱者之道 | 一份断崖丝在船上换十六节绳，另留一份做月笛。走横穴贴树根下坡，到岩窗就停，留意圆雀的翼膜。 |
 | Ⅳ 巨人之杯　−96～−1 | 娜娜奇的隐居小屋 | 不屈之花的花园 | 带净棘兰叶点诊疗台解毒。取日轮棱晶，刷出日月一对，鉴定成幽光眼镜和断铁剪，留给回程。 |
 | Ⅴ 亡骸之海　−192～−97 | 前线基地 · 伊多前线 | 悬湖冰缘 | 取骸海盐做黑笛，鉴定月纹认出命响之石。刻好自己的白笛，再到祭坛乘下潜舱。 |
-| Ⅵ 不归之都　−288～−193 | 生骸村 · 伊路布鲁 | 旧都热泉 | 沿岸边的石道下到热泉，先躲铁雨，再辨拟水。沿低处的路去村里歇脚。要找回想器，去探窟队营地翻行囊。 |
+| Ⅵ 不归之都　−288～−193 | 生骸村 · 伊路布鲁 | 旧都热泉 | 沿岸边的石道下到热泉，先躲铁雨，再辨拟水。进村歇脚。离村时左转，沿铜线经过两座钟塔，绕开藏着永伪虫的花田，在营地翻行囊。 |
 | Ⅶ 尽头之漩　−384～−289 | 观测崖 | 旋涡骨脊 | 在测标上拓印。方向错乱时握住探窟绳潜行，或绕白骨下的低洞。动身上行之前先献遗物。 |
 
 **绳子在三层停住，先别拆。** 罗盘指出的井心有时会被石梁穿过。站稳以后横走几格，给旧绳做个记号，在桥边新挂一根接着往下走。[换绳和回程](https://powchan.github.io/made-in-abyss/wiki/#climb)
@@ -98,7 +115,7 @@
 
 三根线在工作台排成一竖列，得八节探窟绳。把第一节挂在完整方块底下。手持余下的绳，对着已挂好的绳段右键，每次从绳尾接长一格。先接到能落脚的地方再下去。贴绳按住潜行能停在半空，按住跳跃往上爬。
 
-拿着力场测绘仪能看高度、力场和负荷。右键勘测，同一根绳上也要比较脚下、上方六格和十二格的读数。头顶那段太强，就在这里修平台，沿外壁平移一段再测。主手拿测绘仪潜行右键，翻开 **33 页探窟手册**。左右键翻页，数字键 1 到 6 选章，第 19 页能直接跳到某层。
+拿着力场测绘仪能看高度、力场和负荷。右键勘测，同一根绳上也要比较脚下、上方六格和十二格的读数。勘测图会保留约六秒。上方的 Y 跟着你走，下方的 Y 是刚才测量的位置。头顶那段太强，就在这里修平台，沿外壁平移一段再测。主手拿测绘仪潜行右键，翻开 **44 页探窟手册**。左右键翻页，数字键 1 到 6 选章，第 19 页能直接跳到某层。
 
 默认净爬升超过 3.5 格后才开始累积负荷，每满 6 点发作一次。停在同一高度 30 个游戏刻，通常约 1.5 秒，或从最高点降下 1.75 格，能把负荷清空。已经出现的症状要等它自己退去。第一层会反胃，第二层还会虚弱和挖掘疲劳。三层有幻视和幻听，四层会出血，五层会短暂失感，连仪表也看不清。下潜、平走和原地反复跳都不会叠加上升负荷。
 
@@ -128,13 +145,13 @@
 
 打开[生物志](https://powchan.github.io/made-in-abyss/wiki/#life)，按所在层筛选，选一张和你刚才看见的最像的小图。点进条目能看出没地点，点第二次能看游戏里的整页图鉴。[龙鬃螺鸩](https://powchan.github.io/made-in-abyss/wiki/#life/city_turbinid)和[大霞](https://powchan.github.io/made-in-abyss/wiki/#life/city_mist)都在六层，先认清哪一个会从空中洒下毒鳞，再决定往哪儿躲。
 
-已经见过的可以在网页上自己勾掉。[遗物图鉴](https://powchan.github.io/made-in-abyss/wiki/#finds)也有同样的清单。勾选进度保存在当前浏览器里。要登记到游戏存档，拿生物志对准 32 格内的生物，潜行右键。
+已经见过的可以在网页上自己勾掉。[遗物图鉴](https://powchan.github.io/made-in-abyss/wiki/#finds)也有同样的清单。勾选进度保存在当前浏览器里。要登记到游戏存档，拿生物志对准 32 格内的生物，潜行右键。站直再右键翻书，按左右方向键换层，上下方向键选生物。要找旧存档里的记录，点下方的「旧档附录」。
 
 ## 原作与改编
 
-[逐层核对表](docs/canon-review.md)把[竹书房分层指南](https://www.takeshobo.co.jp/sp/made-in-abyss/abyss_guide/index.html)、漫画各卷的公开介绍、[动画官网](https://miabyss.com/)和二手整理分开标出。未能直接核实的细节标作待核。含后续情节。星之罗盘直达、每层 96 格、可带回来的七层地图、献遗物保回程和在主世界复原，都是这款模组的规则。七层有观测崖，原作仍未交代大穴的底部。
+[逐层核对表](docs/canon-review.md)把[竹书房分层指南](https://www.takeshobo.co.jp/sp/made-in-abyss/abyss_guide/index.html)、[漫画各卷的公开试阅和介绍](docs/canon-review.md#第九话那锅汤为什么最后才放香草)、[动画官网](https://miabyss.com/)和二手整理分开标出。未能直接核实的细节标作待核。含后续情节。星之罗盘直达、每层 96 格、可带回来的七层地图、献遗物保回程和在主世界复原，都是这款模组的规则。七层有观测崖，原作仍未交代大穴的底部。
 
-目前在野外和据点能遇到 **28 种生物**，另有 68 个旧档图鉴位。另计 5 种非生物实体。模组以建筑、动物行为和玩家操作表现故事里的地点，未复刻剧情角色。[登记清单](docs/registry-audit.tsv)含方块、道具、战利品、配方、旧档项和出处。Guide 压缩包中的《设定对照》可按层、类别和名字筛选。
+目前在野外和据点能遇到 **30 种生物**，另有 68 个旧档图鉴位。另计 5 种非生物实体。模组以建筑、动物行为和玩家操作表现故事里的地点，未复刻剧情角色。[登记清单](docs/registry-audit.tsv)含方块、道具、战利品、配方、旧档项和出处。Guide 压缩包中的《设定对照》可按层、类别和名字筛选。
 
 ## 配置
 
@@ -152,7 +169,7 @@
 
 ## 从源码构建与复测
 
-1.20 及之后的构建含 531 个方块、918 个物品条目（含 88 个刷怪蛋）、96 个生物登记项和 832 条合成、烹饪与切石等配方。1.19 系列另外提供探窟刷和它的配方。注册数包含为兼容旧档保留的内容。旧机关大厅、野外工坊和原创层主已退出正常生成流程。
+1.20 及之后的构建含 539 个方块、944 个物品条目（含 90 个刷怪蛋）、98 个生物登记项和 845 条合成、烹饪与切石等配方。1.19 系列另外提供探窟刷和它的配方。注册数包含为兼容旧档保留的内容。旧机关大厅、野外工坊和原创层主已退出正常生成流程。
 
 基础开发环境为 Minecraft 1.20.4 Fabric、JDK 17、Gradle Wrapper 8.9、Fabric Loom 1.7.4。资源已随源码附上。首次构建需要联网下载依赖。以下命令在仓库根目录用 PowerShell 执行，其他系统可将 Gradle 命令换成 `./gradlew`。
 

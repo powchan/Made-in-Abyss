@@ -81,8 +81,8 @@ def keys(name,s,version,loader):
     if name=='DigBlock':
         s=s.replace('Settings.create()', 'Settings.create()'+bid(local('"relic_bed_" + layer.id')))
     if name=='Gear':
-        s=s.replace('var settings=new Item.Settings()','var settings=new Item.Settings()'+item('band.id(k)'))
-    fixed={'GeburoItem':'"geburo_tuft"','MemoryItem':'"recollection"','FindItem':'"sealed_relic"','BalloonItem':'"mail_balloon"','WhistleItem':'color+"_whistle"',
+        s=s.replace('var settings=new Item.Settings()','var settings=new Item.Settings()'+item('gearId(k)'))
+    fixed={'Bait':'"kelp_bait"','GeburoItem':'"geburo_tuft"','MemoryItem':'"recollection"','VillageMap':'"village_map"','FindItem':'"sealed_relic"','BalloonItem':'"mail_balloon"','WhistleItem':'color+"_whistle"',
            'RelicItem':'relic.id','FieldJournal':'"field_journal"','Surveyor':'"ruin_chart"'}
     if name in fixed:
         s=s.replace('WhistleItem(int rank)', 'WhistleItem(int rank,String color)')
@@ -171,7 +171,7 @@ def render(name,s,version):
 
 def blocks(name,s):
     s=s.replace('Block block, BlockPos from, boolean notify','Block block, net.minecraft.world.block.WireOrientation from, boolean notify')
-    if name in ('PotBlock','RopeBlock'):
+    if name in ('PotBlock','BeakSkull','RopeBlock'):
         def neighbor(m):
             return '''getStateForNeighborUpdate(BlockState state, net.minecraft.world.WorldView world,
             net.minecraft.world.tick.ScheduledTickView ticks, BlockPos pos,
@@ -230,6 +230,10 @@ def modern_items(s):
 
 def adapt(name,s,version,loader):
     s=s.replace('net.minecraft.client.option.ParticlesMode', 'net.minecraft.particle.ParticlesMode')
+    if name=='CompassView':
+        s=s.replace('d.drawTexture(PLATE,','d.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,PLATE,')
+    if name=='VillageSheet':
+        s=s.replace('d.drawTexture(SHEET,','d.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,SHEET,')
     s=blocks(name,s)
     s=mobs(name,s,version)
     s=modern_items(s)

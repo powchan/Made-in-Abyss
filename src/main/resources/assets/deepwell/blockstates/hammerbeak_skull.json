@@ -1,0 +1,46 @@
+{
+  "variants": {
+    "meal=0,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull"
+    },
+    "meal=0,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_rack"
+    },
+    "meal=1,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull_1"
+    },
+    "meal=1,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_1_rack"
+    },
+    "meal=2,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull_2"
+    },
+    "meal=2,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_2_rack"
+    },
+    "meal=3,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull_3"
+    },
+    "meal=3,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_3_rack"
+    },
+    "meal=4,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull_4"
+    },
+    "meal=4,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_4_rack"
+    },
+    "meal=5,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull_5"
+    },
+    "meal=5,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_5_rack"
+    },
+    "meal=6,rack=false": {
+      "model": "deepwell:block/hammerbeak_skull_6"
+    },
+    "meal=6,rack=true": {
+      "model": "deepwell:block/hammerbeak_skull_6_rack"
+    }
+  }
+}

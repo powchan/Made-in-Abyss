@@ -130,7 +130,7 @@ def configure(wd):
     return f'{HOST}:{port}'
 
 
-def launch(wd,name,n,v,args,local):
+def launch(wd,name,n,v,args,local,*,after_title=False):
     cwd=wd/name
     root=wd/f'round-{n}'
     common=['-Xmx3072m','-XX:ActiveProcessorCount=4','-Djava.net.preferIPv4Stack=true',
@@ -144,7 +144,12 @@ def launch(wd,name,n,v,args,local):
         values=[*common,'-Dfml.earlyprogresswindow=false','-Dforge.logging.console.level=info',
                 '-Ddeepwell.player='+name,*args[name],'--gameDir',str(cwd),'--assetsDir',str(ASSETS),
                 '--assetIndex',asset_name(v),'--username',name,'--version',v,'--accessToken','0',
-                '--width','960','--height','540','--quickPlayMultiplayer',local]
+                '--width','960','--height','540']
+        if after_title:
+            assert local.startswith(HOST+':') and v==GAMES['forge']
+            values.insert(0,'-Ddeepwell.joinAfterTitle='+local)
+        else:
+            values.extend(['--quickPlayMultiplayer',local])
     (cwd/'link.args').write_text('\n'.join('"'+a.replace('\\','\\\\').replace('"','\\"')+'"' for a in values)+'\n','utf8')
     java=jdk(configs()[v]['java'])/'bin/java'
     startup=None

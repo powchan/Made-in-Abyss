@@ -54,6 +54,7 @@ public final class CavePlant extends PlantBlock {
         if (!state.get(RIPE) || !player.canModifyBlocks() || !world.canPlayerModifyAt(player,pos)) return ActionResult.PASS;
         if (!world.isClient) {
             if(!world.setBlockState(pos, state.with(RIPE, false), NOTIFY_LISTENERS))return ActionResult.FAIL;
+            if(this==Catalog.FLOWER)player.getInventory().offerOrDrop(new ItemStack(Catalog.SPICE));
             player.getInventory().offerOrDrop(this == Catalog.BUSH ? new ItemStack(Catalog.BERRY, 2)
                     : this == Catalog.NEST ? new ItemStack(Catalog.EGG)
                     : this == Catalog.THERMAL ? new ItemStack(Catalog.SPRING_EGG)

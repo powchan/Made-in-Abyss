@@ -19,7 +19,7 @@ public final class Ecology {
     public static final int CARRION=0,ORB=1,LUREFIN=2,WEAVER=3,COOK=4,DRAGON=5,JAW=6,MIST=7;
     public static final int HAMMER=8,TROUT=9,SNARE=10,ROHANA=11,OTTO=12,MONKEY=13,JACK=14,MOUSE=15;
     public static final int BEAR=16,ONI=17,SWARM=18,STINGER=19,HAMA=20,MIZOU=21,GIANT=22;
-    public static final int YADONE=23,DAIO=24,SAKA=25,AMA=26,EDU=27,LOCAL=28;
+    public static final int YADONE=23,DAIO=24,SAKA=25,AMA=26,EDU=27,LOCAL=28,FLOCK=29,BATHER=30;
 
     static boolean byThreads(ServerWorld w,BlockPos origin){
         for(var p:BlockPos.iterateOutwards(origin,3,1,3)){

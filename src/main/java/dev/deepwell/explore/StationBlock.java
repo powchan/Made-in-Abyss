@@ -37,7 +37,8 @@ public final class StationBlock extends Block {
         if (!(user instanceof ServerPlayerEntity player)) return ActionResult.SUCCESS;
         boolean success;
         if (this == Catalog.BENCH) success = appraise(player);
-        else if (this == Catalog.SCALE) success = barter(player);
+        else if (this == Catalog.SCALE) success = player.getMainHandStack().isOf(Items.PAPER)
+                ? VillageMap.copy(player,pos,true) : barter(player);
         else if (this == Catalog.BOX) success = receive(player);
         else return ActionResult.CONSUME; // An old calling bell is inert.
         if (success) {

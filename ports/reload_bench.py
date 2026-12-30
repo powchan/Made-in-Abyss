@@ -34,12 +34,13 @@ def parse(events, count):
     return rounds
 
 
-def benchmark(loader):
+def benchmark(loader,reverse=False):
     jar=identity('1.20.4',loader)
     inspect(jar)
     driver=probe(jar['game'],loader,True)
     trials=[]
-    for count in [0,4096,4096,0]:
+    order=[4096,0,0,4096] if reverse else [0,4096,4096,0]
+    for count in order:
         print('Blocks',count,loader,'trial',len(trials)+1,flush=True)
         world=local_run(jar['game'],loader,driver,stone_control=count==0)
         assert digest(world/'mods'/jar['filename'],'sha256')==jar['sha256']
@@ -58,7 +59,8 @@ def benchmark(loader):
                              for key in group[0] if key.lower().endswith('ns') and key!='requestChunksNs'}
     report=dict(jar,control='minecraft:deepslate',order=[trial['count'] for trial in trials],
                 seed=750714,trials=trials,medians_ns=medians)
-    path=CACHE/'reports'/('retired-blocks-'+loader+'-'+jar['sha256'][:12]+'.json')
+    prefix='retired-blocks-reverse-' if reverse else 'retired-blocks-'
+    path=CACHE/'reports'/(prefix+loader+'-'+jar['sha256'][:12]+'.json')
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(report,indent=2)+'\n','utf8')
     print(path.name,medians,flush=True)
@@ -67,12 +69,14 @@ def benchmark(loader):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--eula-agreed',action='store_true')
+    parser.add_argument('--reverse',action='store_true',
+                        help='Start and finish with the old blocks. Preserve the original report.')
     parser.add_argument('--loader',choices=['fabric','forge','both'],default='both')
     args=parser.parse_args()
     if not __debug__:parser.error('Run with assertions enabled')
     if not args.eula_agreed:parser.error('Read and accept the Minecraft EULA first')
     for loader in (['fabric','forge'] if args.loader=='both' else [args.loader]):
-        benchmark(loader)
+        benchmark(loader,args.reverse)
 
 
 if __name__=='__main__':

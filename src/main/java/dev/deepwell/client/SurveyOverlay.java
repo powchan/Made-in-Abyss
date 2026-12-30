@@ -34,6 +34,9 @@ final class SurveyOverlay {
 
     static void init() {
         dev.deepwell.explore.FieldBlock.vapour=BasinMist::emit;
+        dev.deepwell.explore.FieldBlock.drift=CurrentHaze::emit;
+        dev.deepwell.explore.RelicItem.immerse=()->MinecraftClient.getInstance().setScreen(new CompassView());
+        dev.deepwell.explore.VillageMap.open=site->MinecraftClient.getInstance().setScreen(new VillageSheet(site));
         for (int i=0;i<COLORS.length;i++) {
             int col=COLORS[i];
             DUST[i]=new DustParticleEffect(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),1.05f);
@@ -51,14 +54,40 @@ final class SurveyOverlay {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->active=null);
         ClientTickEvents.END_CLIENT_TICK.register(FaultVision::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(HeadLight::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             if (active==null || mc.isPaused()) return;
             if (mc.world==null || !Deepwell.inside(mc.world) || ++active.ticks>TTL) active=null;
             else active.particles(mc);
         });
         HudRenderCallback.EVENT.register((draw,delta)->{
-            if(active!=null)active.render(MinecraftClient.getInstance(),draw);
+            var client=MinecraftClient.getInstance();
+            eyepiece(client,draw);
+            if(active!=null)active.render(client,draw);
         });
+    }
+
+    private static void eyepiece(MinecraftClient mc,DrawContext d){
+        var p=mc.player;
+        if(p==null||!p.isUsingItem()||!p.getActiveItem().isOf(net.minecraft.item.Items.SPYGLASS)
+                ||!p.getOffHandStack().isOf(dev.deepwell.explore.Catalog.LENS)||mc.options.hudHidden||mc.currentScreen!=null
+                ||p.isSpectator()||mc.world==null||!Deepwell.inside(mc.world)
+                ||p.hasStatusEffect(dev.deepwell.explore.Catalog.NUMB)
+                ||p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS))return;
+        int x=mc.getWindow().getScaledWidth()/2,y=mc.getWindow().getScaledHeight()/2;
+        int r=Math.min(x,y)/2;
+        for(int k:new int[]{-1,1}){
+            int x1=x+k*4,y1=y+k*4;
+            int x2=x+k*r,y2=y+k*r;
+            d.fill(Math.min(x1,x2),y,Math.max(x1,x2)+1,y+1,0x99ffecc5);
+            d.fill(x,Math.min(y1,y2),x+1,Math.max(y1,y2)+1,0x99ffecc5);
+            for(int i=1;i<=5;i++){
+                int delta=k*i*r/5,span=(i&1)==1?2:3;
+                d.fill(x+delta,y-span,x+delta+1,y+span+1,0xeaffdf9c);
+                d.fill(x-span,y+delta,x+span+1,y+delta+1,0xeaffdf9c);
+            }
+        }
+        d.fill(x,y,x+1,y+1,0xfff5643b);
     }
 
     private void particles(MinecraftClient mc) {

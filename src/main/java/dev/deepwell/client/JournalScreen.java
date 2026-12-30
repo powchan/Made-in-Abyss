@@ -1,6 +1,7 @@
 package dev.deepwell.client;
 
 import dev.deepwell.wild.FieldJournal;
+import dev.deepwell.wild.JournalIndex;
 import dev.deepwell.world.Stratum;
 import java.util.*;
 import net.minecraft.client.gui.DrawContext;
@@ -17,15 +18,6 @@ import static dev.deepwell.wild.FieldJournal.text;
 /** The preview is a detached client model. No entity is added to the active world. */
 public final class JournalScreen extends Screen {
     private static final int W=312,H=224;
-    // These are saved profile keys. Never sort the underlying BitSets when
-    // arranging the book by habitat. The splitjaw is filed in its usual home.
-    private static final int[][] CHAPTERS={
-        {75,76,77,92}, {78,79,80,67}, {82,93,81,73}, {83,84,68,85},
-        {87,94,86}, {70,71,95,88,90,91,74,72}, {89}
-    };
-    private static final int[] OLD=java.util.stream.IntStream.range(0,FieldJournal.COUNT)
-            .filter(i->i<67||i==69).toArray();
-    private static final int LAST_CHAPTER=CHAPTERS.length-1;
     private static final int DARK=0xff243744,PAPER=0xfff7f3e6,TEAL=0xff395868,GOLD=0xff983e37,MUTED=0xff645d53;
     private boolean archive;
     private int focus;
@@ -36,7 +28,7 @@ public final class JournalScreen extends Screen {
     private MobEntity model;
     public JournalScreen(int layer,BitSet seen,BitSet studied){
         super(text("title"));
-        this.layer=MathHelper.clamp(layer,0,LAST_CHAPTER);this.seen=seen;this.studied=studied;
+        this.layer=MathHelper.clamp(layer,0,JournalIndex.last(false));this.seen=seen;this.studied=studied;
     }
     @Override protected void init(){
         x=(width-W)/2;y=(height-H)/2;
@@ -52,10 +44,10 @@ public final class JournalScreen extends Screen {
             if(!FieldJournal.page(i).archived())total++;
         return total;
     }
-    private int count(){return archive?Math.min(9,OLD.length-layer*9):CHAPTERS[layer].length;}
-    private int entry(int row){return archive?OLD[layer*9+row]:CHAPTERS[layer][row];}
+    private int count(){return JournalIndex.rows(archive,layer);}
+    private int entry(int row){return JournalIndex.key(archive,layer,row);}
     public int index(){return entry(slot);}
-    private int last(){return archive?(OLD.length-1)/9:LAST_CHAPTER;}
+    private int last(){return JournalIndex.last(archive);}
     private void changeLayer(int d){select(Math.floorMod(layer+d,last()+1),0);}
     private void row(int d){select(layer,Math.floorMod(slot+d,count()));}
     private void toggle(){
@@ -63,13 +55,9 @@ public final class JournalScreen extends Screen {
         archive=!archive;select(archive?0:focus,0);
     }
     public void openEntry(int key){
-        if(key<0||key>=FieldJournal.COUNT)throw new IllegalArgumentException("No such page "+key);
-        archive=FieldJournal.page(key).archived();
-        if(archive){
-            int k=Arrays.binarySearch(OLD,key);
-            select(k/9,k%9);
-        }else for(int i=0;i<CHAPTERS.length;i++)for(int j=0;j<CHAPTERS[i].length;j++)
-            if(CHAPTERS[i][j]==key){select(i,j);return;}
+        var place=JournalIndex.locate(key);
+        archive=place.archive();
+        select(place.chapter(),place.row());
     }
     public void select(int chapter,int page){
         layer=MathHelper.clamp(chapter,0,last());
@@ -168,6 +156,8 @@ public final class JournalScreen extends Screen {
                     case 92 -> 10;
                     case 93 -> 49;
                     case 94 -> 19;
+                    case 96 -> 24; // Outstretched wings
+                    case 97 -> 102; // The small fish has a much smaller hitbox than a trout
                     default -> size;
                 };
                 mx=x+90+MathHelper.clamp((mx-x-175)/4,-32,32);

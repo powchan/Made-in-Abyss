@@ -23,6 +23,7 @@ final class CliffRefuge {
         tree.apothecary();
         tree.balcony();
         tree.infirmary();
+        RefugeSpring.build(b);
     }
 
     private CliffRefuge(SiteBuilder b) {

@@ -41,6 +41,8 @@ public final class Catalog {
     public static final Item HEART = item("primal_heart", new ExplorerItem(new Item.Settings().rarity(Rarity.EPIC)));
     public static final Item SEALED = item("sealed_relic", new FindItem());
     public static final Item GEBURO = item("geburo_tuft", new GeburoItem());
+    public static final Item LENS = item("adjustment_lens", new ExplorerItem(new Item.Settings().maxCount(1)));
+    public static final Item PLAN = item("village_map", new VillageMap());
     public static final Item RECORDER = item("recollection", new MemoryItem());
     public static final Item BOAT = item("mail_balloon", new BalloonItem());
     public static final Item BERRY = item("lantern_berry", new Item(new Item.Settings().food(
@@ -49,6 +51,18 @@ public final class Catalog {
     public static final Item SALT_STEW = stew("salt_stew", StatusEffects.HASTE, 90);
     public static final Item CRAB_POT = stew("shell_chowder", StatusEffects.RESISTANCE, 60);
 
+    public static final Item QUILL = item("hammerbeak_quill", new ExplorerItem(new Item.Settings()));
+    public static final Item POULTRY = food("hammerbeak_meat", 2);
+    public static final Item ROAST_BIRD = food("roast_hammerbeak", 6);
+    public static final Item SPICE = item("eternal_fruit", new ExplorerItem(new Item.Settings()));
+    public static final Item MISO = item("miso_stick", new ExplorerItem(new Item.Settings()));
+    public static final Item LIVER = item("gankimasu_liver", new ExplorerItem(new Item.Settings()));
+    public static final Item SMOKED_LIVER = food("smoked_gankimasu_liver", 2);
+    public static final Item STORED_LIVER = food("miso_gankimasu_liver", 6);
+    public static final Item RIKO_SOUP = stew("riko_soup", StatusEffects.REGENERATION, 14);
+    public static final Item BAIT = item("kelp_bait",new dev.deepwell.wild.Bait());
+    public static final Item FRIED_TROUT = food("fried_gankimasu", 9);
+    public static final Item SASHIMI = food("hamashirama_sashimi", 3);
     public static final Item FRUIT = food("baracocha", 4);
     public static final Item TROUT = food("gankimasu", 2);
     public static final Item ROAST_TROUT = food("roast_gankimasu", 6);
@@ -62,6 +76,7 @@ public final class Catalog {
     public static final Item HOT_EGG = food("spring_egg", 3);
     public static final Item ROAST_EGG = food("baked_spring_egg", 7);
     public static final Item SAMPLE = item("still_sample", new StillBottle(new Item.Settings()));
+    public static final Item DRESSING = item("field_dressing", new Dressing(new Item.Settings().maxCount(16)));
     public static final Item CYST = item("water_cyst", new ExplorerItem(new Item.Settings()));
     public static final Item PLUME = item("rohana_tail", new ExplorerItem(new Item.Settings()));
     public static final Item STEAK = food("ottobasu_meat", 3);
@@ -81,6 +96,10 @@ public final class Catalog {
     public static final Block STEAM = block("cup_pore", new FieldBlock(AbstractBlock.Settings.copy(Blocks.MUSHROOM_STEM).luminance(s -> 9)));
     public static final Block FALSE_BLOOM = block("false_bloom", new FieldBlock(AbstractBlock.Settings.copy(Blocks.POPPY).nonOpaque().noCollision().luminance(s -> 5)));
     public static final Block FLOE = block("hanging_ice", new FieldBlock(AbstractBlock.Settings.copy(Blocks.GLASS).nonOpaque().strength(.8f)));
+    public static final Block PAVING = block("old_paving",new OldPaving(AbstractBlock.Settings.create().nonOpaque().noCollision()
+            .strength(1.1f).sounds(BlockSoundGroup.DEEPSLATE).ticksRandomly().luminance(s->s.get(OldPaving.MEND)*4)));
+    public static final Block PRISM = block("ritual_crystal",new CutPrism(AbstractBlock.Settings.create().nonOpaque().noCollision()
+            .strength(.6f).sounds(BlockSoundGroup.AMETHYST_CLUSTER).luminance(s->12)));
     public static final Block SCOUR = block("scoured_sand", new FieldBlock(AbstractBlock.Settings.copy(Blocks.SANDSTONE)));
     public static final Block CRADLE = block("last_dive", new FieldBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).dynamicBounds().nonOpaque().suffocates((s,v,p)->false).blockVision((s,v,p)->false).strength(4).luminance(s -> 8)));
     public static final Block HATCH = block("bell_hatch", new FieldBlock(AbstractBlock.Settings.copy(Blocks.GLASS).dynamicBounds().nonOpaque().suffocates((s,v,p)->false).blockVision((s,v,p)->false).strength(4).luminance(s->5)));
@@ -91,6 +110,8 @@ public final class Catalog {
     public static final Block CASE = block("expedition_cache", new FieldBlock(AbstractBlock.Settings.copy(Blocks.OAK_PLANKS)));
     public static final Block RIB = block("whorl_rib", new FieldBlock(AbstractBlock.Settings.copy(Blocks.BONE_BLOCK)));
     public static final Block VEIN = block("whorl_tissue", new FieldBlock(AbstractBlock.Settings.copy(Blocks.NETHERRACK)));
+    public static final Block GLEAM = block("tide_rock", new FieldBlock(AbstractBlock.Settings.copy(Blocks.CALCITE).luminance(s -> 12)));
+    public static final Block WISP = block("light_filament", new FieldBlock(AbstractBlock.Settings.copy(Blocks.GLASS).nonOpaque().noCollision().strength(.2f).luminance(s -> 7)));
     public static final Block ORGAN = block("spiracle", new FieldBlock(AbstractBlock.Settings.copy(Blocks.BONE_BLOCK).luminance(s -> 5)));
     public static final Block LAP = block("village_lap",new FieldBlock(AbstractBlock.Settings.copy(Blocks.SMOOTH_QUARTZ).luminance(s -> 6)));
     public static final Block COCOON = block("honey_cot",new FieldBlock(AbstractBlock.Settings.copy(Blocks.BROWN_WOOL).luminance(s -> 4)));
@@ -104,6 +125,10 @@ public final class Catalog {
             .luminance(s -> s.get(HeatStone.ON) ? 8 : 0)));
     public static final Block STONE_LIGHT = block("vibration_stone", new VibrationLamp(AbstractBlock.Settings.copy(Blocks.GLOWSTONE)
             .luminance(s -> s.get(VibrationLamp.ON) ? 15 : 0)));
+    public static final Block BEAK_SKULL = block("hammerbeak_skull", new BeakSkull(AbstractBlock.Settings.create()
+            .strength(1.4f).nonOpaque().sounds(BlockSoundGroup.BONE).pistonBehavior(PistonBehavior.BLOCK)));
+    public static final Block BEAK_NEST = block("hammerbeak_nest", new BeakNest(AbstractBlock.Settings.create().nonOpaque().noCollision()
+            .strength(.45f).sounds(BlockSoundGroup.GRASS).pistonBehavior(PistonBehavior.BLOCK)));
     public static final Block NEST = plant("black_egg_nest", 0);
     public static final Block THERMAL = plant("hot_egg_nest", 2);
     public static final Block WATER_CAP = plant("water_cap", 4);
@@ -117,6 +142,7 @@ public final class Catalog {
     public static final Block SALT_ROCK = stone("salt_rock", 3);
     public static final Block LOG = block("inverted_log", new PillarBlock(AbstractBlock.Settings.copy(Blocks.OAK_LOG)));
     public static final Block PLANKS = block("inverted_planks", new Block(AbstractBlock.Settings.copy(Blocks.OAK_PLANKS)));
+    public static final Block SAINONA = plant("sainona", 0);
     public static final Block FLOWER = plant("eternal_flower", 5);
     public static final Block BUSH = plant("lantern_bush", 11);
     public static final Block BULB = plant("cup_bulb", 7);
@@ -130,6 +156,10 @@ public final class Catalog {
     public static final Block SCALE = block("value_scale", new StationBlock(machine()));
     public static final Block BOX = block("mail_box", new StationBlock(machine()));
     public static final Block BELL = block("calling_bell", new StationBlock(machine().luminance(s -> 12)));
+    public static final Block MILL = block("mill_axle", new MillAxle(AbstractBlock.Settings.copy(Blocks.STONE_BRICKS).pistonBehavior(PistonBehavior.BLOCK)
+            .nonOpaque().strength(2f).sounds(BlockSoundGroup.WOOD)));
+    public static final BlockEntityType<MillSpindle> MILL_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+            id("mill_axle"), FabricBlockEntityTypeBuilder.create(MillSpindle::new, MILL).build());
     public static final Block STAND = block("relic_stand", new StandBlock(machine().luminance(s->s.get(net.minecraft.state.property.Properties.LIT)?15:0)));
     public static final BlockEntityType<StandEntity> STAND_TYPE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
             id("relic_stand"), FabricBlockEntityTypeBuilder.create(StandEntity::new, STAND).build());
@@ -168,7 +198,8 @@ public final class Catalog {
     }
     private static <B extends Block> B block(String name, B block) {
         Registry.register(Registries.BLOCK, id(name), block);
-        item(name, block instanceof FieldBlock || block instanceof VibrationLamp || block instanceof CampScope || block instanceof CurseVessel ||
+        item(name, name.equals("sainona") || name.equals("expedition_pot") || name.equals("eternal_flower") ||
+                block instanceof OldPaving || block instanceof CutPrism || block instanceof MillAxle || block instanceof BeakSkull || block instanceof BeakNest || block instanceof FieldBlock || block instanceof VibrationLamp || block instanceof CampScope || block instanceof CurseVessel ||
                 name.equals("baracocha_vine") || name.equals("water_cap") || name.endsWith("_egg_nest")
                 ? new dev.deepwell.depth.InscribedBlockItem(block) : new BlockItem(block, new Item.Settings()));
         return block;

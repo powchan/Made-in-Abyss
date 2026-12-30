@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "L L"
+  ],
+  "key": {
+    "C": {
+      "item": "deepwell:rim_ingot"
+    },
+    "S": {
+      "item": "deepwell:vibration_stone"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "item": "deepwell:stone_lamp_hat",
+    "count": 1
+  }
+}

@@ -126,7 +126,7 @@ def expected_ids():
         kind,sub=path.relative_to(tags).with_suffix('').as_posix().split('/',1)
         labels.add(kind.removesuffix('s')+'/'+sub)
     counts=Counter(k.split('/')[0] for k in tables)
-    require(counts=={'blocks':529,'entities':96} and len(labels)==48,(counts,len(labels)))
+    require(counts=={'blocks':537,'entities':98} and len(labels)==48,(counts,len(labels)))
     return tables,labels
 
 
@@ -189,7 +189,7 @@ def read(row):
                     key={'F':'minecraft:feather','C':'minecraft:copper_ingot','S':'minecraft:stick'},
                     output=['minecraft:brush',1]),'Incorrect legacy brush')
             ac.pop('field_brush')
-        require(len(rc)==832,jar.name)
+        require(len(rc)==845,jar.name)
         return (rc,ac,loot,tags,translated),info
 
 

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 
-from guide.names import TERMS
+from guide.names import RELICS, TERMS
 
 ROOT = Path(__file__).resolve().parents[1]
 TABLE = ROOT / "docs/registry-audit.tsv"
@@ -29,6 +29,9 @@ def layers(area):
             groups.add(str(i))
             if num + "层起" in area or num + "至七层" in area:
                 groups.update(str(j) for j in range(i, 8))
+    # Include the inner levels as well as both ends of spans like 一至四层.
+    for lo,hi in re.findall(r"([一二三四五六七])(?:层)?至([一二三四五六七])层",area):
+        groups.update(str(j+1) for j in range(DIGITS.index(lo),DIGITS.index(hi)+1))
     if not groups or "通用" in area or "跨维度" in area:
         groups.add("*")
     return "".join(sorted(groups))
@@ -239,7 +242,7 @@ dl{grid-template-columns:1fr;padding:12px;gap:0}dt{font-weight:600}dd{margin-bot
 <script>
 'use strict';
 const el = id => document.getElementById(id);
-const {rows,notes,levels,roman,terms,volumes} = JSON.parse(el('data').textContent);
+const {rows,notes,levels,roman,terms,relics,volumes} = JSON.parse(el('data').textContent);
 const labels = {basis:'原作有据',game:'游戏设计',todo:'细节待核',old:'旧档兼容'};
 const stateText = {'是':'已停用','否':'现役','限制取得':'取得受限','旧用途停用':'仅旧用途停用'};
 const norm = v => v.normalize('NFKC').toLowerCase();
@@ -417,7 +420,7 @@ el('term').oninput=refresh;
 const homeURL = el('return').getAttribute('href');
 function openEntry(fragment){
   const path = /^#(life|finds)\/([a-z0-9_]+)$/.exec(fragment);
-  if(!path)return false;
+  if(!path || (path[1]==='finds' && !relics.includes(path[2])))return false;
   const kind = path[1]==='life' ? '生物' : '物品';
   const item = rows.find(r=>r[0]===kind && r[1]==='deepwell:'+path[2] && r[5]==='否');
   if(!item)return false;
@@ -451,7 +454,7 @@ def build():
     rows = read_rows()
     volumes = {url:n for n,url in re.findall(
         r"\[第 (\d+) 卷\]\((https://www\.takeshobo\.co\.jp/book/[^)]+)\)",REVIEW.read_text("utf8"))}
-    payload = json.dumps(dict(levels=levels,notes=notes,rows=rows,roman=ROMAN,terms=TERMS,volumes=volumes),
+    payload = json.dumps(dict(levels=levels,notes=notes,rows=rows,roman=ROMAN,terms=TERMS,relics=RELICS,volumes=volumes),
                          ensure_ascii=False,separators=(",",":")).replace("<",r"\u003c")
     page = PAGE.replace("__PAYLOAD__",payload)
     if page.count("</script>") != 2 or len(notes) < 7:

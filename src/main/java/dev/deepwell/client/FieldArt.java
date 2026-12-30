@@ -24,9 +24,9 @@ final class FieldArt {
         for(var s:dev.deepwell.world.Stratum.values()) {
             for(var b:dev.deepwell.depth.Band.of(s).cutouts()) BlockRenderLayerMap.INSTANCE.putBlock(b,RenderLayer.getCutout());
         }
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),Catalog.FLOWER,Catalog.BUSH,Catalog.BULB,Catalog.GLOW,Catalog.ROPE,
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getCutout(),Catalog.FLOWER,Catalog.SAINONA,Catalog.BUSH,Catalog.BULB,Catalog.GLOW,Catalog.ROPE,
                 Catalog.SILK_LINE,Catalog.MIST_BUD,Catalog.FALSE_BLOOM,Catalog.FRUIT_VINE,Catalog.WATER_CAP,Catalog.NEST,Catalog.THERMAL);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),Catalog.UPSTREAM,Catalog.MIMIC,Catalog.FLOE,Catalog.HATCH);
+        BlockRenderLayerMap.INSTANCE.putBlocks(RenderLayer.getTranslucent(),Catalog.WISP,Catalog.UPSTREAM,Catalog.MIMIC,Catalog.FLOE,Catalog.HATCH);
         creature(Fauna.LEAFEAR, "leafear",0,.36f,1f);
         creature(Fauna.SPINEBACK,"spineback",1,.72f,1.08f);
         creature(Fauna.LANTERN_CLAW,"lantern_claw",2,.89f,1.15f);
@@ -36,6 +36,7 @@ final class FieldArt {
         EntityRendererRegistry.register(Fauna.BALLOON, BalloonRenderer::new);
         EntityRendererRegistry.register(Fauna.GONDOLA, GondolaRenderer::new);
         EntityRendererRegistry.register(Fauna.DIVING_BELL, DivingBellRenderer::new);
+        BlockEntityRendererFactories.register(Catalog.MILL_TYPE,ctx -> new MillRenderer());
         BlockEntityRendererFactories.register(Catalog.STAND_TYPE, ctx -> (stand,dt,m,vertices,light,overlay) -> {
             if (stand.display().isEmpty() || stand.getWorld()==null) return;
             double t=(stand.getWorld().getTime() % 7200)+dt;

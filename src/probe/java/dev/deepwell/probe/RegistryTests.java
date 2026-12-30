@@ -41,7 +41,7 @@ public final class RegistryTests implements FabricGameTest {
         }
         Deepwell.LOG.info("[REGISTRY] blocks={} items={} block_items={} eggs={} other_items={} living={}",
                 blocks,items,blockItems,eggs,items-blockItems-eggs,living.size());
-        t.assertTrue(blocks==531 && items==918 && eggs==88 && living.size()==96 && FieldJournal.COUNT==96,
+        t.assertTrue(blocks==539 && items==944 && eggs==90 && living.size()==98 && FieldJournal.COUNT==98,
                 "Registry counts "+blocks+" / "+items+" / "+eggs+" / "+living.size());
         t.assertTrue(objects.equals(java.util.Set.of("balloon","seeker_gondola","diving_bell","remnant","flying_spine")),
                 "Nonliving object mismatch "+objects);

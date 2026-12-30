@@ -18,12 +18,13 @@ SITE_IDS=('forest_carrion','goblets_orbpiercer','sea_lurefin','city_weaver','cit
           'forest_ottobasu','forest_inbyo','fault_madokajack','fault_neritantan',
           'goblets_takeguma','goblets_onitsuchibashi','goblets_kuongatari','sea_kassyogashira',
           'sea_hamashirama','city_mizoujack','vortex_abductor','city_yadone',
-          'city_daiokaburi','rim_sakawatari','fault_amakagame','sea_edusan','city_local')
+          'city_daiokaburi','rim_sakawatari','fault_amakagame','sea_edusan','city_local',
+          'vortex_tidebird','goblets_springfish')
 
 def site_profiles(data):
     profiles=sorted(json.loads(data),key=lambda a:a['slot'])
     if [(a['slot'],a['id']) for a in profiles]!=list(enumerate(SITE_IDS,9)):
-        raise ValueError('Unexpected species in saved journal slots 67–95')
+        raise ValueError('Unexpected species in saved journal slots 67–97')
     for a in profiles:
         if a['id']!=a['layer']+'_'+a['skill'] or not re.fullmatch('[0-9a-fA-F]{6}',a['tint']):
             raise ValueError('Invalid site species or tint: '+a['id'])
@@ -118,6 +119,10 @@ def equipment(base,release,encode):
         for i,part in enumerate(parts,1):
             png=base/f'assets/deepwell/textures/models/armor/{layer}_layer_{i}.png'
             yield f'assets/deepwell/textures/entity/equipment/{part}/{layer}.png',png.read_bytes()
+    # The lamp hat shares the rim repair tag, not its armor texture.
+    extra='stone_lamp_hat'
+    yield f'assets/deepwell/{path}/{extra}.json',encode({'layers':{'humanoid':[{'texture':'deepwell:'+extra}]}})
+    yield f'assets/deepwell/textures/entity/equipment/humanoid/{extra}.png',(base/f'assets/deepwell/textures/models/armor/{extra}_layer_1.png').read_bytes()
     models=base/'assets/deepwell/models/item'
     expected={k+'_spawn_egg' for k in eggs}
     actual={f.stem for f in models.glob('*_spawn_egg.json')}

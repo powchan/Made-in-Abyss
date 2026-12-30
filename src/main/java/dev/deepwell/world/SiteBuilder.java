@@ -12,12 +12,13 @@ import static java.lang.Math.*;
 final class SiteBuilder {
     final int left,right,front,back;
     private final Landmark site;
+    private final Chunk chunk;
     private final Band band;
     private final ChunkSection[] sections;
     private static final BlockState AIR=Blocks.AIR.getDefaultState();
 
     SiteBuilder(Chunk c,Landmark s,int x,int z) {
-        site=s;band=Band.of(s.layer());sections=c.getSectionArray();
+        chunk=c;site=s;band=Band.of(s.layer());sections=c.getSectionArray();
         int a=s.u(x,z),b=s.u(x+15,z+15),d=s.v(x,z),e=s.v(x+15,z+15);
         left=min(a,b); right=max(a,b); front=min(d,e); back=max(d,e);
     }
@@ -39,6 +40,20 @@ final class SiteBuilder {
             }
     }
     boolean intersects(int x,int z,int X,int Z) {return x<=right && X>=left && z<=back && Z>=front;}
+    void appliance(int u,int h,int v,BlockState state){
+        if(!intersects(u,v,u,v))return;
+        var be=((net.minecraft.block.BlockEntityProvider)state.getBlock()).createBlockEntity(site.point(u,h,v),state);
+        if(be==null)throw new IllegalArgumentException("Missing appliance entity for "+state);
+        raw(u,h,v,state);
+        chunk.setBlockEntity(be);
+    }
+    void mill(int u,int h,int v){
+        if(!intersects(u,v,u,v))return;
+        var axle=dev.deepwell.explore.Catalog.MILL;
+        var state=axle.getDefaultState().with(net.minecraft.state.property.Properties.HORIZONTAL_FACING,
+                outward().rotateYClockwise());
+        appliance(u,h,v,state);
+    }
     void northShoot(int u,int h,int v) {
         // World north is -Z, no matter which way a landmark faces.
         int x=site.dx(),z=-site.dz();
@@ -93,6 +108,26 @@ final class SiteBuilder {
     void fill(int x,int y,int z,int X,int Y,int Z,net.minecraft.block.Block block) {
         fill(x,y,z,X,Y,Z,block.getDefaultState());
     }
+    /** If the new roof cuts through the last few blocks of a natural shelf,
+     * open a skylight. Never follow the cut into masonry, an excavation or
+     * another chunk. For deep cuts follow the shelf to the natural gallery
+     * below the first tower. Stopping at a fixed thickness can detach
+     * the thicker, middle section of a shelf from both of its sides. */
+    void trimSurface(int u,int h,int v){
+        if(!intersects(u,v,u,v))return;
+        int x=site.x(u,v)&15,z=site.z(u,v)&15,y=site.y()+h;
+        if(y<Stratum.CITY.bottom()||y+4>Stratum.CITY.top())return;
+        int limit=max(y+4,-252);
+        for(int i=0;y+i<=limit;i++){
+            var cap=sections[(y+i-Stratum.MIN_Y)>>4].getBlockState(x,(y+i)&15,z);
+            if(cap.isAir()||cap.isOf(Blocks.GLOW_LICHEN)){
+                if(!cap.isAir())raw(u,h+i,v,AIR);
+                for(int k=0;k<i;k++)raw(u,h+k,v,AIR);
+                return;
+            }
+            if(!RockPalette.cityRock(cap))return;
+        }
+    }
     /** Weathered shafts and grottoes meet the existing cliff in uneven
      * shoulders instead of cutting a box with a flat rectangular ceiling. */
     void grotto(int cx,int floor,int cz,int sizeX,int rise,int sizeZ,int depth,long salt) {
@@ -109,6 +144,7 @@ final class SiteBuilder {
                 if(height<2)continue;
                 fill(u,max(Stratum.MIN_Y+1,floor-(int)(depth*min(1,taper)+.5)),v,
                      u,min(Stratum.TOP-1,floor+height),v,AIR);
+                if(site.layer()==Stratum.CITY && site.y()+floor<=-270)trimSurface(u,floor+height+1,v);
             }
     }
     private void raise() {

@@ -1,4 +1,4 @@
-"""Check the integrated density run, return portable timings, and match ABBA trials."""
+"""Check the integrated density run, return portable timings, and match the block trials in either order."""
 from __future__ import annotations
 import argparse
 import csv
@@ -78,12 +78,16 @@ def integrated():
                 steady=steady_results,transitions=transition_results)
 
 
-def results():
+def dedicated(reverse=False):
     sides={}
+    prefix='retired-blocks-reverse-' if reverse else 'retired-blocks-'
+    order=[4096,0,0,4096] if reverse else [0,4096,4096,0]
     for loader in ('fabric','forge'):
         jar=identity(GAME,loader)
-        report=json.loads((CACHE/'reports'/f"retired-blocks-{loader}-{jar['sha256'][:12]}.json").read_bytes())
-        assert all(report[k]==v for k,v in jar.items()) and report['order']==[0,4096,4096,0]
+        path=CACHE/'reports'/f"{prefix}{loader}-{jar['sha256'][:12]}.json"
+        if reverse and not path.exists():continue
+        report=json.loads(path.read_bytes())
+        assert all(report[k]==v for k,v in jar.items()) and report['order']==order
         for n,trial in zip(report['order'],report['trials'],strict=True):
             assert trial['count']==n and len(trial['rounds'])==2
             for row in trial['rounds']:
@@ -91,7 +95,31 @@ def results():
                 for k in ('dense-checksum','referenceSum'):
                     assert abs(row[k]-report['trials'][0]['rounds'][0][k])<1e-8
         sides[loader]=report
-    return dict(integrated=integrated(),dedicated=sides)
+    return sides
+
+
+def results():
+    original=dedicated()
+    other=dedicated(True)
+    report=dict(integrated=integrated(),dedicated=original)
+    if not other:return report
+    combined={}
+    for loader,second in other.items():
+        first=original[loader]
+        assert first['seed']==second['seed'] and first['control']==second['control']
+        trials=first['trials']+second['trials']
+        merged={}
+        for count in (0,4096):
+            rows=[r for t in trials if t['count']==count for r in t['rounds']]
+            assert len(rows)==8
+            for k in ('dense-checksum','referenceSum'):
+                base=trials[0]['rounds'][0][k]
+                assert all(abs(r[k]-base)<1e-8 for r in rows)
+            keys=first['medians_ns'][str(count)]
+            merged[str(count)]={k:statistics.median(row[k] for row in rows) for k in keys}
+        combined[loader]=dict(rounds_per_condition=8,medians_ns=merged)
+    report.update(dedicated_reverse=other,dedicated_combined=combined)
+    return report
 
 
 if __name__=='__main__':

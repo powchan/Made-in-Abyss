@@ -57,7 +57,7 @@ public final class RecipeTests implements FabricGameTest {
             }
         }
         t.assertTrue(errors.isEmpty(), "Unusable crafts: " + errors);
-        t.assertTrue(shaped==403 && shapeless==100, "Craft coverage "+shaped+" / "+shapeless);
+        t.assertTrue(shaped==406 && shapeless==106, "Craft coverage "+shaped+" / "+shapeless);
         t.complete();
     }
 
@@ -87,10 +87,10 @@ public final class RecipeTests implements FabricGameTest {
     @GameTest(templateName=EMPTY_STRUCTURE, tickLimit=300)
     public void allStoneAndHeatRecipes(TestContext t) {
         machine(t,RecipeType.STONECUTTING,280,true);
-        machine(t,RecipeType.SMELTING,21,false);
+        machine(t,RecipeType.SMELTING,22,false);
         machine(t,RecipeType.BLASTING,14,false);
-        machine(t,RecipeType.SMOKING,7,false);
-        machine(t,RecipeType.CAMPFIRE_COOKING,7,false);
+        machine(t,RecipeType.SMOKING,9,false);
+        machine(t,RecipeType.CAMPFIRE_COOKING,8,false);
         t.complete();
     }
 }

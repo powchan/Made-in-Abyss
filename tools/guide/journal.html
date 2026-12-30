@@ -18,8 +18,11 @@
     <a class="wordmark" href="#home">@@brand@@<span><b>来自深渊</b><small lang="en">MADE IN ABYSS</small></span></a>
     <nav class="tabs" aria-label="常用页面">
         <a href="#kit">入门</a><a href="#rim">七层路线</a><a href="#climb">回程</a>
-        <a href="@@quick@@">配方</a><a href="@@canon@@">设定对照</a>
+        <a href="@@quick@@">配方</a><a href="@@canon@@">设定对照</a><a href="#changelog">更新日志</a>
     </nav>
+    <button type="button" id="openMenu" aria-controls="chapterMenu" aria-expanded="false" aria-label="章节目录" hidden>
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg><span>目录</span>
+    </button>
     <button class="searchBtn" type="button" aria-label="搜索手记" title="搜索手记">
       <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg>
       <span>搜索</span><kbd>/</kbd>
@@ -37,13 +40,14 @@
       <p>@@subtitle@@</p>
       <div class="heroLinks"><a class="action" href="#kit">第一次进井 <span>→</span></a><a class="light" href="#climb">查回程代价</a></div>
     </div>
-    <a class="stamp" href="@@tag@@">v@@version@@　·　下载最新版 ↗</a>
+    <a class="stamp" href="#changelog">v@@version@@　·　更新日志 →</a>
   </section>
   <div class="quick wrap">
     <a href="@@quick@@">@@compass@@<span><b>怎么合成</b><small>按成品或原料查配方</small></span><i>→</i></a>
     <a href="@@life@@">@@note@@<span><b>生物志</b><small>在哪里遇见，怎么应对</small></span><i>→</i></a>
     <a href="@@canon@@">@@recorder@@<span><b>原作与改编</b><small>按层对照出处和待核项</small></span><i>→</i></a>
   </div>
+  @@daybook@@
   <div class="contents wrap">
     <div class="map"><img src="@@map@@" loading="lazy" width="770" height="2041" alt="大穴纵剖面同人插画，仅作示意，游戏高度请看右侧。">
       <div><span lang="en">THE ABYSS</span><small>大穴纵剖面 · 示意</small></div>
@@ -59,13 +63,13 @@
     </section>
   </div>
   <div class="other wrap"><a href="@@other@@">翻开@@othername@@ ↗</a><a href="@@pdf@@">图解手册 PDF ↗</a><a href="#install">按游戏版本选包 →</a>
-  <a href="@@tag@@">最新发布记录 ↗</a></div>
+  <a href="#changelog">历次更新日志 →</a></div>
 </div>
 <div class="reader wrap">
   <nav id="chapterMenu" class="toc" aria-label="全书目录">@@toc@@</nav>
   <div class="paper">
-   <div class="crumbs"><a href="#home">目录</a><span> / </span><span id="here">@@title@@</span>
-    <span class="minor" id="saveNote"></span><button type="button" id="openMenu" aria-controls="chapterMenu" aria-expanded="false">换一章 ▾</button></div>
+   <div class="crumbs"><a href="#home">首页</a><span> / </span><span id="here">@@title@@</span>
+    <span class="minor" id="saveNote"></span></div>
    @@all@@
   </div>
 </div>
@@ -73,7 +77,7 @@
 <footer>
 <div class="wrap"><div><b>来自深渊　/　@@title@@</b><p>非官方同人模组　·　v@@version@@　·　内含后续情节</p>
 <p>封面和首页的七层长图是示意插画。文中图片来自隔离测试世界，部分机位使用夜视。点图可查看拍摄说明。</p></div>
-<div class="footLinks"><a href="@@tag@@">GitHub 发布页 ↗</a><a href="@@canon@@">逐项查证 ↗</a><a href="@@other@@">@@othername@@ ↗</a></div>
+<div class="footLinks"><a href="#changelog">更新日志</a><a href="@@tag@@">GitHub 发布页 ↗</a><a href="@@canon@@">逐项查证 ↗</a><a href="@@other@@">@@othername@@ ↗</a></div>
 </div>
 </footer>
 <dialog id="search" aria-labelledby="sTitle">

@@ -95,7 +95,7 @@ require(len(suffixes)==3,"Review legacy group membership")
 retired = legacy_items | {a+"_"+b for a in strata for b in suffixes[0]|suffixes[1]}
 retired.update({a+"_"+b for a in ("fault","sea","city","vortex") for b in suffixes[2]})
 current = ids(re.search(r"CURRENT_ANIMALS=Set\.of\(([^)]+)\)",legacy)[1],r'"(\w+)"')
-require(current == set(specials)-{"sea_lurefin"} and len(current)==28,"field roster differs from habitat roster")
+require(current == set(specials)-{"sea_lurefin"} and len(current)==30,"field roster differs from habitat roster")
 restricted=living-current
 retired.update(k+"_spawn_egg" for k in restricted-bosses)
 cat = read(JAVA / "explore/Catalog.java")
@@ -129,7 +129,7 @@ same(loots["blocks"], block_ids - {"gate", "glow_spore"}, "block loot")
 same(loots["entities"], living, "entity loot")
 same(unlocks, recipes, "recipe unlocks")
 require(len(retired) == 245 and retired <= item_ids and len(bosses) == 8, "legacy set changed")
-require(sorted(a["slot"] for a in specials.values()) == list(range(9,38)), "site fauna indices")
+require(sorted(a["slot"] for a in specials.values()) == list(range(9,40)), "site fauna indices")
 require(all(sorted(a["slot"] for a in b["animals"]) == list(range(9)) for b in strata.values()), "fauna indices")
 require(all(not load(loots["entities"][k]).get("pools") for k in bosses), "retired boss still drops items")
 require([x.split(":")[1] for x in load(DATA / "dimension/abyss.json")["generator"]["biome_source"]["strata"]]
@@ -153,7 +153,7 @@ def episode(n, season=1):
 # attached to the recipes or loot tables for items sharing the same name.
 origin = {
     "star_compass": ("https://miabyss.com/2nd_chara05.html", "曾指引探窟队来到大穴。主世界直达、精确定位井心和返程规则是改编"),
-    "recollection": (vol[15], "第 15 卷说明从六层遇难探窟家的遗体取得，里面有给同伴的消息。游戏改成在行囊中领取，只存一幅近景和位置。品级待核"),
+    "recollection": ("https://bookwalker.jp/de0afa75a4-0391-4db4-815f-c054f89c7b2f/", "第七十二话标出三级至二级，能听到声音、闻到气味。游戏从行囊领取，只存一幅近景和位置，不能用来抵消六、七层的上升代价。"),
     "diving_bell": (vol[6], "白笛、同行下潜及祭坛有依据。形状、人数、动画和速度均为改编"),
     "bell_hatch": (vol[6], "通往下一层的祭坛有依据，登舱规则与开闭判定由模组实现"),
     "life_stone": ("https://miabyss.com/movie_part1/chara.html", "与白笛的诞生有关。五层鉴定和持有者绑定是改编，个人用石不可售卖"),
@@ -321,7 +321,48 @@ evidence("fossil_wood", "https://asianboogie.com/2021/08/26/mia03/", "一层树�
          "第一卷第二话标题可核。形态和分布参考二手整理，树洞、化石木纹、石阶和两处遗物土为改编")
 evidence("rim_landmark prayer_stone", origin["praying_skeleton"][0], "一层墓坡",
          "祈祷遗骸和地下遗迹见二手整理。石料、献花与塔的层高由模组设计，年代和成因待核")
-evidence("rim_hammerbeak", bestiary, "一层泉边", "硬喙鸟见生物整理，喂食麦种、出没点和掉落规则为改编")
+first = "https://www.ching-win.com.tw/reader/main.html?cid=P10245901"
+second = "https://bookwalker.jp/deb0a73b2f-3bc8-4990-a669-e82452d1f4e4/"
+seventh = "https://bookwalker.jp/dea73feaf6-9f21-4c46-ac85-991153a0b71b/"
+thirteenth = "https://bookwalker.jp/de572f27cc-b54a-4730-9e37-fae528a03ae5/"
+fourteenth = "https://bookwalker.jp/de53c98f3b-87c5-4954-bbc3-12a460ce74b5/"
+altar = "https://tsubuchan.blog.jp/archives/29667211.html"
+evidence("mill_axle", first, "一层星见之丘", "首卷第二话可见风车、休息处和大升降机。风车传动、制动和栈道布局为改编。", primary=True)
+evidence("stone_lamp_hat", first, "探窟装备", "首卷石灯图解可见帽上的灯具。走动续光、笛声和本地照明距离为改编。", primary=True)
+evidence("rim_hammerbeak hammerbeak_nest", first, "一至四层", "锤嘴鸟收集亮物有据。玩家主动交金粒、鸣纹碎片和空手收取是改编。", primary=True)
+evidence("hammerbeak_skull hammerbeak_meat roast_hammerbeak", first, "一至四层", "首卷图鉴有食用、器皿与取火的记载。放在营火上做菜和加热时间为改编。", primary=True)
+evidence("adjustment_lens", fishing, "二层监视基地", "作者提到调节镜片。材料、合成、手持用法、观察距离和图鉴记录属改编。", primary=True)
+evidence("eternal_fruit sainona miso_stick riko_soup", second, "一层瀑布休息所", "第二卷第九话有岸木鳟、永恒香果、棒味噌和赛诺娜的下锅次序。双手用法、计时和制作味噌的配方为改编。", primary=True)
+evidence("gankimasu_liver smoked_gankimasu_liver miso_gankimasu_liver", second, "一层鱼汤", "第二卷第九话将鱼肝熏过再抹味噌。游戏在盛汤时分出鱼肝，另用烟熏炉和合成栏。", primary=True)
+evidence("fried_gankimasu hamashirama_sashimi", fishing, "探窟料理", "作者问答提及油炸岸木鳟与泥草鲳刺身，英文栏也提到盐搓鱼片。头骨、用小麦、盐的用量和份数为游戏规则。", primary=True)
+evidence("goblets_springfish", fault_notes, "四层小屋后方", "温泉小鱼见二手整理。物种和外形待核，恢复生命和停留时间为改编。")
+evidence("old_paving ritual_crystal", altar, "五层前线基地", "作者解说转载涉及旧祭祀场再生、台阶结晶及清扫。游戏位置、比较器读数和镜片配方为改编。")
+evidence("village_map", seventh, "六层生骸村", "第七卷第四十三话可见手记中的街路图和市场。图形取自本模组生成的村路，问路、图标和定位为改编。", primary=True)
+evidence("tide_rock light_filament", fourteenth, "七层光之潮流", "第十四卷第七十话明确是暂称。岩石、丝状亮纹和缓降小径是为七层所作的场景设计。", primary=True)
+evidence("vortex_tidebird", fourteenth, "七层光之潮流", "第七十话提到血味会招来鸟兽。物种待核，形态、盘旋、喂食和避让规则由模组设计。", primary=True)
+evidence("field_dressing", fourteenth, "深渊内的救护用品", "第七十话提到伤者、会合和找水处置伤口。敷料配方、用水量和回复效果为游戏规则。", primary=True)
+custom.update({"kelp_bait":"海带饵、咬钩时机和物种白名单是本模组为取材设计的机制。",
+               "hammerbeak_quill":"喂食取得干绒羽、用羽毛引火都是本模组的交互。"})
+areas.update({"kelp_bait":"一、四、五层","hammerbeak_quill":"一至四层"})
+tips.update({
+    "mill_axle":"在风车里沿梯子上楼。空手点转轴可以刹车，再点一次松开。",
+    "ritual_crystal":"祭祀场残片结满时空手采下。配铜锭和玻璃板可以做调节镜片。",
+    "old_paving":"放在五层的贝霜岩瓦上，等晶簇长满后空手采收。",
+    "gankimasu_liver":"盛出莉可汤时一并收下。放进烟熏炉。",
+    "smoked_gankimasu_liver":"和棒味噌合成味噌熏鱼肝。",
+    "eternal_fruit":"成熟的永恒香会结果。副手持果，主手持岸木鳟，右键热锅。",
+    "sainona":"到瀑布边找抽白穗的香草。鱼汤熄火后再下锅。",
+    "light_filament":"在光之潮流一带标出岩脊边缘。",
+    "tide_rock":"七层缓降路上的浅色岩石。",
+    "hammerbeak_nest":"空手取回鸟送进巢的金粒。野巢第一次还可取出碎片。",
+    "hammerbeak_skull":"瀑布旁休息所已有一只。用干绒羽点营火，再将食物放进头骨。",
+    "hammerbeak_meat":"烤熟再吃。休息所的营火上放着可以烤肉的头骨。",
+    "roast_hammerbeak":"用头骨、熔炉、烟熏炉或营火烤熟生锤嘴鸟肉。",
+    "fried_gankimasu":"往热头骨放岸木鳟，副手拿小麦。做好后空手取出。",
+    "hamashirama_sashimi":"向冷的头骨中放泥草鲳，副手拿骸海盐。",
+    "miso_gankimasu_liver":"鱼肝先熏再抹味噌，带着路上吃。",
+    "riko_soup":"先把岸木鳟和永恒香果煮开，放棒味噌，熄火后再加赛诺娜香草，拿碗盛。",
+})
 evidence("rim_sakawatari", letter_notes, "一层、六层", "井口目击另见生物整理，书信整理提到它猎食寄宿兽。体型按井径缩小，营地盘旋、捕食距离和引鸟方法为改编")
 evidence("rim_gankimasu gankimasu roast_gankimasu", fishing, "一层、四层",
          "作者谈过煎炸岸木鳟的做法。具体栖息层待核。游戏里可在一、四层打到，能用营火直接烤，也能配黑蛋和水菇炖煮。", primary=True)
@@ -352,8 +393,8 @@ evidence("goblets_takeguma water_mushroom water_cap", fault_notes, "四层巨杯
          "背部长菌见二手资料。喂食后取得、补给次数和恢复量由游戏设定")
 evidence("goblets_onitsuchibashi black_egg_nest dark_egg", bestiary, "四层高枝",
          "黑蛋与鸟类关系见二手整理。四层巢址、补蛋时间与烹饪效果为改编，原作分布待核")
-evidence("goblets_kuongatari false_bloom eternal_flower", "https://nico25eigo.com/down-of-the-deep-soul-01/", "四层花园等",
-         "花园中拟态捕猎见剧场版对照笔记。虫群大小、采花警报和献花是游戏规则")
+evidence("goblets_kuongatari false_bloom eternal_flower", "https://bookwalker.jp/de49b54759-ac42-4223-bdc4-fe48adc3c54a/", "四层花园、六层尽头大草原",
+         "第六十一话明示永伪虫栖息在六层，四层另见剧场版花园。踩到拟态花、虫群数量和献花是游戏规则。", primary=True)
 evidence("sea_kassyogashira scoured_sand", letter_notes, "五层砂岩滩",
          "气味和变色砂岩见书信整理，警示范围与螫刺惩罚是改编")
 evidence("sea_hamashirama hamashirama salt_hamashirama hamashirama_soup", fishing, "五层水中",
@@ -370,7 +411,7 @@ evidence("city_daiokaburi iron_slag", letter_notes, "六层温泉等",
 evidence("city_local", vol[7], "六层生骸村", "村民及其价值观有依据。问路、出售烤蛋和街巷活动范围为改编", primary=True)
 evidence("honey_cot", village_notes, "六层旅舍", "村内旅舍见二手资料，卧茧造型、收费和恢复生命为游戏规则")
 evidence("village_lap", village_notes, "六层工房", "将生命回响石加工成乐器见二手资料。磨轮、支付价值珠和刻名是改编")
-evidence("balancing_eye", vol[7], "六层生骸村", "村内价值观有依据。清算之瞳、查账和分次还款是沙盒改编", primary=True)
+evidence("balancing_eye", "https://bookwalker.jp/de6c543330-4953-4cab-81ae-3b02efcdf58f/", "六层生骸村", "原作的眼底是关押人的地方。在那里用清算之瞳查账、分次还款是游戏改编。", primary=True)
 evidence("village_lure", episode(6, 2), "六层村口", "狩猎与大霞入村有依据。吹号、等待范围和冷却为游戏规则", primary=True)
 evidence("vortex_abductor", "https://miabyss.com/comics.html", "七层涡道",
          "官网第十四卷介绍提到超巨大生物袭击。种名、外形及与感觉反相的关系待核，抓取、遮蔽和脱身方式为改编", primary=True)
@@ -429,7 +470,7 @@ name_sources = {
     "rim_sakawatari": bestiary, "rim_gankimasu": bestiary, "sea_hamashirama": bestiary,
     **{key:list_2017 for key in secondhand},
 }
-require(TERMS.keys() <= current | set(journal), "unrecognized guide search term")
+require(TERMS.keys() <= current | set(journal) | ({"recollection"} & item_ids & origin.keys()), "unrecognized guide search term")
 require(not (PUBLISHED.keys() & SURVEYS.keys()), "duplicate name sources")
 require(all(url in docs for url in name_sources.values()), "missing name source")
 
@@ -442,6 +483,8 @@ def add(group, key, labels, area, status, action, file, ref=None, diff=None, ver
         source, confidence = "名称和吃法有据，分布待核", "作者谈过名字和吃法。出没水域参考读者整理，仍待核实。"
     elif ref == "fault_neritantan":
         source, confidence = "名字有据，习性待核", "动画官网能确认名字和登场，栖息地和行为另列"
+    elif ref == "vortex_tidebird":
+        source, confidence = "习性有线索，种名待核", "试阅未给出确切种名。仅能确认血味招来鸟兽。"
     elif ref == "vortex_abductor":
         source, confidence = "情节有出处，物种待核", "仅确认袭击情节，名称与形态待核"
     elif url and ref in secondary_keys:
@@ -464,9 +507,10 @@ def add(group, key, labels, area, status, action, file, ref=None, diff=None, ver
                        ("方块","praying_skeleton"),("物品","praying_skeleton")}:
         preview = "https://www.ching-win.com.tw/reader/main.html?cid=P10245901"
         require(preview in docs, "missing volume-one preview")
-        reference += " " + preview
+        if preview not in reference.split():reference += " " + preview
         if key=="star_compass":
-            gap = "第一话中指向最深处是莉可的解释，同伴提出质疑。" + gap
+            reference += " " + second + " " + thirteenth
+            gap = "指向最深处是人物的解释。第九话有人质疑角度未变，十三卷有水中观察。转动和浸水界面为改编。" + gap
         elif key=="vibration_stone":
             source,confidence="题材对应，机制改编","首卷石灯图解可核实振动发光和受压危险。装配与用途另列。"
             reference=preview
@@ -488,7 +532,7 @@ def add(group, key, labels, area, status, action, file, ref=None, diff=None, ver
         elif key=="rim_hammerbeak":
             source,confidence="题材对应，机制改编","第二话和章后图鉴确认名称、分布、争斗和头骨的用途。第一话围攻大鸟的小鸟没有同时标名。"
             gap=("第二话提到它把亮物带回巢，清晨没听见鸟声令人起疑。章后图鉴记载活动范围从地表到四层，雄鸟争斗能撞出火花。"
-                 "本版只在一层泉边出现，喜欢麦种，还不会收集亮物或相互撞击。")
+                 "游戏里的一至四层都能见到。雄鸟碰喙偶尔迸出火花，喂麦种可取绒羽，玩家也能递金粒跟它回巢。")
         elif key=="fossil_wood":
             source,confidence="题材对应，机制改编","第二话标注树木化石群在深约 100 至 220 米处"
             gap="原作里还能在此找到祈祷姿态的遗骸。游戏里遗骸集中在墓坡和埋葬塔，树洞有矿和遗物土。"
@@ -614,7 +658,7 @@ def catalog_rows():
 
 
 tips.update({
-    "eternal_flower":"成熟后采花，可煮汤或在墓坡献花",
+    "eternal_flower":"成熟后采花也可收果。花能煮汤或在墓坡献花，果用来煮莉可汤",
     "cup_bulb":"成熟后采巨杯露", "lantern_bush":"成熟后采果，用于进食或煮汤",
     "lantern_berry":"可食用，也可与灯冠甲壳煮汤", "venom_spine":"猎手掉落，可加工光灵箭",
     "lantern_shell":"六层价值天平购买，亦有旧甲兽掉落表，可用于炖煮",
@@ -702,10 +746,11 @@ def system_rows():
         load(f)
         origin["abyss"] = (vol[1],"一口大穴有依据，独立维度与工程高度为改编")
         add(category,"abyss",("深渊","Abyss"),"深渊七层","否",note,f,"abyss")
-    for key in ("gate","relay","relic_stand"):
+    for key in ("gate","relay","relic_stand","mill_axle"):
         add("方块实体",key,label(key),area(key),state(key),
+            "读取转轴的刹车和朝向，交由客户端绘制叶片" if key=="mill_axle" else
             "读取并保存对应方块状态，旧版导流数据仅兼容读取" if key=="relay" else "保存对应方块的交互数据",
-            JAVA/("explore/Catalog.java" if key=="relic_stand" else "Content.java"))
+            JAVA/("explore/Catalog.java" if key in ("relic_stand","mill_axle") else "Content.java"),key if key=="mill_axle" else None)
     for k in ["group.deepwell.tools",*["itemGroup.deepwell."+x for x in strata]]:
         suffix = k.split(".")[-1]
         group_id = suffix if suffix=="tools" else suffix+"_supplies"
@@ -739,8 +784,8 @@ def build():
     system_rows()
     counts = Counter(r[0] for r in rows)
     require(len({tuple(r[:2]) for r in rows})==len(rows), "duplicate resource key")
-    for k,n in {"方块":531,"物品":918,"生物":96,"其他实体":5,"配方":832,"配方解锁":832,
-                "战利品":625,"群系":7,"药效":6,"标签扩展":48}.items():
+    for k,n in {"方块":539,"物品":944,"生物":98,"其他实体":5,"配方":845,"配方解锁":845,
+                "方块实体":4,"战利品":635,"群系":7,"药效":6,"标签扩展":48}.items():
         require(counts[k]==n,f"{k}: {counts[k]} != {n}")
     output = io.StringIO()
     writer = csv.writer(output,delimiter="\t",lineterminator="\n")

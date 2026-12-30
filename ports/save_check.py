@@ -165,9 +165,9 @@ def inspect_save(record):
     else:
         a,b,*visitors=sorted(pages,key=lambda p:-p['Visited'])
         assert a['Visited']==127 and b['Visited']==1 and a['Explorer']!=b['Explorer']
-        # This profile sees the historical emperor (66) and slots 72..95.
+        # This profile sees the historical emperor (66) and slots 72..97.
         # Only 73 is an observation without a completed study.
-        mask=(1<<(66-64)) | sum(1<<(i-64) for i in range(72,96))
+        mask=(1<<(66-64)) | sum(1<<(i-64) for i in range(72,98))
         assert a['Studies']==[0,mask^(1<<(73-64))] and a['Sightings']==[0,mask]
         assert b['Studies']==[] and b['Sightings']==[16,0x200]
         if game=='1.20.4' and record['loader']=='fabric':
@@ -188,6 +188,6 @@ def inspect_save(record):
             assert state['Name']=='deepwell:'+name and entity['id']=='deepwell:relay'
             assert state['Properties']['powered']==str(powered).lower() and state['Properties']['facing']==facing
             anchors.append(dict(pos=pos,name=name,facing=facing,powered=powered))
-        result.update(anchors=anchors,two_owners=True,new_journal_slots=list(range(72,96)),trial_bits=trial['Bits'],
+        result.update(anchors=anchors,two_owners=True,new_journal_slots=list(range(72,98)),trial_bits=trial['Bits'],
                       trial_deadline=trial['End'],mail_collected=True)
     return result

@@ -82,14 +82,17 @@ def probe(v,loader,dense=False,target=MOD_VERSION):
             added={'abyss_stew','hamashirama_soup','ottobasu_pot','salt_hamashirama','vibration_stone','water_cap','hearth_plate'}
             added.update(f'{meal}_{method}' for method in ('campfire_cooking','smelting','smoking')
                          for meal in ('baked_spring_egg','neritantan_roast','ottobasu_roast','roast_gankimasu'))
+            added.update({'adjustment_lens','field_dressing','hammerbeak_nest','kelp_bait','lens_from_crystal',
+                          'miso_gankimasu_liver','miso_stick','old_paving','smoked_gankimasu_liver','stone_lamp_hat'})
+            added.update('roast_hammerbeak_from_'+method for method in ('campfire_cooking','smelting','smoking'))
             names=[key for key in names if key not in added and not key.endswith('_log_clad')]
             names.extend(RETIRED_RECIPES)
             names.remove('vortex_atlas')
             names[names.index('star_compass')]='bedrock_drill'
-            code=code.replace('blocks==531 && items==918 && eggs==88 && mobs==96',
+            code=code.replace('blocks==539 && items==944 && eggs==90 && mobs==98',
                               'blocks==488 && items==805 && eggs==59 && mobs==67')
             code=code.replace('mobs==67 && other==5','mobs==67 && other==2')
-            code=code.replace('RECIPES.length==832','RECIPES.length==869')
+            code=code.replace('RECIPES.length==845','RECIPES.length==869')
     if version(v)<(1,20,0):names.append('field_brush')
     code=code.replace('RECIPE_PATHS',' '.join(names))
     entry='public final class ServerProbe {'
@@ -111,7 +114,7 @@ public final class ServerProbe {
         brush=Path(__file__).with_name('checks').joinpath('BrushScenario.inc').read_text('utf8')
         if version(v)<(1,19,3):brush=brush.replace('quickMove(','transferSlot(')
         if version(v)>=(1,19,4):brush=brush.replace('recipe.craft(grid)','recipe.craft(grid,w.getRegistryManager())')
-        code=code.replace('items==918','items==919').replace('RECIPES.length==832','RECIPES.length==833')
+        code=code.replace('items==944','items==945').replace('RECIPES.length==845','RECIPES.length==846')
         code=code.replace('verifyDefinitions(w);','verifyDefinitions(w); verifyBrush(w);')
         code=code[:code.rfind('}')]+brush+'}\n'
     if version(v)<(1,19,3):code=code.replace('net.minecraft.registry.Registries','net.minecraft.util.registry.Registry').replace('Registries.','Registry.')

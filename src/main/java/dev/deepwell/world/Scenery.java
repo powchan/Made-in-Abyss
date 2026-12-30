@@ -241,6 +241,11 @@ final class Scenery {
 
     private void ruins(int x, int y, int z, int n) {
         int style = n%4;
+        if(Math.abs(x-land.centreX(0))<=100&&Math.abs(z-land.centreZ(0))<=100){
+            var frame=Transect.frame(seed,land,CITY);
+            int reach=style==3?9:style==0?7:6;
+            if(ClockMeadow.cutsRuins(frame.u(x,z),y,frame.v(x,z),reach))return;
+        }
         if (style == 3) {
             // A broken colonnade. Its twin rows follow the local slope.
             for (int a=-8;a<=8;a+=4) for(int b : new int[]{-3,3}) {

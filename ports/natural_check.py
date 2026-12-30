@@ -3,9 +3,39 @@ from pathlib import Path
 import json,sys
 from client_check import probe,driver,play
 from verify import inspect_run
+from prepare import version
+
+
+def target_game():
+    """Only these visits support changing the default game version."""
+    import argparse
+    from fetch import configs
+    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
+    parser.add_argument('--game',choices=configs(),required=True)
+    parser.add_argument('--forge',action='store_true')
+    parser.add_argument('--compile',action='store_true')
+    visits=parser.add_mutually_exclusive_group(required=True)
+    for name in ('soup','cap','village','armor'):
+        visits.add_argument('--'+name,action='store_true')
+    args=parser.parse_args()
+    if args.forge and not configs()[args.game]['forge']:
+        parser.error('This version has no Forge build')
+    return args.game
+
+
+def adapt_visit(inc,game):
+    if version(game)<(1,20,0):
+        inc=inc.replace('player.getServerWorld()','player.getWorld()')
+        inc=inc.replace('pos.toCenterPos()','Vec3d.ofCenter(pos)')
+    if version(game)>=(1,21,2):
+        inc=inc.replace('.getZ()+.5,0,0);','.getZ()+.5,java.util.Set.of(),0,0,true);')
+    return inc
+
 
 def main():
     release,loader=('1.20.1','forge') if '--forge' in sys.argv else ('1.20.4','fabric')
+    if any(arg.split('=',1)[0]=='--game' for arg in sys.argv[1:]):
+        release=target_game()
     riding='--ride' in sys.argv
     memory='--memory' in sys.argv
     hollow='--hollow' in sys.argv
@@ -17,11 +47,30 @@ def main():
     burial='--burial' in sys.argv
     rivals='--rivals' in sys.argv
     shell='--shell' in sys.argv
+    armor='--armor' in sys.argv
+    cap='--cap' in sys.argv or armor
+    circuit='--circuit' in sys.argv
+    tide='--tide' in sys.argv
+    rescue='--rescue' in sys.argv
+    village='--village' in sys.argv
+    stone='--stone' in sys.argv
+    lens='--lens' in sys.argv
+    bath='--bath' in sys.argv
+    root='--root' in sys.argv
+    altar='--altar' in sys.argv
+    bait='--bait' in sys.argv
+    soup='--soup' in sys.argv
+    beak='--beak' in sys.argv
+    meadow='--meadow' in sys.argv
     grove='--grove' in sys.argv
     swoop='--swoop' in sys.argv
     source=probe(release,loader)
     inc=Path(__file__).with_name('checks').joinpath('MemoryVisit.inc' if memory else 'RideVisit.inc' if riding else 'NaturalVisit.inc').read_text('utf8')
     if red:
+        # Move the entry compass to an empty inventory slot before equipping the red whistle.
+        clear='player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);'
+        if source.count(clear)!=1:raise ValueError('Cannot find kit handoff')
+        source=source.replace(clear,'player.getInventory().setStack(26,player.getMainHandStack()); '+clear)
         hoist=inc[inc.index('            case 51 -> {'):inc.index('            case 54 -> {')]
         inc=Path(__file__).with_name('checks').joinpath('RedVisit.inc').read_text('utf8').replace('            // HOIST\n',hoist)
     if hollow or post:
@@ -49,14 +98,143 @@ def main():
         inc=Path(__file__).with_name('checks').joinpath('SwoopVisit.inc').read_text('utf8')
     if grove:
         inc=Path(__file__).with_name('checks').joinpath('GroveVisit.inc').read_text('utf8')
+    if cap:
+        checks=Path(__file__).with_name('checks')
+        inc=(checks/'CapVisit.inc').read_text('utf8')
+        if armor:
+            start=inc.index('            case 15 -> {')
+            end=inc.index('    private static final net.minecraft.entity.EquipmentSlot HEAD=')
+            inc=inc[:start]+(checks/'ArmorVisit.inc').read_text('utf8')+inc[end:]
+    if circuit:
+        inc=Path(__file__).with_name('checks').joinpath('CircuitVisit.inc').read_text('utf8')
+    if tide:
+        inc=Path(__file__).with_name('checks').joinpath('TideVisit.inc').read_text('utf8')
+    if rescue:
+        inc=Path(__file__).with_name('checks').joinpath('RescueVisit.inc').read_text('utf8')
+    if village:
+        inc=Path(__file__).with_name('checks').joinpath('VillageVisit.inc').read_text('utf8')
+    if stone:
+        inc=Path(__file__).with_name('checks').joinpath('StoneVisit.inc').read_text('utf8')
+    if lens:
+        inc=Path(__file__).with_name('checks').joinpath('LensVisit.inc').read_text('utf8')
+    if bath:
+        inc=Path(__file__).with_name('checks').joinpath('BathVisit.inc').read_text('utf8')
+    if root:
+        inc=Path(__file__).with_name('checks').joinpath('RootVisit.inc').read_text('utf8')
+    if altar:
+        inc=Path(__file__).with_name('checks').joinpath('AltarVisit.inc').read_text('utf8')
+    if bait:
+        inc=Path(__file__).with_name('checks').joinpath('BaitVisit.inc').read_text('utf8')
+    if soup:
+        inc=Path(__file__).with_name('checks').joinpath('SoupVisit.inc').read_text('utf8')
+    if beak:
+        inc=Path(__file__).with_name('checks').joinpath('BeakVisit.inc').read_text('utf8')
+    if meadow:
+        inc=Path(__file__).with_name('checks').joinpath('MeadowVisit.inc').read_text('utf8')
     if '--quick' in sys.argv:
         inc=inc.replace('if(++camera<labels.length)','if(false)')
-    source=source[:source.index('            case 5 -> {')]+inc
+    source=source[:source.index('            case 5 -> {')]+adapt_visit(inc,release)
     jar=driver(release,loader,'ClientProbe',source)
+    if '--compile' in sys.argv:
+        print('Compiled',release,loader)
+        return
     run=play(release,loader,jar,timeout=2000 if through else 1200)
     summary=inspect_run(run,'client',release,loader)
     (run/'observations.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),'utf8')
     if summary['diagnostics']:raise RuntimeError(summary['diagnostics'])
+    if armor:
+        frames=next((run/'proof').iterdir())
+        names={'00-compass','lamp-dark','lamp-lit','lamp-removed','lamp-hat','armor-cap'}
+        names.update(f'armor-{i}-{side}'for i in range(7)for side in ('front','back'))
+        if {p.stem for p in frames.glob('*.png')}!=names:raise RuntimeError('Missing armor view')
+        sets=[line for line in summary['events'] if 'in both views, 4 slots on client and server' in line]
+        if len(set(sets))!=7 or summary['screenshots']!=20:raise RuntimeError('Missing armor set')
+        print('Verified all 28 armor pieces and the stone lamp hat',release,loader)
+        return
+    if cap:
+        frames=next((run/'proof').iterdir())
+        if not any('Hat changed local light only' in e for e in summary['events']):raise RuntimeError('Missing cap result')
+        for label in ["lamp-dark","lamp-lit","lamp-hat","lamp-removed"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if circuit:
+        frames=next((run/'proof').iterdir())
+        if not any('Full circuit on foot and winch' in e for e in summary['events']):raise RuntimeError('Missing circuit result')
+        for label in ["quay-flags","quay-bridge","quay-top","quay-skywalk","quay-toward","quay-hill","quay-windmill","quay-sails","quay-steps","quay-door","quay-cot","quay-spray","quay-house","quay-skull","quay-falls","quay-nest","quay-car","quay-ascent","quay-ride","quay-horizon"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if tide:
+        frames=next((run/'proof').iterdir())
+        if not any('Walked the current' in e for e in summary['events']):raise RuntimeError('Missing tide result')
+        for label in ["tide-spur","tide-dawn","tide-hanging","tide-bend","tide-shelf","tide-pocket","tide-pool","tide-across","tide-branch","tide-return","tide-join"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if rescue:
+        frames=next((run/'proof').iterdir())
+        if not any('healing and dispersal' in e for e in summary['events']):raise RuntimeError('Missing rescue result')
+        for label in ["flock-14","flock-31","flock-55","flock-89","flock-hurt","flock-care"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if village:
+        frames=next((run/'proof').iterdir())
+        if not any('Village map made at scales' in e for e in summary['events']):raise RuntimeError('Missing village result')
+        for label in ["sketch-scales","sketch-market","sketch-eye","sketch-inn","sketch-wheel"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if stone:
+        frames=next((run/'proof').iterdir())
+        if not any('Compass observed by spring' in e for e in summary['events']):raise RuntimeError('Missing stone result')
+        for label in ["bank-5","bank-6","bank-8","bank-study","bank-glass","bank-9","bank-10","bank-11","bank-12","bank-13","bank-14"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if lens:
+        frames=next((run/'proof').iterdir())
+        if not any('Spyglass recorded distant' in e for e in summary['events']):raise RuntimeError('Missing lens result')
+        for label in ["lens-wide","lens-hold","lens-logged"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if bath:
+        frames=next((run/'proof').iterdir())
+        if not any('Spring fish tending patient' in e for e in summary['events']):raise RuntimeError('Missing bath result')
+        for label in ["bath-step-0","bath-step-1","bath-step-2","bath-step-3","bath-water","bath-health"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if root:
+        frames=next((run/'proof').iterdir())
+        if not any('On foot from upper tunnel' in e for e in summary['events']):raise RuntimeError('Missing root result')
+        for label in ["root-turn","root-lip","root-rope","root-foot","root-nook","root-fruit","root-den","root-join"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if altar:
+        frames=next((run/'proof').iterdir())
+        if not any('Harvested altar crystal' in e for e in summary['events']):raise RuntimeError('Missing altar result')
+        for label in ["altar-gallery","altar-full","altar-split","altar-stage-3"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if bait:
+        frames=next((run/'proof').iterdir())
+        if not any('Reeled one actual Hamashirama' in e for e in summary['events']):raise RuntimeError('Missing bait result')
+        for label in ["fishing-hole","fishing-cast","fishing-bite","fishing-up"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if soup:
+        frames=next((run/'proof').iterdir())
+        if not any('Cooked fish soup' in e for e in summary['events']):raise RuntimeError('Missing soup result')
+        for label in ["pot-stock","pot-miso","pot-serve","pot-smoke","pot-preserve","pan-down","pan-heat","pan-roast"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if beak:
+        frames=next((run/'proof').iterdir())
+        if not any('Hammerbeak returned' in e for e in summary['events']):raise RuntimeError('Missing beak result')
+        for label in ["beak-offer","beak-taken","beak-nest","beak-shard","beak-down"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
+    if meadow:
+        frames=next((run/'proof').iterdir())
+        if not any('Both clock towers, safe harvest, camp and VI false bloom' in e for e in summary['events']):raise RuntimeError('Missing meadow result')
+        for label in ["meadow-throat","meadow-fork","meadow-note","meadow-last","meadow-last-near","meadow-base","meadow-later","meadow-later-near","meadow-broken","meadow-opening","meadow-flowers","meadow-pick","meadow-down","meadow-camp","meadow-case","meadow-mimic","meadow-swarm-6","meadow-swarm-15","meadow-swarm-28"]:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        return
     if swoop:
         frames=next((run/'proof').iterdir())
         if not any('Wild lodger hunted' in e for e in summary['events']):raise RuntimeError('No hunt')
@@ -114,7 +292,9 @@ def main():
         frames=next((run/'proof').iterdir())
         if not any('Red whistle round trip on foot' in e for e in summary['events']):
             raise RuntimeError('Incomplete trip')
-        for label in ('echo','rope','outcrop','last-brush','ore','climb','returned','sun','chart-recipe','home'):
+        if not any('2 shards, 1 echo left' in e for e in summary['events']):
+            raise RuntimeError('Missing second excavation or leftover materials')
+        for label in ('echo','rope','outcrop','last-brush','second-echo','second-brush','ore','upper-ore','climb','returned','sun','spare-compass','chart-recipe','home','sun-home','sun-deep'):
             if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
         print('Verified first trip and ingredients')
         return
@@ -168,7 +348,7 @@ def main():
     for evidence in ['verified 176 server steps','dry route ','all eight positional cues resolved']:
         if not any(evidence in e for e in summary['events']):raise RuntimeError('Missing '+evidence)
     books=sorted((run/'proof').glob('*/book-*.png'))
-    if len(books)!=30 or len({f.read_bytes() for f in books})!=len(books):
+    if len(books)!=32 or len({f.read_bytes() for f in books})!=len(books):
         raise RuntimeError('Unrendered journal page or duplicate frame')
     print('Verified',summary['screenshots'],'real client frames')
 

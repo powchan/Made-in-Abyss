@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "TIT"
+  ],
+  "key": {
+    "C": {
+      "item": "minecraft:calcite"
+    },
+    "T": {
+      "item": "deepwell:sea_tiles"
+    },
+    "I": {
+      "item": "deepwell:hanging_ice"
+    }
+  },
+  "result": {
+    "item": "deepwell:old_paving",
+    "count": 1
+  }
+}

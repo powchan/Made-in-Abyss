@@ -30,7 +30,8 @@ public final class PreviewMigrationProbe extends ClientProbe {
     private static final boolean SEED=Boolean.getBoolean("deepwell.seedPreview");
     private static final BlockPos START=new BlockPos(-24,-341,-9);
     private static final BlockPos GLASS=START.add(4,0,0).withY(-289);
-    private static final String PREVIOUS="2.2.0-beta.4";
+    private static final String PREVIOUS=System.getProperty("deepwell.previous");
+    private static final boolean VILLAGER="2.2.0-beta.5".equals(PREVIOUS);
 
     private static void stage(ServerPlayerEntity player,int y) {
         var w=player.getServerWorld();
@@ -55,6 +56,7 @@ public final class PreviewMigrationProbe extends ClientProbe {
         require(w.getBlockEntity(gate) instanceof AnchorEntity a && a.compass(),"Lost compass platform");
         require(book.pass(id)==7 && !book.hollow(id),"Lost prepaid ascent or hollowed early");
         require(book.sightings(id).get(63) && book.studies(id).get(74),"Missing observation across 64-bit boundary");
+        if(VILLAGER)require(book.sightings(id).get(95) && book.studies(id).get(95),"Missing Beta 5 village study");
         require((book.known(id)&Relic.SUN_CANNON.bit)!=0,"Missing old discovery");
         require(book.pending(id)==1,"Lost parcel");
         require(player.getInventory().count(entryItem())==1 &&
@@ -96,6 +98,7 @@ public final class PreviewMigrationProbe extends ClientProbe {
                         book.identify(p.getUuid(),Relic.SUN_CANNON);
                         book.observe(p.getUuid(),63,false);
                         book.observe(p.getUuid(),74,true);
+                        if(VILLAGER)book.observe(p.getUuid(),95,true);
                         require(book.post(p.getUuid(),new ItemStack(Content.ECHO,9),0L),"Could not post");
                         p.getInventory().setStack(7,new ItemStack(entryItem()));
                         p.getInventory().setStack(8,new ItemStack(Catalog.relic(Relic.FROST_EYE)));
@@ -128,6 +131,7 @@ public final class PreviewMigrationProbe extends ClientProbe {
                 if(!Deepwell.inside(mc.world))return;
                 server(mc,p->{
                     check(p);
+                    if(VILLAGER)Deepwell.LOG.info("[PLAYTEST] retained village study 95");
                     ExpeditionProbe.verifyFreshChunk(p.getServerWorld());
                     Deepwell.LOG.info("[PLAYTEST] preview retained personal arrival, paid VII, journal 63 and 74, old relic, pending mail");
                 });

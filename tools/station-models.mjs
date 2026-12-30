@@ -86,10 +86,20 @@ const pot=[[night,3,0,3,13,2,13],[night,2,2,2,14,8,14],[gold,2,5,2,14,6,14],
     [night,1,7,1,15,10,3],[night,1,7,13,15,10,15],[night,1,7,3,3,10,13],[night,13,7,3,15,10,13],
     [gold,0,8,5,2,11,11],[gold,14,8,5,16,11,11]]
 const vars={}
-for(let i=0;i<=6;i++){
+for(let i=0;i<=10;i++){
   const id='expedition_pot'+(i?'_'+i:'')
   const extras=i? [[[gemstone,r,teal][(i-1)%3],3,8,3,13,i>=4?9.75:9,13]]:[]
-  if(i>=4) extras.push([ivory,5,9.5,4,7,10,6],[teal,6,9.5,9,10,10.5,10],[gold,10,9.5,6,12,10,8])
+  if(i>=7){
+    extras[0]=[i<9?r:gold,3,8,3,13,9.25,13]
+    extras.push([ivory,4,9,5,7,9.75,7],[r,5,9.2,5.5,7,10,6.5],[ivory,8,9,9,11,10,11],
+                [teal,9,9.2,4,10,10,5],[gold,6,9.15,9,7,9.8,10])
+    if(i>=8)extras.push([ivory,7,9,7,8,9.7,8],[ivory,11,9,5,12,9.7,6])
+    if(i==10)for(let j=0;j<9;j++){
+      const x=4+((j*5)%7),z=4+((j*7)%8)
+      extras.push(['sainona_leaf',x,9.26,z,x+2,10.1,z+.8])
+    }
+  }
+  if(i>=4&&i<7) extras.push([ivory,5,9.5,4,7,10,6],[teal,6,9.5,9,10,10.5,10],[gold,10,9.5,6,12,10,8])
   shape(id,pot.concat(extras))
   vars['meal='+i]={model:path(id)}
 }

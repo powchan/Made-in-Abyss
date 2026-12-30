@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": [
+    {
+      "item": "deepwell:smoked_gankimasu_liver"
+    },
+    {
+      "item": "deepwell:miso_stick"
+    }
+  ],
+  "result": {
+    "item": "deepwell:miso_gankimasu_liver",
+    "count": 1
+  }
+}

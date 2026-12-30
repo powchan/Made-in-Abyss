@@ -66,6 +66,7 @@ final class Niches {
     boolean visit() {
         if(!world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING))return false;
         int r=world.random.nextInt(10);
+        if(r<4&&perch())return true;
         return switch(a.layer()){
             case RIM -> rim(r);
             case FOREST -> forest(r);
@@ -76,7 +77,19 @@ final class Niches {
             case VORTEX -> vortex();
         };
     }
+    boolean perch(){
+        var nest=BeakRoost.marker(a);
+        return nest!=null&&marked(nest,Catalog.BEAK_NEST)
+                &&world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)
+                &&fauna(HAMMER,3,4,nest.up(),nest.up(2));
+    }
+    boolean pool(){
+        return a.layer()==Stratum.RIM&&world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)
+                &&marked(dev.deepwell.world.StoneSteps.tidePool(a),Blocks.SEA_LANTERN)
+                &&fauna(TROUT,3,3,a.point(17,213,-41),a.point(20,213,-41),a.point(22,213,-41));
+    }
     private boolean rim(int r){
+        if(r>=6&&pool())return true;
         if(r<3 && marked(a.point(-2,254,-78),Catalog.RIM_SEAL)
                 &&fauna(SAKA,1,15,a.point(7,262,-47),a.point(-14,258,-38),a.point(20,266,-53)))return true;
         if(!marked(site.point(0,1,3),dev.deepwell.depth.Band.of(Stratum.RIM).block("landmark")))return false;
@@ -173,7 +186,15 @@ final class Niches {
         }
         return false;
     }
+    boolean spring(){
+        if(a.layer()!=Stratum.GOBLETS||!world.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING)
+                ||!marked(RefugeSpring.vent(site),Catalog.STEAM)||!marked(RefugeSpring.vent(site).down(),Catalog.TERRACE))
+            return false;
+        var q=RefugeSpring.deep(site);
+        return fauna(BATHER,4,3,q,q.west(),q.east(),q.south(),q.north());
+    }
     private boolean garden(int r){
+        if(r>=6&&spring())return true;
         if(!safe&&r<4&&basin())return true;
         if(r<5&&marked(a.point(-16,-38,-46),Catalog.NEST)&&fauna(ONI,2,6,
                   a.point(-14,-35,-48),a.point(-18,-36,-46)))return true;
@@ -225,6 +246,9 @@ final class Niches {
         return fauna(MIZOU,3,4,a.point(72,-224,-10),a.point(68,-224,-14),a.point(66,-224,-2));
     }
     private boolean vortex(){
+        if(TideFlock.here(world,a,here)&&world.random.nextInt(3)==0
+                &&fauna(FLOCK,2,7,a.point(58,-340,-44),a.point(62,-342,-52),
+                  a.point(50,-337,-56),a.point(60,-343,-33)))return true;
         if(safe||world.random.nextInt(3)!=0)return false;
         int closest=(int)round((-296-here.getY())*Transect.LAST_STEP/70.0);
         for(int d:new int[]{24,-24,30,-30}){

@@ -130,6 +130,11 @@ public final class WhistleItem extends ExplorerItem {
         return result;
     }
 
+    public static boolean ringing(ItemStack cap,long now){
+        if(!cap.hasNbt())return false;
+        long left=cap.getNbt().getLong("StoneResonance")-now;
+        return left>0&&left<=1820L;
+    }
     @Override public TypedActionResult<ItemStack> use(World level, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (!(user instanceof ServerPlayerEntity player)) return TypedActionResult.success(stack,true);
@@ -151,6 +156,9 @@ public final class WhistleItem extends ExplorerItem {
         world.playSound(null,origin,group?ExpeditionSounds.SIGNAL:ExpeditionSounds.PEEP,
                 SoundCategory.PLAYERS,group?1.35f:.84f,1.12f-.096f*rank);
         VibrationLamp.ring(world,player);
+        var cap=player.getEquippedStack(net.minecraft.entity.EquipmentSlot.HEAD);
+        if(cap.isOf(dev.deepwell.depth.Band.LAMP_HAT))
+            cap.getOrCreateNbt().putLong("StoneResonance",world.getTime()+1800L);
         if (group) {
             var signal = Text.translatable("deepwell.whistle.signal",player.getName(),origin.getX(),origin.getY(),origin.getZ());
             for (var listener : world.getPlayers()) {

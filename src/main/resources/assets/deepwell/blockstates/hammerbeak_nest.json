@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "glint=false,lined=false": {
+      "model": "deepwell:block/hammerbeak_nest"
+    },
+    "glint=false,lined=true": {
+      "model": "deepwell:block/hammerbeak_nest_lined"
+    },
+    "glint=true,lined=false": {
+      "model": "deepwell:block/hammerbeak_nest_gold"
+    },
+    "glint=true,lined=true": {
+      "model": "deepwell:block/hammerbeak_nest_gold_lined"
+    }
+  }
+}

@@ -22,8 +22,10 @@ public final class Gear implements ToolMaterial {
     private record Stats(int tier,int uses,float speed,float attack,int enchant,int factor,int[] defense,float toughness,float knockback){}
     private final Stats s;
     public final Band band;
-    Gear(Band band,JsonObject info){
-        this.band=band;
+    private final String skin;
+    Gear(Band band,JsonObject info){this(band,info,band.layer.id);}
+    Gear(Band band,JsonObject info,String skin){
+        this.band=band;this.skin=skin;
         s=new Gson().fromJson(info,Stats.class);
     }
     @Override public int getDurability(){return s.uses;}
@@ -42,12 +44,15 @@ public final class Gear implements ToolMaterial {
         @Override public int getDurability(ArmorItem.Type type){return WEAR[type.ordinal()]*s.factor;}
         @Override public int getProtection(ArmorItem.Type type){return s.defense[type.ordinal()];}
         @Override public SoundEvent getEquipSound(){return SoundEvents.ITEM_ARMOR_EQUIP_IRON;}
-        @Override public String getName(){return Deepwell.ID+":"+band.layer.id;}
+        @Override public String getName(){return Deepwell.ID+":"+skin;}
         @Override public float getToughness(){return s.toughness;}
         @Override public float getKnockbackResistance(){return s.knockback;}
     }
     private static void describe(Item item,List<Text> lines){
         lines.add(Text.translatable(item.getTranslationKey()+".tip").formatted(Formatting.AQUA));
+    }
+    private net.minecraft.util.Identifier gearId(String k){
+        return skin.equals(band.layer.id)?band.id(k):Deepwell.id(skin);
     }
     Item make(String k) {
         var settings=new Item.Settings();
@@ -89,7 +94,8 @@ public final class Gear implements ToolMaterial {
         var chest=p.getEquippedStack(EquipmentSlot.CHEST).getItem();
         if(!(chest instanceof Piece part)||!(part.getMaterial() instanceof Protective g))return null;
         var b=g.material().band;
-        return p.getEquippedStack(EquipmentSlot.HEAD).isOf(b.item("helmet"))
+        var head=p.getEquippedStack(EquipmentSlot.HEAD);
+        return (head.isOf(b.item("helmet"))||b.layer==Stratum.RIM&&head.isOf(Band.LAMP_HAT))
                 &&p.getEquippedStack(EquipmentSlot.LEGS).isOf(b.item("leggings"))
                 &&p.getEquippedStack(EquipmentSlot.FEET).isOf(b.item("boots"))?b.layer:null;
     }

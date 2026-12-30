@@ -201,6 +201,13 @@ final class LastDive {
         b.fill(g-1,0,-5,g+1,0,-2,iron);
         b.fill(g-1,0,2,g+1,0,5,iron);
         b.fill(g-1,0,-1,g+1,0,1,tile);
+        // The public deck is kept clean. A few older patches survive in
+        // the dry gallery under it, on the wall side opposite the glass.
+        for(int n=0;n<=3;n++){
+            int u=side*9,v=-3+n*2;
+            b.set(u,-4,v,tile);
+            b.set(u,-3,v,Catalog.PAVING.getDefaultState().with(dev.deepwell.explore.OldPaving.MEND,side<0?n:3-n));
+        }
         // This high path connects the mouth of the gallery to the entrance deck and both pylons.
         b.fill(g-3,-1,-16,g+3,-1,-11,black);
         b.fill(g-3,0,-16,g+3,0,-11,iron);

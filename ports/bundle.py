@@ -76,6 +76,10 @@ def resources(v,loader):
         if not file.is_file():continue
         rel=file.relative_to(base).as_posix()
         data=file.read_bytes()
+        if loader=='fabric' and release<(1,19,2) and rel.startswith('assets/deepwell/textures/models/armor/'):
+            # Fabric API 0.58.x uses vanilla's fixed armor path. Keep every
+            # layer, including leggings and the separate lamp hat, mod-prefixed.
+            yield 'assets/minecraft/textures/models/armor/deepwell_'+file.name,data
         if rel=='fabric.mod.json':
             if loader!='fabric':continue
             meta=json.loads(data)

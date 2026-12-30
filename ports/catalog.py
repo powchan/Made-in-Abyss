@@ -61,12 +61,12 @@ def proofs(row,kinds=BOTH):
         if kind in ('server','load'):
             if sum('MATRIX PASS round=' in s for s in events)!=2:continue
             old=version(row['game'])<(1,20,0)
-            if sum(f'MATRIX recipes={833 if old else 832} biomes=7' in s for s in events)!=2:continue
+            if sum(f'MATRIX recipes={846 if old else 845} biomes=7' in s for s in events)!=2:continue
             if old and sum('MATRIX brush=feather+copper+stick' in s for s in events)!=2:continue
-            if sum('MATRIX notes=96 sounds=8' in s for s in events)!=2:continue
-            counts=f'MATRIX blocks=531 items={919 if old else 918} eggs=88 mobs=96 other=5'
+            if sum('MATRIX notes=98 sounds=8' in s for s in events)!=2:continue
+            counts=f'MATRIX blocks=539 items={945 if old else 944} eggs=90 mobs=98 other=5'
             if sum(counts in s for s in events)!=2:continue
-            if not all(any(f'MATRIX journal round={n} profiles=96 eggs=88 slots=72+73+74+75..95' in s for s in events)
+            if not all(any(f'MATRIX journal round={n} profiles=98 eggs=90 slots=72+73+74+75..97 index=30+68' in s for s in events)
                        for n in (1,2)):continue
         if kind=='client':
             if not test.get('screenshots') or not any('PASS. Returned' in s for s in events):continue
@@ -84,11 +84,27 @@ def inspect(row):
             if path.startswith('assets/deepwell/') and path.endswith('.png'):
                 verify_texture(path,z.read(path))
         assert 'dev/deepwell/Deepwell.class' in keys
+        armor='textures/models/armor/'
+        alias='assets/minecraft/'+armor+'deepwell_'
+        legacy_layers={k for k in keys if k.startswith(alias)}
+        if row['loader']=='fabric' and mc<(1,19,2):
+            originals={k for k in keys if k.startswith('assets/deepwell/'+armor)}
+            assert len(originals)==15 and {alias+Path(k).name for k in originals}==legacy_layers,jar
+            for k in originals:
+                assert z.read(k)==z.read(alias+Path(k).name),(jar,k)
+            material=z.read('dev/deepwell/depth/Gear$Protective.class')
+            assert b'deepwell_' in material and b'deepwell:' not in material,jar
+        else:
+            assert not legacy_layers,jar
         warm=needs_registry_preparation(v,row['loader'])
         assert ('dev/deepwell/RegistryPreparation.class' in keys)==warm,jar
         assert 'dev/deepwell/client/HollowForm.class' in keys and 'assets/deepwell/textures/entity/hollow.png' in keys
         assert 'dev/deepwell/client/BalloonRenderer.class' in keys and 'assets/deepwell/textures/entity/dispatch.png' in keys
-        for feature in ('client/BasinMist','client/FaultVision','explore/StillBottle','explore/CampScope','world/CupBasin',
+        for feature in ('client/CompassView','client/HeadLight','client/MillRenderer','client/VillageSheet',
+                        'explore/BeakNest','explore/BeakSkull','explore/Dressing','explore/MillSpindle','explore/OldPaving',
+                        'wild/Bait','wild/BeakFlight','wild/SpringSchool','wild/TideFlock',
+                        'world/LightTide','world/RefugeSpring','world/RimWalk','world/RootShaft','world/StoneSteps',
+                        'client/BasinMist','client/FaultVision','explore/StillBottle','explore/CampScope','world/CupBasin',
                         'client/RemnantRenderer','explore/RemnantEntity','explore/CurseVessel','explore/PrayerRemains','world/BurialTower','world/SpringRuins','explore/DiveTime'):
             assert 'dev/deepwell/'+feature+'.class' in keys,(jar,feature)
         for tex in ('block/cave_rope','block/praying_skeleton','block/curse_vessel','entity/remnant','block/cup_vapour','block/dairakazura_fibre','item/geburo_tuft',
@@ -135,7 +151,7 @@ def inspect(row):
         suffix='s' if mc<(1,21,0) else ''
         recipes=files('data/deepwell/recipe'+suffix)
         unlocks=files('data/deepwell/advancement'+suffix+'/recipes')
-        assert len(recipes)==len(unlocks)==(833 if mc<(1,20,0) else 832)
+        assert len(recipes)==len(unlocks)==(846 if mc<(1,20,0) else 845)
         ids={Path(k).stem for k in recipes}
         assert ids=={Path(k).stem for k in unlocks} and ids.isdisjoint(RETIRED_RECIPES)
         assert 'star_compass' in ids and 'bedrock_drill' not in ids
@@ -155,12 +171,12 @@ def inspect(row):
             for recipe in ('field_brush','brush_kit'):
                 assert json.loads(z.read('data/deepwell/recipes/'+recipe+'.json'))['result']=={'item':'deepwell:brush','count':1}
         assert len(files('data/deepwell/worldgen/biome'))==7
-        assert len(files('assets/deepwell/blockstates'))==531
-        item_count=919 if mc<(1,20,0) else 918
+        assert len(files('assets/deepwell/blockstates'))==539
+        item_count=945 if mc<(1,20,0) else 944
         models=files('assets/deepwell/models/item')
         assert len(models)==item_count
         eggs={k for k in models if k.endswith('_spawn_egg.json')}
-        assert len(eggs)==88 and len(models-eggs)==item_count-len(eggs)
+        assert len(eggs)==90 and len(models-eggs)==item_count-len(eggs)
         for model in eggs:
             assert json.loads(z.read(model))['parent']=='minecraft:item/template_spawn_egg',model
         sites=site_profiles(z.read('deepwell-site-fauna.json'))
@@ -170,7 +186,7 @@ def inspect(row):
             assert f'assets/deepwell/textures/entity/{name}.png' in keys
         for lang in ('zh_cn','en_us'):
             names=json.loads(z.read('assets/deepwell/lang/'+lang+'.json'))
-            assert '28' in names['deepwell.journal.progress'] and '96' not in names['deepwell.journal.progress']
+            assert '30' in names['deepwell.journal.progress'] and '98' not in names['deepwell.journal.progress']
             for animal in sites:
                 name=animal['id']
                 assert all(names[k].strip() for k in ('entity.deepwell.'+name,'item.deepwell.'+name+'_spawn_egg',
@@ -192,7 +208,7 @@ def inspect(row):
             for k in files('data/deepwell/worldgen/biome'):
                 assert json.loads(z.read(k))['carvers']==[]
             assert len(files('data/deepwell/tags/item/repair'))==7
-            assert len(files('assets/deepwell/'+('models/' if mc<(1,21,4) else '')+'equipment'))==7
+            assert len(files('assets/deepwell/'+('models/' if mc<(1,21,4) else '')+'equipment'))==8
         assert 'data/deepwell/dimension/abyss.json' in keys
 
 def catalog(quick=False,partial=False):

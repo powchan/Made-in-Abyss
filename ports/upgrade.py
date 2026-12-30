@@ -55,11 +55,14 @@ def exercise(which,old=None):
         with zipfile.ZipFile(old) as z:
             m=json.loads(z.read('fabric.mod.json'))
         previous=m['version']
-        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1','2.2.0-beta.4'):raise ValueError(str(old))
+        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1','2.2.0-beta.4','2.2.0-beta.5'):raise ValueError(str(old))
+        preview=previous in ('2.2.0-beta.4','2.2.0-beta.5')
+        # Both launches need the same entry mechanic. Only the old jar seeds a world.
         flags+=['previous='+previous,'current='+MOD_VERSION]
+        if preview:flags.append('previewMigration=true')
         copy=mods/'legacy-test.jar'
         shutil.copyfile(old,copy)
-        seeding='seedPreview=true' if previous=='2.2.0-beta.4' else 'seedLegacy=true'
+        seeding='seedPreview=true' if preview else 'seedLegacy=true'
         boot([*flags,seeding],'previous.txt')
         if not (wd/'legacy-meta.txt').exists():raise AssertionError('Previous release could not create test save')
         if copy.resolve().parent!=mods.resolve() or not copy.resolve().is_relative_to(wd):
@@ -97,10 +100,12 @@ def exercise(which,old=None):
         # A fresh vanilla world, in contrast, must enter with the compass.
         required=('00-compass',)
         if which=='migration':
-            required=(('00-compass','before','after','return') if previous=='2.2.0-beta.4'
+            required=(('00-compass','before','after','return') if preview
                       else ('00-bedrock','before','after','return','sealed'))
-            if previous=='2.2.0-beta.4':
-                for marker in ('preview retained personal arrival, paid VII','crossed staged VII and VI with two payments'):
+            if preview:
+                markers=['preview retained personal arrival, paid VII','crossed staged VII and VI with two payments']
+                if previous=='2.2.0-beta.5':markers.append('retained village study 95')
+                for marker in markers:
                     if not any(marker in event for event in report['events']):raise AssertionError(marker)
         for shot in required:
             if not proof.with_name(shot+'.png').is_file():raise AssertionError('Missing '+shot)

@@ -43,6 +43,8 @@ final class Outposts {
                 }else if(abs(x)>3&&pool>6.1) {
                     long h=Noise.hash(44,x,1,z);
                     if((h&15)==0)b.set(x,y+1,z,FERN);
+                    else if((h&31)==5)b.set(x,y+1,z,Catalog.SAINONA.getDefaultState()
+                            .with(dev.deepwell.explore.CavePlant.RIPE,true));
                     else if((h&15)==2)b.set(x,y+1,z,Catalog.FLOWER.getDefaultState()
                             .with(dev.deepwell.explore.CavePlant.RIPE,true));
                     else if((h&63)==3)b.set(x,y+1,z,FLOWERING_AZALEA);
@@ -76,6 +78,10 @@ final class Outposts {
             b.set(x,h-2,z,Catalog.STONE_LIGHT.getDefaultState()
                     .with(dev.deepwell.explore.VibrationLamp.ON,true));
         }
+        // A lower branch from the pale tree over the spring.
+        b.fill(-12,3,-13,-12,3,-8,BONE_BLOCK);
+        b.fill(-12,4,-12,-12,4,-11,CALCITE);
+        b.set(-12,4,-8,dev.deepwell.explore.BeakNest.wild());
         BurialTower.build(b);
         // The damp threads stop short of the central trail.
         b.fill(9,-1,0,15,0,3,MOSS_BLOCK);

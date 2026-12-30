@@ -1,4 +1,4 @@
-"""Two local joins with the same Minecraft and Fabric API, with or without the packaged mod.
+"""Two local joins with or without the packaged mod. 1.20.1 uses Forge, other versions use Fabric.
 Run in disposable worlds only. Read and accept the Minecraft EULA before using --eula-agreed.
 """
 import argparse,json,time,zipfile,shutil
@@ -83,13 +83,124 @@ def sample(wd,args,n,v,modded):
     return result
 
 
+MENU_OBSERVER="""
+        if (!attempted) {
+            if(!(mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen) || mc.getOverlay()!=null){
+                readyTicks=0;
+                return;
+            }
+            if(++readyTicks<60)return;
+            var destination=System.getProperty("deepwell.joinAfterTitle");
+            var address=net.minecraft.client.network.ServerAddress.parse(destination);
+            if(!"127.0.0.1".equals(address.getAddress()))throw new IllegalStateException("Expected test server");
+            attempted=true;
+            var info=new net.minecraft.client.network.ServerInfo("Local control",destination,false);
+            System.out.println("JOIN_CONTROL_TITLE_READY 60");
+            net.minecraft.client.gui.screen.ConnectScreen.connect(mc.currentScreen,mc,address,info,false);
+            return;
+        }
+"""
+
+
+def forge_observer(after_title):
+    from fall_control import CODE as observer
+    if after_title:
+        hook='        if(mc.getServer()!=null'
+        assert observer.count(hook)==1
+        observer=observer.replace('private int ticks;', 'private int ticks,readyTicks; private boolean attempted;')
+        observer=observer.replace(hook,MENU_OBSERVER+hook)
+    return observer
+
+
+def forge_sample(wd,args,n,ordered,after_title):
+    """Connect to a server without any server-side probe or custom game rules."""
+    v=pair.GAMES['forge']
+    root=wd/f'round-{n}'
+    root.mkdir()
+    local=pair.configure(wd)
+    assert local.startswith('127.0.0.1:')
+    group={}
+    first,second=pair.NAMES
+    start=time.monotonic()
+    result='timeout'
+    samples={key:0 for key in pair.NAMES}
+    try:
+        group['server']=pair.launch(wd,'server',n,v,args,local)
+        while time.monotonic()-start<340:
+            log=pair.read_log(root,'server')
+            if any(child.poll() is not None for child in group.values()):
+                raise RuntimeError('Process exited during Forge login')
+            if len(group)==1 and 'Done (' in log:
+                assert local in log
+                print('Forge control ready',n,flush=True)
+                group[first]=pair.launch(wd,first,n,v,args,local,after_title=after_title)
+                if not ordered:
+                    group[second]=pair.launch(wd,second,n,v,args,local,after_title=after_title)
+            samples={key:pair.read_log(root,key).count('SURFACE_SAMPLE ') for key in pair.NAMES}
+            if 'lost connection:' in log:
+                result='disconnect'
+                break
+            if len(group)==2 and samples[first]>=4 and first+' joined the game' in log:
+                print('Starting second client after first player joined',flush=True)
+                group[second]=pair.launch(wd,second,n,v,args,local,after_title=after_title)
+            if min(samples.values())>=4 and all(key+' joined the game' in log for key in pair.NAMES):
+                result='connected'
+                break
+            time.sleep(.5)
+    finally:
+        pair.end(group,root)
+    assert all(child.returncode==0 for child in group.values())
+    if after_title:
+        for key in pair.NAMES:
+            if key in group:
+                assert pair.read_log(root,key).count('JOIN_CONTROL_TITLE_READY 60')==1
+    print('Forge login',n,result,samples,flush=True)
+    return dict(round=n,outcome=result,joined=log.count('joined the game'),samples=samples)
+
+
+def forge_control(opt):
+    # Ordinary login, with no test hooks installed on the server.
+    observer=forge_observer(opt.after_title)
+    v=opt.game
+    jar=pair.driver(v,'forge','SurfaceObserver',observer,target=None)
+    with zipfile.ZipFile(jar) as z:
+        assert b'dev/deepwell' not in z.read('dev/matrix/SurfaceObserver.class')
+        assert b'modId="deepwell"' not in z.read('META-INF/mods.toml')
+    info=pair.identity(v,'forge')
+    wd,args=pair.setup(info,{'client':jar},control=True)
+    for side in ('server',*pair.NAMES):
+        files=wd/side/'mods'
+        expected=set() if side=='server' else {jar.name}
+        if opt.with_mod:
+            copy=files/info['filename']
+            shutil.copyfile(pair.OUT/info['filename'],copy)
+            assert pair.digest(copy,'sha256')==info['sha256']
+            expected.add(copy.name)
+        assert {f.name for f in files.iterdir()}==expected
+    data=dict(game=v,loader='forge',mod_loaded=opt.with_mod,server_mods=int(opt.with_mod),
+              launch_order='sequential' if opt.ordered else 'concurrent',
+              after_title=opt.after_title,client_observer='SurfaceObserver',rounds=[])
+    if opt.with_mod:data['sha256']=info['sha256']
+    for n in (1,2):
+        data['rounds'].append(forge_sample(wd,args,n,opt.ordered,opt.after_title))
+        (wd/'join.json').write_text(json.dumps(data,indent=2)+'\n','utf8')
+    if any(item['outcome']!='connected' for item in data['rounds']):
+        raise AssertionError('Incomplete Forge login. See join.json and the two round logs.')
+
+
 def run():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--game',choices=VERSIONS,default='1.20.4')
+    parser.add_argument('--game',choices=(pair.GAMES['forge'],*VERSIONS),default='1.20.4')
+    parser.add_argument('--ordered',action='store_true',
+                        help='Forge only. Start the second client once the first is in the world.')
+    parser.add_argument('--after-title',action='store_true',
+                        help='Forge only. Wait 60 ticks on the title screen before connecting, without Quick Play.')
     parser.add_argument('--with-mod',action='store_true')
     parser.add_argument('--eula-agreed',action='store_true')
     opt=parser.parse_args()
     if not __debug__ or not opt.eula_agreed:parser.error('Enable assertions and read and accept the EULA first')
+    if opt.game==pair.GAMES['forge']:return forge_control(opt)
+    if opt.ordered or opt.after_title:parser.error('These connection options require the 1.20.1 Forge control')
     v=opt.game
     jar=client_jar(v)
     info=pair.identity(v,'fabric')

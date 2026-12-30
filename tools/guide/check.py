@@ -14,6 +14,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+if __package__:
+    from .changes import history_for
+else:
+    from changes import history_for
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 BOOKS = ROOT / 'review/探窟纪行'
@@ -32,6 +37,26 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def check_history(markup, version, complete_name, complete_ids):
+    """Check every release against its source, including links out of the primer."""
+    expected = history_for(version)
+    notes = markup.split('data-page="changelog"',1)[1].split('</article>',1)[0]
+    assert re.findall(r'data-release="([^"]+)"', notes) == [row.version for row in expected]
+    assert re.findall(r'<time datetime="([^"]+)"', notes) == [row.day for row in expected]
+    ids = set(re.findall(r' id="([^"]+)"', markup))
+    for row in expected:
+        entry = notes.split(f'data-release="{row.version}"',1)[1].split('</div>',1)[0]
+        text = html.unescape(re.sub('<[^>]*>', '', entry))
+        for line in (row.title, row.opening, *row.details, row.upgrade):
+            plain = re.sub(r'\[\[([^|]+)\|([^]]+)]]',r'\2',line)
+            assert plain in text,(row.version, plain)
+            for target in re.findall(r'\[\[([^|]+)\|',line):
+                assert target in complete_ids, (row.version, target)
+                prefix = '' if target in ids else complete_name
+                assert f'href="{prefix}#{target}"' in entry, (row.version, target)
+    return re.sub('<[^>]*>','',notes)
+
+
 def check_data():
     files = json.loads((BOOKS/'网页清单.json').read_bytes())
     assert len(files) == len(set(files))
@@ -41,6 +66,9 @@ def check_data():
             match = re.fullmatch(r'assets/[a-z0-9-]+\.([a-f0-9]{12})\.(?:jpg|png)',name)
             assert match and sha((SITE/name).read_bytes()).startswith(match[1]),name
     entries = {}
+    release_text = None
+    version, = re.findall(r'^mod_version=(\S+)$', (ROOT/'gradle.properties').read_text('utf8'), re.M)
+    complete_ids = set(re.findall(r' id="([^"]+)"',(SITE/'index.html').read_text('utf8')))
     for web, offline in [('index.html','七层探窟手记.html'),('primer.html','入门手册.html')]:
         def directory(text):
             return json.loads(text.split('id="directory">')[1].split('</script>')[0])
@@ -51,6 +79,14 @@ def check_data():
         offline_pdf='入门手册.pdf' if (BOOKS/'入门手册.pdf').is_file() else pdf
         assert (BOOKS/offline).read_text('utf8').count('href="'+offline_pdf+'"') == 2
         for html,button in [((SITE/web).read_text('utf8'),'https://github.com/powchan/Made-in-Abyss/releases/latest'),((BOOKS/offline).read_text('utf8'),'#install')]:
+            assert page['version'] == version
+            full_book = '七层探窟手记.html' if button == '#install' else 'index.html'
+            copy = check_history(html, version, full_book, complete_ids)
+            if release_text is None:
+                release_text = copy
+            assert copy == release_text
+            for tag in re.findall(r'/releases/(?:download|tag)/v([^/"?#]+)',html):
+                assert tag == page['version'],tag
             assert 'class="action get" href="'+button+'"' in html
             assert '预发布版' not in html and '/wiki/beta/' not in html and '2.1 正式版' not in html
             assert 'href="#install"' in html and 'href="https://github.com/powchan/Made-in-Abyss/releases/latest"' in html
@@ -68,8 +104,8 @@ def check_data():
                 entries[file] = entry
     assert len(entries) == 32
     portraits=json.loads((ROOT/'docs/field/journal/manifest.json').read_bytes())
-    assert len(portraits['pages'])==28
-    assert len([x for x in files if x.endswith('.png')])==28
+    assert len(portraits['pages'])==30
+    assert len([x for x in files if x.endswith('.png')])==30
     for record in portraits['pages'].values():
         name='assets/journal-'+str(record['page'])+'.'+record['sha256'][:12]+'.png'
         assert name in files and sha((SITE/name).read_bytes())==record['sha256']
@@ -77,10 +113,11 @@ def check_data():
     data = (BOOKS/'设定对照.html').read_text('utf8')
     assert data.replace('七层探窟手记.html','index.html') == (SITE/'canon.html').read_text('utf8')
     index=json.loads(data.split('id="data" type="application/json">')[1].split('</script>')[0])
+    assert len(set(index['relics']))==14 and 'recollection' in index['terms'] and 'recollection' not in index['relics']
     active={('life' if row[0]=='生物' else 'finds')+'/'+row[1].split(':')[1]
             for row in index['rows'] if row[5]=='否' and
-            (row[0]=='生物' or row[0]=='物品' and row[1].split(':')[1] in index['terms'])}
-    assert len(active)==42
+            (row[0]=='生物' or row[0]=='物品' and row[1].split(':')[1] in index['relics'])}
+    assert len(active)==44
     for path, target in [(SITE/'index.html','canon.html'),(BOOKS/'七层探窟手记.html','设定对照.html')]:
         deep_links=re.findall(r'href="'+re.escape(target)+r'#(.*?)"',path.read_text('utf8'))
         assert len(deep_links)==len(active) and set(deep_links)==active
@@ -90,6 +127,18 @@ def check(browser, temp, source, width):
     web = source.isascii()
     markup = ((SITE if web else BOOKS)/source).read_text('utf8')
     script = 'check-canon.js' if source in ('canon.html','设定对照.html') else 'check-book.js'
+    if script=='check-book.js' and source in ('index.html','七层探窟手记.html'):
+        # Only the disposable profile sees these previous and current reading marks.
+        storage = """<script id="progress-fixture">
+const entryPrefix='abyss-book/2.2.0-beta.5/';
+for(const entry of ['life-city_turbinid','life-city_mist','finds-sun_sphere','kit-1']) {
+  localStorage.setItem(entryPrefix+entry,'1');
+}
+const atlasVersion=JSON.parse(document.querySelector('#directory').textContent).version;
+localStorage.setItem('abyss-book/'+atlasVersion+'/life-city_mist','0');
+</script>"""
+        head, tail = markup.split('id="directory">',1)
+        markup = head+'id="directory">'+tail.replace('</script>', '</script>'+storage, 1)
     markup = markup.replace('loading="lazy"','loading="eager"')
     # Load the same local image directory even when testing the Pages copy.
     assets = (SITE/'assets').as_uri()+'/'

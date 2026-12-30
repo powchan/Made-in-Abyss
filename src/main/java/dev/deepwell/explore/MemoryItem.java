@@ -39,6 +39,19 @@ public final class MemoryItem extends ExplorerItem {
         if(Stratum.at(pos.getY())==Stratum.CITY){
             long seed=Surveyor.seed(w);
             var f=Transect.frame(seed,new Landform(seed),Stratum.CITY);
+            int mouth=Landmark.forCell(seed,new Landform(seed),0,0,Stratum.CITY).y();
+            if(pos.equals(ClockMeadow.fork(f,mouth))){
+                say(p,"towers",ClockMeadow.first(f).toShortString());
+                return;
+            }
+            if(pos.equals(ClockMeadow.first(f))){
+                say(p,"further",ClockMeadow.second(f).toShortString());
+                return;
+            }
+            if(pos.equals(ClockMeadow.second(f))){
+                say(p,"meadow",f.point(-63,-276,0).toShortString());
+                return;
+            }
             if(pos.equals(f.point(52,-224,8))){
                 say(p,"directions",f.point(-63,-276,0).toShortString());
                 return;

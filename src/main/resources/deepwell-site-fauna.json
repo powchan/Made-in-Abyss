@@ -87,7 +87,7 @@
     "tint": "377c75",
     "reward": "deepwell:herb_soup",
     "food": "deepwell:value_pearl",
-    "detail": "六层生骸村。果子、盐、蛋和盐渍泥草鲳都收。空手问价，花一颗珠就能喝上热汤。"
+    "detail": "六层生骸村。果子、盐、蛋和盐渍泥草鲳都收。一颗珠买热汤，副手带空玻璃瓶就换成两颗果子和一瓶水。"
   },
   {
     "id": "city_turbinid",
@@ -157,9 +157,9 @@
     "height": 0.86,
     "scale": 0.81,
     "tint": "97553a",
-    "reward": "minecraft:flint",
+    "reward": "deepwell:hammerbeak_quill",
     "food": "minecraft:wheat_seeds",
-    "detail": "一层泉边常见。头骨和硬喙连成一体，探窟家会拿来取火。拿麦种能让它靠近。"
+    "detail": "一至四层都能见到。喂小麦种子拾绒羽。把金粒递给它，跟着它找到巢，再空手取回。"
   },
   {
     "id": "rim_gankimasu",
@@ -339,7 +339,7 @@
     "tint": "bcc78b",
     "reward": "deepwell:cliff_silk",
     "food": "",
-    "detail": "四层不屈之花的叶片间。听到尖鸣就离开花带，别在虫群里停下来收花。"
+    "detail": "六层大草原和四层花园。听到尖鸣，就退回石路，别在花丛里硬扛。"
   },
   {
     "id": "sea_kassyogashira",
@@ -519,6 +519,42 @@
     "tint": "557174",
     "reward": "deepwell:baked_spring_egg",
     "food": "deepwell:value_pearl",
-    "detail": "六层。常在村里的街巷、食堂和工房间来往。空手问路，一颗价值珠换烤蛋。别随便动手。"
+    "detail": "六层。常在村里的街巷、食堂和工房间来往。空手问路，拿纸请他画张图。一颗价值珠换烤蛋。别随便动手。"
+  },
+  {
+    "id": "vortex_tidebird",
+    "slot": 38,
+    "rig": "tidebird",
+    "skill": "tidebird",
+    "motion": "flier",
+    "layer": "vortex",
+    "health": 15,
+    "armor": 1,
+    "damage": 0,
+    "width": 1.15,
+    "height": 0.92,
+    "scale": 1.05,
+    "tint": "283746",
+    "reward": "minecraft:feather",
+    "food": "deepwell:gankimasu",
+    "detail": "七层。循血味盘旋。和同伴走散了就抬头看看。进棚包扎，或喂一条岸木鳟让它散开。种名待核。"
+  },
+  {
+    "id": "goblets_springfish",
+    "slot": 39,
+    "rig": "springfish",
+    "skill": "springfish",
+    "motion": "swimmer",
+    "layer": "goblets",
+    "health": 5,
+    "armor": 0,
+    "damage": 0,
+    "width": 0.46,
+    "height": 0.31,
+    "scale": 0.44,
+    "tint": "397c88",
+    "reward": "minecraft:bone_meal",
+    "food": "minecraft:kelp",
+    "detail": "四层。穿过小屋的药圃，沿木桥下两级台阶。站在浅水里别动，让小鱼游过来。正式种名待核。"
   }
 ]

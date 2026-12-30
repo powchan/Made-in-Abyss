@@ -19,7 +19,16 @@ import org.lwjgl.glfw.GLFW;
 /** Field notes are optional and local to the reader. No story or reward gates. */
 public final class Notebook extends Screen {
     private static final int W = 306, H = 234;
-    public static final int PAGES=33;
+    // Text ids are stable. Each optional field exercise sits next to
+    // the route that leads to it, also for readers jumping from the map.
+    private static final int[] TRAIL={19,20,33,34,35,36,37, 21,22,38, 23,24,39, 25,26,40,
+            27,41,28, 29,42,30, 31,43,32};
+    public static final int PAGES=19+TRAIL.length;
+    private int textId(){return page<19?page:TRAIL[page-19];}
+    private int landing(int layer){
+        for(int i=0;i<TRAIL.length;i++)if(TRAIL[i]==19+layer*2)return 19+i;
+        return 18;
+    }
     public static final int AREA_X=40, DEPTH_X=151, NOTE_X=219;
     private static final int[] CHAPTERS={0,5,9,13,15,18};
     private final ButtonWidget[] route=new ButtonWidget[7], chapters=new ButtonWidget[6];
@@ -58,7 +67,7 @@ public final class Notebook extends Screen {
         for(int i=0;i<route.length;i++){
             final int index=i;
             route[i]=addDrawableChild(ButtonWidget.builder(Text.translatable("deepwell.book.go"),
-                    b -> turn(19+index*2-page)).dimensions(x+250,y+36+21*i,45,17).build());
+                    b -> turn(landing(index)-page)).dimensions(x+250,y+36+21*i,45,17).build());
         }
         prev = addDrawableChild(ButtonWidget.builder(Text.translatable("deepwell.book.prev"), b -> turn(-1))
                 .dimensions(x+10,top+H-26,70,18).build());
@@ -100,7 +109,7 @@ public final class Notebook extends Screen {
         d.fill(x,y,x+W,y+H,PAPER);
         d.drawBorder(x+3,y+3,W-6,H-6,0xFFA9B3B5);
         d.fill(x+4,y+4,x+W-4,y+29,0xFF405A6B);
-        d.drawText(textRenderer,Text.translatable("deepwell.book." + page),x+12,y+12,0xFFFBED,false);
+        d.drawText(textRenderer,Text.translatable("deepwell.book." + textId()),x+12,y+12,0xFFFBED,false);
         String count=(page+1)+" / "+PAGES;
         d.drawText(textRenderer,count,x+W-12-textRenderer.getWidth(count),y+12,0xEAD6AE,false);
         d.fill(x+10,y+201,x+W-10,y+202,0xFFA9B3B5);
@@ -232,7 +241,7 @@ public final class Notebook extends Screen {
                 for(int i=0;i<3;i++){
                     int row=37+i*48;
                     if(i==1)d.fill(x+10,y+row-3,x+W-10,y+row+42,0xFFE0E7E8);
-                    note(d,mx,my,row,travelIcon(page-19,i),"page."+page+"."+i);
+                    note(d,mx,my,row,travelIcon(textId()-19,i),"page."+textId()+"."+i);
                 }
             }
         }
@@ -240,6 +249,20 @@ public final class Notebook extends Screen {
     }
 
     private Item travelIcon(int leaf,int row) {
+        if(leaf>=14)return switch(leaf+19){
+            case 33 -> row==0?Catalog.HOIST.asItem():row==1?Catalog.MILL.asItem():Band.LAMP_HAT;
+            case 34 -> row==0?Catalog.relic(Relic.STAR_COMPASS):row==1?Catalog.ROPE.asItem():Catalog.BAIT;
+            case 35 -> row==0?Items.GOLD_NUGGET:row==1?Catalog.BEAK_NEST.asItem():Catalog.QUILL;
+            case 36 -> row==0?Catalog.BEAK_SKULL.asItem():row==1?Catalog.FRIED_TROUT:Catalog.SASHIMI;
+            case 37 -> row==0?Catalog.SPICE:row==1?Catalog.MISO:Catalog.STORED_LIVER;
+            case 38 -> row==0?Catalog.LENS:row==1?Items.SPYGLASS:FieldJournal.BOOK;
+            case 39 -> row==0?Catalog.FRUIT:row==1?Catalog.ROPE.asItem():Catalog.ROOT.asItem();
+            case 40 -> row==0?Catalog.STEAM.asItem():row==1?Items.KELP:Band.at(3).item("leaf");
+            case 41 -> row==0?Catalog.HAMA:row==1?Catalog.PAVING.asItem():Catalog.PRISM.asItem();
+            case 42 -> row==0?Items.PAPER:row==1?Catalog.PLAN:Items.GLASS_BOTTLE;
+            case 43 -> row==0?Catalog.WISP.asItem():row==1?Items.WATER_BUCKET:Catalog.DRESSING;
+            default -> throw new IllegalStateException("Unknown page "+leaf);
+        };
         var layer=Stratum.values()[leaf/2];
         if((leaf&1)==0 && row==0)return Band.of(layer).item("landmark");
         if((leaf&1)==0 && row==1)return Band.CHART;

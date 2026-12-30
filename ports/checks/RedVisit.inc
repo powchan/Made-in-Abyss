@@ -5,13 +5,15 @@
                     var seed=dev.deepwell.ruins.Surveyor.seed(w);
                     dock=dev.deepwell.world.Transect.frame(seed,new Landform(seed),Stratum.RIM);
                     seam=dev.deepwell.world.Transect.starterBed(dock,seed,true);
-                    ore=dock.point(18,231,-65);
+                    sunSeam=dev.deepwell.world.Transect.starterBed(dock,seed,false);
+                    ore=dock.point(18,231,-65);upperOre=dock.point(18,232,-66);
                     require(dock.u(gate.getX(),gate.getZ())==0 && gate.getY()==254,"Gate missed dock");
                     var found=dev.deepwell.explore.WhistleItem.nearest(w,gate.up(),48);
                     require(found!=null,"No first echo");
                     Deepwell.LOG.info("[PLAYTEST] Red whistle sees {} at deck {}",found,gate);
                     // Seed only the starting kit. Keep every later interaction
                     // on the client's normal path, with no teleport or extra gear.
+                    require(player.getArmor()==0&&player.getInventory().count(entryItem())==1,"No original compass or unexpected armour");
                     var kit=new Item[]{dev.deepwell.explore.Catalog.WHISTLES.get(0),net.minecraft.item.Items.BRUSH,
                             net.minecraft.item.Items.IRON_PICKAXE,net.minecraft.item.Items.CRAFTING_TABLE,
                             dev.deepwell.explore.Catalog.BENCH.asItem(),net.minecraft.item.Items.PAPER,
@@ -20,6 +22,8 @@
                     player.setStackInHand(Hand.OFF_HAND,ItemStack.EMPTY);
                     player.playerScreenHandler.sendContentUpdates();
                     w.getGameRules().get(GameRules.DO_MOB_SPAWNING).set(true,w.getServer());
+                    require(w.getDifficulty()==Difficulty.NORMAL&&!w.getGameRules().getBoolean(GameRules.NATURAL_REGENERATION)
+                            &&w.getGameRules().getBoolean(GameRules.DO_MOB_SPAWNING),"Not normal survival");
                 });
                 next(13);
             }
@@ -64,18 +68,44 @@
                 require(world.getBlockState(seam).isOf(dev.deepwell.explore.Catalog.bed(Stratum.RIM))
                         &&world.getBlockState(seam).get(dev.deepwell.explore.DigBlock.DUST)==phase-57,"Brush step "+phase);
                 require(seam.toCenterPos().squaredDistanceTo(p.getEyePos())<20.25,"Out of brush range");
-                if(phase==59)photo(mc,"last-brush");
+                require(world.getBlockState(seam).get(dev.deepwell.explore.DigBlock.MOON)!=seam.equals(sunSeam),"Seams have the same pattern");
+                if(phase==59)photo(mc,seam.equals(sunSeam)?"second-brush":"last-brush");
                 use(mc,seam);
                 next(12);
             }
             case 60 -> {
                 if(!ready)return;
-                require(p.getInventory().count(dev.deepwell.explore.Catalog.SEALED)==1
-                        &&p.getInventory().count(dev.deepwell.explore.Catalog.SHARD)==2,"No real find");
+                if(!seam.equals(sunSeam)){
+                    require(p.getInventory().count(dev.deepwell.explore.Catalog.SEALED)==1
+                            &&p.getInventory().count(dev.deepwell.explore.Catalog.SHARD)==2,"Missing first find");
+                    server(mc,user->require(sunSeam.equals(dev.deepwell.explore.WhistleItem.nearest(
+                            user.getServerWorld(),user.getBlockPos(),48)),"Second whistle pointed elsewhere"));
+                    p.getInventory().selectedSlot=0;
+                    look(mc,sunSeam);
+                    phase=84;frame=0;wait=8;return;
+                }
+                require(p.getInventory().count(dev.deepwell.explore.Catalog.SEALED)==2
+                        &&p.getInventory().count(dev.deepwell.explore.Catalog.SHARD)==4
+                        &&p.getInventory().getStack(1).getDamage()==2,"Missing second find or brush wear");
                 if(!walk(mc,dock.point(15,231,-65)))return;
                 p.getInventory().selectedSlot=2;
                 look(mc,ore);
                 next(8);
+            }
+            case 84 -> {
+                if(!ready||p.getItemCooldownManager().isCoolingDown(p.getMainHandStack().getItem()))return;
+                require(p.getMainHandStack().isOf(dev.deepwell.explore.Catalog.WHISTLES.get(0)),"No second whistle");
+                mc.interactionManager.interactItem(p,Hand.MAIN_HAND);
+                next(15);
+            }
+            case 85 -> {
+                if(!ready)return;
+                require(p.getItemCooldownManager().isCoolingDown(dev.deepwell.explore.Catalog.WHISTLES.get(0)),"Second whistle did not sound");
+                photo(mc,"second-echo");
+                seam=sunSeam;
+                p.getInventory().selectedSlot=1;
+                look(mc,seam);
+                phase=57;frame=0;wait=10;
             }
             case 61 -> {
                 if(!ready)return;
@@ -83,7 +113,7 @@
                 if(frame==1){
                     require(world.getBlockState(ore).isOf(Content.ECHO_ORE)&&
                             mc.crosshairTarget instanceof BlockHitResult h&&h.getBlockPos().equals(ore),"Rock face obscured");
-                    photo(mc,"ore");
+                    photo(mc,ore.equals(upperOre)?"upper-ore":"ore");
                 }
                 require(frame<110,"Pick stalled");
                 // Hidden windows don't capture a held mouse button. Send
@@ -100,12 +130,17 @@
             }
             case 62 -> {
                 if(!ready)return;
+                if(!ore.equals(upperOre)){
+                    ore=upperOre;
+                    look(mc,ore);
+                    phase=61;frame=0;wait=10;return;
+                }
                 if(!walk(mc,dock.point(18,231,-65)))return;
                 next(22);
             }
             case 63 -> {
                 if(!ready)return;
-                require(p.getInventory().count(Content.ECHO)==1&&p.getMainHandStack().getDamage()==1,"Missing ore drop or wear");
+                require(p.getInventory().count(Content.ECHO)==2&&p.getMainHandStack().getDamage()==2,"Missing ore drop or wear");
                 if(!walk(mc,dock.point(7,231,-64)))return;
                 next(5);
             }
@@ -198,9 +233,27 @@
                 if(!ready)return;
                 require(p.getInventory().count(dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE))==1,"No sun sphere");
                 photo(mc,"sun");
+                var inv=p.getInventory();
+                int other=-1;
+                for(int k=9;k<36;k++)if(inv.getStack(k).isOf(dev.deepwell.explore.Catalog.SEALED))other=k;
+                require(other>=9&&p.currentScreenHandler==p.playerScreenHandler,"No second sealed item");
+                mc.interactionManager.clickSlot(p.currentScreenHandler.syncId,other,7,
+                        net.minecraft.screen.slot.SlotActionType.SWAP,p);
+                phase=86;frame=0;wait=12;
+            }
+            case 86 -> {
+                if(!ready)return;
+                require(p.getMainHandStack().isOf(dev.deepwell.explore.Catalog.SEALED)
+                        &&!dev.deepwell.explore.FindItem.reverse(p.getMainHandStack())&&p.getOffHandStack().isEmpty(),"Missing sun find");
+                use(mc,bed.add(1,1,2));next(16);
+            }
+            case 87 -> {
+                if(!ready)return;
+                require(p.getInventory().count(entryItem())==2&&p.getInventory().count(dev.deepwell.explore.Catalog.SEALED)==0,"No spare star compass");
+                photo(mc,"spare-compass");
                 p.getInventory().selectedSlot=3;
                 look(mc,bed.add(0,1,2));
-                next(6);
+                phase=78;frame=0;wait=8;
             }
             case 78 -> {
                 if(!ready)return;
@@ -227,27 +280,131 @@
                     var inv=user.getInventory();
                     require(user.getServerWorld().getRegistryKey()==World.OVERWORLD&&!user.isCreative()&&user.getHealth()==20,"After trip");
                     require(inv.count(dev.deepwell.depth.Band.CHART)==1&&inv.count(dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE))==1,"Missing results on server");
-                    require(inv.count(dev.deepwell.explore.Catalog.SHARD)==0&&inv.count(Content.ECHO)==0&&
+                    require(inv.count(dev.deepwell.explore.Catalog.SHARD)==2&&inv.count(Content.ECHO)==1&&inv.count(entryItem())==2&&
                             inv.count(net.minecraft.item.Items.COMPASS)==0&&inv.count(net.minecraft.item.Items.PAPER)==0,"Wrong ingredients");
+                    require(user.getArmor()==0&&inv.getStack(1).getDamage()==2&&inv.getStack(2).getDamage()==2,"Unexpected armour or tool wear");
+                    Deepwell.LOG.info("[PLAYTEST] Red supply check: normal, no armour, natural spawns, no regeneration, 2 appraisals, 2 star compasses, 1 sun sphere, 1 chart, 2 shards, 1 echo left");
                 });
                 next(5);
             }
             case 83 -> {
                 if(!ready)return;
                 photo(mc,"home");
-                Deepwell.LOG.info("[PLAYTEST] Red whistle round trip on foot, HP 20, appraised moon and crafted one chart");
-                Files.writeString(results.resolve("PASS.txt"),"Red whistle, brush, mine, climb, gate, sun sphere and chart.");
+                Deepwell.LOG.info("[PLAYTEST] Red whistle round trip on foot, HP 20, appraised both patterns and crafted one chart");
+                // The first trip is complete. Only now add a display stand at home
+                // to test its light independently of the starter material budget.
+                server(mc,user->{
+                    var ow=user.getServerWorld();
+                    var target=bed.add(-1,1,2);
+                    require(ow.isAir(target)&&ow.setBlockState(target,dev.deepwell.explore.Catalog.STAND.getDefaultState()),
+                            "Home stand position occupied");
+                    require(ow.getBlockState(target).getLuminance()==0,"Stand already lit");
+                });
+                select(mc,dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE));
+                p.setPitch(-50);
+                phase=88;frame=0;wait=12;
+            }
+            case 88 -> {
+                if(!ready)return;
+                require(p.getMainHandStack().isOf(dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE)),"Wrong relic in hand");
+                mc.interactionManager.interactItem(p,Hand.MAIN_HAND);
+                next(16);
+            }
+            case 89 -> {
+                if(!ready)return;
+                require(!p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION),"Overworld casting");
+                look(mc,bed.add(-1,1,2));next(8);
+            }
+            case 90 -> {
+                if(!ready)return;
+                use(mc,bed.add(-1,1,2));next(20);
+            }
+            case 91 -> {
+                if(!ready)return;
+                var here=bed.add(-1,1,2);
+                require(p.getMainHandStack().isEmpty()&&world.getBlockState(here).getLuminance()==15,"Display did not light up");
+                server(mc,user->{
+                    var ow=user.getServerWorld();
+                    require(ow.getBlockState(here).getLuminance()==15&&
+                            ow.getLightLevel(net.minecraft.world.LightType.BLOCK,here)==15,"No actual light");
+                });
+                photo(mc,"sun-home");next(5);
+            }
+            case 92 -> {
+                if(!ready)return;
+                use(mc,bed.add(-1,1,2));next(15);
+            }
+            case 93 -> {
+                if(!ready)return;
+                require(world.getBlockState(bed.add(-1,1,2)).getLuminance()==0&&
+                        p.getMainHandStack().isOf(dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE)),"Sphere retrieval");
+                require(p.getInventory().count(entryItem())==2&&p.getInventory().getStack(26).isOf(entryItem()),"Missing spare");
+                select(mc,entryItem());p.setPitch(-42);
+                next(8);
+            }
+            case 94 -> {
+                if(!ready)return;
+                mc.interactionManager.interactItem(p,Hand.MAIN_HAND);
+                next(36);
+            }
+            case 95 -> {
+                if(!ready||!Deepwell.inside(world))return;
+                require(p.getBlockPos().equals(gate.up()),"Spare compass did not lead to the same gate");
+                select(mc,dev.deepwell.explore.Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE));
+                p.setPitch(-18);next(10);
+            }
+            case 96 -> {
+                if(!ready)return;
+                mc.interactionManager.interactItem(p,Hand.MAIN_HAND);next(15);
+            }
+            case 97 -> {
+                if(!ready)return;
+                var vision=p.getStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION);
+                require(vision!=null&&vision.getDuration()>365&&vision.getDuration()<=440,"No temporary night vision");
+                server(mc,user->{
+                    var effect=user.getStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION);
+                    require(effect!=null&&effect.getDuration()>360&&effect.getDuration()<=440,"Server disagrees");
+                    Deepwell.LOG.info("[PLAYTEST] Stand 0 to 15 to 0, no hand effect at home, same gate with spare compass, night vision {} ticks remaining",effect.getDuration());
+                });
+                photo(mc,"sun-deep");
+                select(mc,null);look(mc,gate);next(10);
+            }
+            case 98 -> {
+                if(!ready)return;
+                require(p.getMainHandStack().isEmpty(),"No free hand");
+                use(mc,gate);next(42);
+            }
+            case 99 -> {
+                if(!ready||world.getRegistryKey()!=World.OVERWORLD)return;
+                require(p.getBlockPos().equals(bed.up())&&p.getHealth()==20&&p.getInventory().count(entryItem())==2,
+                        "Second return did not preserve the inventory and arrival");
+                Files.writeString(results.resolve("PASS.txt"),"Red whistle, brush, mine, climb, gate, sun sphere and chart. Appraised both, kept two compasses and one echo.");
                 stop=true;mc.scheduleStop();
             }
         }
+    }
+    private static void select(MinecraftClient mc,Item item){
+        var p=mc.player;var inv=p.getInventory();
+        require(p.currentScreenHandler==p.playerScreenHandler,"Unexpected screen");
+        for(int k=0;k<36;k++){
+            if(k==26)continue; // Original compass stays put.
+            var stack=inv.getStack(k);
+            if(item==null ? !stack.isEmpty() : !stack.isOf(item))continue;
+            if(k>=9)mc.interactionManager.clickSlot(p.currentScreenHandler.syncId,k,4,
+                    net.minecraft.screen.slot.SlotActionType.SWAP,p);
+            inv.selectedSlot=k<9?k:4;
+            return;
+        }
+        throw new IllegalStateException("Missing hotbar choice "+item);
     }
     private static void place(MinecraftClient mc,Item item,int dest,int second){
         var p=mc.player;var ui=p.currentScreenHandler;
         for(int k=10;k<ui.slots.size();k++)if(ui.getSlot(k).getStack().isOf(item)){
             var pick=net.minecraft.screen.slot.SlotActionType.PICKUP;
             mc.interactionManager.clickSlot(ui.syncId,k,0,pick,p);
-            mc.interactionManager.clickSlot(ui.syncId,dest,second<0?0:1,pick,p);
-            if(second>0)mc.interactionManager.clickSlot(ui.syncId,second,0,pick,p);
+            mc.interactionManager.clickSlot(ui.syncId,dest,1,pick,p);
+            if(second>0)mc.interactionManager.clickSlot(ui.syncId,second,1,pick,p);
+            if(!ui.getCursorStack().isEmpty())mc.interactionManager.clickSlot(ui.syncId,k,0,pick,p);
             require(ui.getCursorStack().isEmpty(),"Stuck item on cursor");
             return;
         }
@@ -270,7 +427,7 @@
         mc.options.forwardKey.setPressed(!reached);
         return reached;
     }
-    private BlockPos seam,ore;
+    private BlockPos seam,sunSeam,ore,upperOre;
     private int ropeSteps;
     private double ropeDrop,lastHeight;
     private dev.deepwell.world.Landmark dock;

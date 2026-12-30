@@ -83,7 +83,8 @@ final class AerialHunt {
         if(e instanceof Hunter h&&h.kind()==mob.kind()||!Shallows.allows(mob,e))return false;
         // Check again at impact in case somebody fed or named the prey
         // during the wind-up. A subsequent dive can choose a different target.
-        if(jack&&e instanceof Resident r&&(r.isPersistent()||r.hasCustomName()))return false;
+        if(jack&&e instanceof Resident r&&(r.isPersistent()||r.hasCustomName()
+                ||r.special()&&r.kind().skill.equals("neritantan")))return false;
         if(mob.squaredDistanceTo(e)>36*36||ground(w).inside(w,e.getBlockPos()))return false;
         if(home==null)return true;
         Vec3d d=e.getPos().subtract(Vec3d.ofCenter(home));

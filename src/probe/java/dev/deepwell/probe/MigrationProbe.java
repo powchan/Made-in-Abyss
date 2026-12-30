@@ -26,7 +26,7 @@ import net.minecraft.world.World;
 public final class MigrationProbe extends ClientProbe {
     private static final Path META=Path.of("legacy-meta.txt");
     private static final String PREVIOUS=System.getProperty("deepwell.previous","1.1.0");
-    private static final String CURRENT=System.getProperty("deepwell.current","2.2.0-beta.5");
+    private static final String CURRENT=System.getProperty("deepwell.current");
     // The first release line had no bestiary. Do not resolve its classes when seeding those jars.
     private static final int PREVIOUS_COUNT=switch(PREVIOUS) {
         case "2.0.0","2.1.0" -> 67;

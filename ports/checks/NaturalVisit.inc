@@ -238,8 +238,26 @@
                 if(!(mc.currentScreen instanceof dev.deepwell.client.JournalScreen book))return;
                 require(book.index()==70,"Did not open the village chapter "+book.index());
                 require(book.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0)&&book.index()==89,"No seventh chapter");
-                require(book.keyPressed(GLFW.GLFW_KEY_DOWN,0,0)&&book.index()==89,"Blank last row");
+                require(book.keyPressed(GLFW.GLFW_KEY_DOWN,0,0)&&book.index()==96,"No tide bird in VII");
+                require(book.keyPressed(GLFW.GLFW_KEY_DOWN,0,0)&&book.index()==89,"No wrap in VII");
                 require(book.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0)&&book.index()==75,"Archive leaked into field pages");
+                var accessible=new java.util.BitSet();
+                for(int layer=0;layer<7;layer++){
+                    int first=book.index();
+                    do {
+                        int key=book.index();
+                        require(!accessible.get(key)&&!dev.deepwell.wild.FieldJournal.page(key).archived(),"Bad active entry "+key);
+                        accessible.set(key);
+                        require(book.keyPressed(GLFW.GLFW_KEY_DOWN,0,0),"No keyboard navigation");
+                    } while(book.index()!=first);
+                    if(layer==3){
+                        require(book.mouseClicked((book.width-312)/2+31,(book.height-224)/2+44+4*17+5,0)
+                                &&book.index()==97,"No spring fish in IV");
+                    }
+                    require(book.keyPressed(GLFW.GLFW_KEY_RIGHT,0,0),"No chapter navigation");
+                }
+                require(accessible.cardinality()==30&&book.index()==75,"Incomplete field guide");
+                Deepwell.LOG.info("[PLAYTEST] 30 keyboard entries, spring fish in IV, tide bird in VII, wrap to I");
                 book.openEntry(0);next(4);
             }
             case 12 -> {

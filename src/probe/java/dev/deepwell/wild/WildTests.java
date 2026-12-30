@@ -81,7 +81,7 @@ public class WildTests implements FabricGameTest {
                     e.hands(s.food(),null);
                     e.player.getMainHandStack().increment(1);
                     int amount=s.skill.equals("weaver")?2:
-                            !s.current() || s.trader || Set.of("takeguma","yadone","rohana","inbyo","sakawatari").contains(s.skill)?1:0;
+                            !s.current() || s.trader || Set.of("hammerbeak","takeguma","yadone","rohana","inbyo","sakawatari","tidebird").contains(s.skill)?1:0;
                     c.assertTrue(r.interact(e.player,Hand.MAIN_HAND).isAccepted()&&e.count(s.reward())==amount&&e.count(s.food())==1,"Feeding or trading "+s.skill);
                     var tag=r.writeNbt(new NbtCompound());
                     var restored=(Resident)s.type.create(w);

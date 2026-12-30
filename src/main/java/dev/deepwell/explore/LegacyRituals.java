@@ -36,7 +36,7 @@ public final class LegacyRituals {
             "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
             "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local","forest_carrion","goblets_orbpiercer",
             "city_weaver","city_cook","city_turbinid","rim_crimsonjaw",
-            "city_mist");
+            "city_mist","vortex_tidebird","goblets_springfish");
     public static boolean hidden(String path) {
         if(path.endsWith("_spawn_egg"))return !CURRENT_ANIMALS.contains(path.substring(0,path.length()-10));
         return ITEMS.contains(path);

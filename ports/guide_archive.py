@@ -22,7 +22,8 @@ TITLE = 'Made-in-Abyss-' + MOD_VERSION
 JAR_DIR = '安装包/'
 PAGES = ('入门手册.html', '七层探窟手记.html', '设定对照.html')
 DOCS = ('README.md', 'COMPATIBILITY.md', 'docs/canon-review.md', 'docs/registry-audit.tsv',
-        'docs/field/orth.png', 'ports/README.md', 'ports/versions.json')
+        'docs/field/orth.png', 'docs/field/quay-windmill.jpg', 'docs/field/quay-ascent.jpg',
+        'docs/field/pot-miso.jpg', 'ports/README.md', 'ports/versions.json')
 FILES = ('先读我.txt', *PAGES, '入门手册.pdf', '实测记录.json', '安装包校验.json', JAR_DIR+'SHA256SUMS.txt')
 
 
@@ -40,7 +41,7 @@ def read(name):
     file = folder/name
     checked(file.is_file() and not file.is_symlink() and file.resolve().is_relative_to(folder), name)
     raw = file.read_bytes()
-    if not name.endswith(('.jar', '.pdf', '.png')):
+    if not name.endswith(('.jar', '.pdf', '.png', '.jpg')):
         raw.decode('utf8')
         for s in (b'F:/mod', b'F:\\mod', b'C:\\Users\\', b'file:///', b'accessToken', b'Bearer ', b'id="qa-report"'):
             checked(s not in raw, 'Local data in '+name)
@@ -75,12 +76,18 @@ def photographs(page,expected):
     cards=re.findall(r'<section class="animal" id="entry-([a-z0-9_]+)"[^>]*>\s*'
                      r'<button [^>]*class="zoom specimen"[^>]*><img [^>]*src="data:image/png;base64,([^"]+)"',page)
     found={name:digest(b64decode(data,validate=True)) for name,data in cards}
-    checked(len(cards)==len(found)==28 and found=={k:v['sha256'] for k,v in journal['pages'].items()},
+    checked(len(cards)==len(found)==30 and found=={k:v['sha256'] for k,v in journal['pages'].items()},
             'Specimen card changed')
     jpg={digest(b64decode(data,validate=True)) for data in re.findall(r'src="data:image/jpeg;base64,([^"]+)"',page)}
+    for stem,record in walks['captures'].items():
+        checked(re.fullmatch(r'[a-z0-9-]+',stem) and record['loader'] in ('Fabric','Forge'),'Invalid field photo key')
+        jar=f"Made-in-Abyss-{record['game']}-{record['loader']}-{MOD_VERSION}.jar"
+        checked(record['archive_sha256']==expected.get(jar),'Stale photo source '+stem)
+        checked(record['jpeg']==digest((field/(stem+'.jpg')).read_bytes()),'Changed photo '+stem)
+    checked(digest(read('docs/field/orth.png'))==walks['captures']['orth']['source'],'Changed cover photo')
     expected_jpg={entry['jpeg'] for entry in walks['captures'].values()}
-    checked(len(walks['captures'])==75 and expected_jpg<=jpg,'Walk photos missing')
-    print('Checked 28 original game journal images and 75 field photos')
+    checked(len(walks['captures'])==len(expected_jpg)==121 and expected_jpg<=jpg,'Walk photos missing')
+    print('Checked 30 original game journal images and 121 field photos')
 
 
 def check_bundle():
@@ -102,9 +109,16 @@ def check_bundle():
     pages = {k:read(k).decode('utf8') for k in PAGES}
     photographs(pages[PAGES[1]],expected)
     indexed = {k:Links(s) for k,s in pages.items()}
+    revision_ids=None
     for name in PAGES[:2]:
         nav=json.loads(pages[name].split('id="directory">')[1].split('</script>')[0])
         checked(nav['url']==JAR_DIR and nav['version']==MOD_VERSION,name+' download root')
+        versions=re.findall(r'data-release="([^"]+)"',pages[name])
+        checked(versions and versions[0]==MOD_VERSION and len(versions)==len(set(versions)),
+                name+' changelog missing, duplicated or obsolete')
+        checked(all('changelog/'+v in indexed[name].ids for v in versions),name+' missing chapter anchors')
+        if revision_ids is None:revision_ids=versions
+        checked(versions==revision_ids,name+' inconsistent change history')
         links = {v['file']:v['sha'] for group in nav['catalog'].values() for v in group.values()}
         checked(links==expected and indexed[name].links.count('入门手册.pdf')==2,name+' downloads')
     links = {k:v.links for k,v in indexed.items()}
@@ -126,7 +140,7 @@ def check_bundle():
                 checked(m and target==PAGES[-1] and name==PAGES[1] and
                         'entry-'+m[2] in indexed[name].ids, 'Missing chapter '+fragment)
                 subjects.add(fragment)
-    checked(len(subjects)==42, 'Broken subject links')
+    checked(len(subjects)==44, 'Broken subject links')
     print('Checked',count,'relative links,',len(subjects),'subjects and',len(expected),'archives')
     return files,expected
 
@@ -135,16 +149,19 @@ def put(archive, name, content):
     info=zipfile.ZipInfo(name,date_time=(2026,1,1,0,0,0))
     info.create_system=3
     info.external_attr=0o100644<<16
-    mode=zipfile.ZIP_STORED if name.endswith(('.pdf','.jar','.png')) else zipfile.ZIP_DEFLATED
+    mode=zipfile.ZIP_STORED if name.endswith(('.pdf','.jar','.png','.jpg')) else zipfile.ZIP_DEFLATED
     archive.writestr(info,content,compress_type=mode,compresslevel=6)
 
 
 def pack(directory, files, expected):
     report=json.loads(read('实测记录.json'))
     checked(report['version']==MOD_VERSION and report.get('timings') and
-            len(report.get('additional_play',{}))>=40,'Run the full report with --field-cases first')
+            len(report.get('additional_play',{}))>=69,'Run the full report with --field-cases first')
     plates=json.loads((ROOT/'docs/field/journal/manifest.json').read_bytes())
     checked(report['additional_play']['walk']['game_journal']==plates['pages'],'Unmatched game journal')
+    if 'field_photos' in report:
+        walks=json.loads((ROOT/'docs/field/manifest.json').read_bytes())
+        checked(report['field_photos']==walks['captures'],'Unmatched walk photos')
     for kind in ('server','round_trip_clients'):
         group=report[kind]
         checked(len(group)==len(expected) and {r['filename']:r['sha256'] for r in group}==expected, kind)

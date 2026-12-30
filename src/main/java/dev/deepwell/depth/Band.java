@@ -32,6 +32,7 @@ import static net.minecraft.block.AbstractBlock.Settings.copy;
 public final class Band {
     private static final Band[] BANDS = new Band[7];
     public static Item CHART;
+    public static Item LAMP_HAT;
     public final Stratum layer;
     private final Map<String,Block> blocks = new LinkedHashMap<>();
     private final Map<String,Item> items = new LinkedHashMap<>();
@@ -64,6 +65,10 @@ public final class Band {
             JsonObject info=config.get(s.ordinal()).getAsJsonObject();
             if(!s.id.equals(info.get("id").getAsString())) throw new IllegalStateException("Layer order mismatch");
             b.gear=new Gear(b,info.getAsJsonObject("gear"));
+            if(s==Stratum.RIM){
+                Gear cap=new Gear(b,info.getAsJsonObject("gear"),"stone_lamp_hat");
+                LAMP_HAT=dev.deepwell.explore.Catalog.item("stone_lamp_hat",cap.make("helmet"));
+            }
             info.getAsJsonObject("blocks").entrySet().forEach(e->b.registerBlock(e.getKey(),e.getValue().getAsString()));
             info.getAsJsonObject("items").entrySet().forEach(e->b.registerItem(e.getKey(),b.material(e.getKey(),e.getValue().getAsString())));
             b.registerInternals(info);

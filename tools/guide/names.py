@@ -6,7 +6,14 @@ Other Japanese spellings can be looked up in the linked field notes and lists.
 Do not silently infer a name for a role, an unidentified animal or an old entry.
 """
 
+# Only these fourteen appraised finds have a paired entry in the guide.
+# Some other searchable items (e.g. recollection) are obtained differently.
+RELICS = ("star_compass","sun_sphere","scale_umbrella","frost_weave","gold_shaker","weather_vane",
+          "ghost_seek","iron_shears","water_cup","life_stone","thousand_wedge","blaze_reap","star_thread","unheard_bell")
+
 PUBLISHED = {
+    "goblets_kuongatari": ("クオンガタリ", "永偽蟲"),
+    "recollection": ("回想器", "神話の窓", "神话之窗"),
     "rim_gankimasu": ("ガンキマス", "Gunkimasu"),
     "sea_hamashirama": ("ハマシラマ", "Salt-Rubbed Hamashirama"),
     "rim_crimsonjaw": ("ベニクチナワ", "紅蛇", "红蛇"),
@@ -28,7 +35,6 @@ SURVEYS = {
     "fault_madokajack": ("マドカジャク",),
     "fault_amakagame": ("アマカガメ",),
     "goblets_takeguma": ("タケグマ",),
-    "goblets_kuongatari": ("クオンガタリ",),
     "goblets_onitsuchibashi": ("オニツチバシ",),
     "sea_edusan": ("イードゥーサン",),
     "sea_kassyogashira": ("カッショウガシラ",),

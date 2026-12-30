@@ -96,7 +96,7 @@ def build():
         ('whorl_rib','whorl_rib','七层旋道的肋骨')]:
         mined(block,item,where)
     sites={row['id'] for row in read(RES/'deepwell-site-fauna.json') if row['skill']!='lurefin'}
-    for animal,drop in [('rim_gankimasu','gankimasu'),('forest_rohana','rohana_tail'),
+    for animal,drop in [('rim_gankimasu','gankimasu'),('rim_hammerbeak','hammerbeak_meat'),('forest_rohana','rohana_tail'),
                         ('forest_ottobasu','ottobasu_meat'),('fault_neritantan','neritantan_meat'),
                         ('goblets_orbpiercer','venom_spine'),('sea_hamashirama','hamashirama'),
                         ('city_daiokaburi','lantern_shell')]:
@@ -112,11 +112,27 @@ def build():
         seed(product,where)
     prove('StrippableBlockRegistry.register(block("log"),block("stripped_log"))' in code('depth/Band'),'Axe stripping')
     prove('Catalog.HOT_EGG' in code('explore/FieldBlock'),'Hot spring egg')
+    # Trace the by-products through actual interactions. The soup cannot be
+    # made until the stick of miso is reachable in the ordinary crafting tree.
+    pan=code('explore/PotBlock')
+    for field in ('TROUT','SPICE','MISO','SAINONA','LIVER','RIKO_SOUP'):
+        prove('Catalog.'+field in pan,'Missing fireside ingredient or product '+field)
+    for field in ('FLOWER','SAINONA'):
+        prove('Catalog.'+field in code('world/RimWalk'),'Missing bank plant '+field)
+    prove('Catalog.SPICE' in harvest,'Missing eternal fruit')
+    seed('eternal_fruit','瀑布边采成熟的永恒香')
+    seed('sainona','采摘白穗的赛诺娜香草')
+    prove('Catalog.PAVING' in code('world/LastDive') and 'Catalog.PRISM' in code('explore/OldPaving'),'Gallery deposit')
+    seed('ritual_crystal','前线基地旧祭场，空手取下长满的结晶')
     pending={key:inputs for key,(_,inputs,_) in table.items()}
     known=set(bases)
     paths={}
     steps=[]
     while True:
+        if {'gankimasu','eternal_fruit','sainona','miso_stick','expedition_pot'}<=known:
+            known.update(('gankimasu_liver','riko_soup'))
+            paths['gankimasu_liver']='在锅里做好鱼汤，用空碗盛出时一起收下'
+            paths['riko_soup']='岸木鳟和永恒香果煮开，化开棒味噌，熄火再撒赛诺娜香草'
         if 'mizoujack_egg' in known:
             known.add('spring_egg')
             paths['spring_egg']='空前蜥蛋点水下喷口'
@@ -133,9 +149,10 @@ def build():
             known.add(out)
         steps.append(len(now))
     prove(not pending,'Missing sources '+str({k:sorted(v-known) for k,v in pending.items()}))
-    for key in ('star_compass','red_whistle','black_whistle','mail_balloon','field_meter','ruin_chart','vortex_atlas'):
+    for key in ('star_compass','red_whistle','black_whistle','mail_balloon','field_meter','ruin_chart','vortex_atlas','stone_lamp_hat','kelp_bait',
+                'miso_gankimasu_liver','adjustment_lens','field_dressing'):
         prove(key in known,'Missing exploration tool '+key)
-    prove(len(table)==832,'Recipe coverage '+str(len(table)))
+    prove(len(table)==845,'Recipe coverage '+str(len(table)))
     return dict(recipes=len(table),sources=bases,made=paths,rounds=steps,
                 types=Counter(v[0] for v in table.values()),
                 scope='假定原版材料可得。按掉落表和已列出的采集方式推导配方，不证明每个种子都有畅通路线。')

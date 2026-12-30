@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "mend=0": {
+      "model": "deepwell:block/old_paving_split"
+    },
+    "mend=1": {
+      "model": "deepwell:block/old_paving_closed"
+    },
+    "mend=2": {
+      "model": "deepwell:block/old_paving_bud"
+    },
+    "mend=3": {
+      "model": "deepwell:block/old_paving_full"
+    }
+  }
+}

@@ -83,7 +83,7 @@ public final class JournalTests implements FabricGameTest {
                 c.assertTrue(f.studies(id).get(4),"Kill not recorded");
                 var bId=b.player.getUuid();
                 c.assertTrue(f.sightings(bId).isEmpty(),"Cross-player discovery leak");
-                c.assertTrue(FieldJournal.COUNT==96 && Species.SITE_COUNT==29,"Expected 96 journal entries");
+                c.assertTrue(FieldJournal.COUNT==98 && Species.SITE_COUNT==31,"Expected 98 journal entries");
                 checkOldJournal(c,bId);
                 var types=new HashSet<EntityType<?>>();
                 for(int i=0;i<FieldJournal.COUNT;i++){
@@ -102,7 +102,7 @@ public final class JournalTests implements FabricGameTest {
                 "forest_ottobasu","forest_inbyo","fault_madokajack","fault_neritantan",
                 "goblets_takeguma","goblets_onitsuchibashi","goblets_kuongatari","sea_kassyogashira",
                 "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
-                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local");
+                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local","vortex_tidebird","goblets_springfish");
                 for(int i=0;i<Species.SITE_COUNT;i++) {
                     var entry=FieldJournal.page(67+i);
                     var kind=Species.site(i);

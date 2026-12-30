@@ -165,6 +165,7 @@ public final class Expeditions {
     }
 
     private static final class Tracker {
+        final dev.deepwell.wild.FieldJournal.Focus focus=new dev.deepwell.wild.FieldJournal.Focus();
         final ExpeditionWeather weather=new ExpeditionWeather();
         final Ascent ascent = new Ascent(tuning.freeRise,tuning.strainPerPulse,tuning.restTicks);
         Stratum band;
@@ -200,6 +201,7 @@ public final class Expeditions {
                     .styled(style -> style.withColor(band.color)), true);
             world.playSound(null, pos, SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.AMBIENT, .34f, 1.4f - .11f * band.ordinal());
         }
+        t.focus.tick(player);
         boolean measuring = Survey.instrument(player) && !player.isSpectator() && !player.hasStatusEffect(Catalog.NUMB);
         boolean due = measuring && (changed || !t.measuring || player.age - t.lastRead >= 4);
         if (due) t.lastRead = player.age;

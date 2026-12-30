@@ -100,14 +100,14 @@ class ExplorationTest {
                 "forest_ottobasu","forest_inbyo","fault_madokajack","fault_neritantan",
                 "goblets_takeguma","goblets_onitsuchibashi","goblets_kuongatari","sea_kassyogashira",
                 "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
-                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local");
+                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local","vortex_tidebird","goblets_springfish");
         assertEquals(expected.size(),entries.size());
         var ids=new HashSet<String>();
         var zh=json(ART.resolve("lang/zh_cn.json"));
         var en=json(ART.resolve("lang/en_us.json"));
         for(var names:List.of(zh,en)) {
             var progress=names.get("deepwell.journal.progress").getAsString();
-            assertTrue(progress.contains("28") && !progress.contains("96"),progress);
+            assertTrue(progress.contains(Integer.toString(expected.size()-1)) && !progress.contains(Integer.toString(expected.size()+67)),progress);
         }
         for(var element:entries) {
             var profile=element.getAsJsonObject();

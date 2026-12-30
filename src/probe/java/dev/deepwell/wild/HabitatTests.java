@@ -57,7 +57,7 @@ public final class HabitatTests implements FabricGameTest {
                     if(group.isEmpty())continue;
                     seen.put(s.skill,group.size());
                     int cap=switch(j){
-                        case MONKEY,BEAR,ONI -> 2;
+                        case MONKEY,BEAR,ONI,FLOCK -> 2;
                         case HAMMER,MIZOU,YADONE -> 3;
                         case TROUT,ROHANA,MOUSE -> 4;
                         case HAMA -> 5;
@@ -192,6 +192,35 @@ public final class HabitatTests implements FabricGameTest {
                 first.click(lens);
                 t.assertTrue(book.sightings(one).get(67+MONKEY)&&!book.studies(one).get(67+MONKEY)
                         &&book.sightings(two).isEmpty(),"Unclear sight line, journal leak or unearned study "+book.sightings(one));
+                // The adjustable lens uses the saddle of the spyglass, not the fixed
+                // scope. A look away or an opaque block must break the dwell.
+                second.visit(w,lens.up());
+                second.hands(net.minecraft.item.Items.SPYGLASS,Catalog.LENS);
+                second.player.getInventory().offerOrDrop(new net.minecraft.item.ItemStack(FieldJournal.BOOK));
+                var focus=new FieldJournal.Focus();
+                var delta=group.get(0).getEyePos().subtract(second.player.getEyePos());
+                second.player.setYaw((float)Math.toDegrees(Math.atan2(-delta.x,delta.z)));
+                float angle=(float)-Math.toDegrees(Math.atan2(delta.y,Math.hypot(delta.x,delta.z)));
+                second.player.setPitch(angle);
+                for(int i=0;i<4;i++)focus.sample(second.player);
+                second.player.setPitch(-80);
+                focus.sample(second.player);
+                second.player.setPitch(angle);
+                focus.sample(second.player);
+                t.assertTrue(book.sightings(two).isEmpty(),"Journal wrote after broken focus");
+                var obstruction=BlockPos.ofFloored(second.player.getEyePos().add(delta.normalize().multiply(2)));
+                var old=w.getBlockState(obstruction);
+                try{
+                    w.setBlockState(obstruction,Blocks.STONE.getDefaultState());
+                    for(int i=0;i<8;i++)focus.sample(second.player);
+                    t.assertTrue(book.sightings(two).isEmpty(),"Spyglass recorded through rock");
+                }finally{w.setBlockState(obstruction,old);}
+                for(int i=0;i<5;i++)focus.sample(second.player);
+                t.assertTrue(book.sightings(two).get(67+MONKEY)&&!book.studies(two).get(67+MONKEY),
+                        "Spyglass failed on a steady target with clear sight "+book.sightings(two));
+                second.player.getItemCooldownManager().remove(Catalog.SCOPE.asItem());
+                second.hands(Catalog.LENS,null);
+                second.click(lens);
                 Deepwell.LOG.info("[LENS] Beyond 33 blocks. Two Inbyo, one sighting, no study. Blocked and independent observers passed.");
             }finally{
                 w.setBlockState(wall,saved);
@@ -273,6 +302,53 @@ public final class HabitatTests implements FabricGameTest {
         },square(origin,32));
     }
 
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="cliff-nest",tickLimit=1200)
+    public void theColonyClosesRanks(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
+        long seed=Surveyor.seed(w);
+        var f=Transect.frame(seed,new Landform(seed),FAULT);
+        int y=Transect.passY(7);
+        var perch=f.point(7,y+3,-27);
+        Explorer.whenHeld(t,w,release->{
+            var left=(Resident)Species.site(MOUSE).type.create(w);
+            var right=(Resident)Species.site(MOUSE).type.create(w);
+            var bird=(Hunter)Species.site(JACK).type.create(w);
+            Runnable done=()->{left.discard();right.discard();bird.discard();release.run();};
+            try{
+                int u=6;
+                for(var a:List.of(left,right)){
+                    var start=f.point(u,y+1,-33);u+=2;
+                    a.refreshPositionAndAngles(start.getX()+.5,start.getY(),start.getZ()+.5,0,0);
+                    t.assertTrue(w.spawnEntity(a),"Failed to place mouse");
+                }
+                bird.refreshPositionAndAngles(perch.getX()+.5,perch.getY(),perch.getZ()+.5,0,0);
+                bird.setAiDisabled(true);bird.setNoGravity(true);
+                t.assertTrue(w.spawnEntity(bird),"Failed to place bird");
+                t.assertTrue(bird.flight.canReach(w,left)&&bird.flight.canReach(w,right),"Prey hidden at start");
+                t.createTimedTaskRunner().expectMinDurationAndRun(65,()->{
+                    try{
+                        Deepwell.LOG.info("[NEST] alarm {} and {}, at {} {}. Bird {}. Nearby vine {}",
+                                left.special(),right.special(),left.getPos(),right.getPos(),bird.getPos(),
+                                w.getBlockState(f.point(7,y+3,-37)));
+                        t.assertTrue(left.special()&&right.special()&&left.distanceTo(right)<1.9f,"Nest did not bunch up");
+                        t.assertTrue(!bird.flight.canReach(w,left)&&!bird.flight.canReach(w,right),"Ignored group protection");
+                        var saved=new net.minecraft.nbt.NbtCompound();
+                        right.writeCustomDataToNbt(saved);
+                        t.assertTrue(!saved.getBoolean("Habit"),"Saved a temporary gesture");
+                        left.setPersistent();
+                    }catch(Throwable error){done.run();throw error;}
+                }).expectMinDurationAndRun(5,()->{
+                    try{
+                        t.assertTrue(!left.special()&&!right.special(),"Alarm stuck after a mouse was fed");
+                        t.assertTrue(!bird.flight.canReach(w,left)&&bird.flight.canReach(w,right),"Lonely wild animal was still sheltered");
+                        Deepwell.LOG.info("[NEST] A lone wild animal was exposed again, fed companion spared");
+                    }finally{done.run();}
+                    t.complete();
+                });
+            }catch(Throwable failure){done.run();throw failure;}
+        },square(perch,18));
+    }
+
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="cliff-hunt",tickLimit=900)
     public void exposedPrey(TestContext t){
         var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
@@ -351,6 +427,58 @@ public final class HabitatTests implements FabricGameTest {
         visit(t,w,trail,0);
     }
 
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="meadow-swarm",tickLimit=2400)
+    public void twoKindsOfFlower(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
+        long seed=Surveyor.seed(w);
+        var a=Transect.frame(seed,new Landform(seed),CITY);
+        var real=a.point(-58,-271,33);
+        var fake=a.point(-58,-271,37);
+        Explorer.whenReady(t,w,()->{
+            var server=w.getServer();
+            var rule=w.getGameRules().get(GameRules.DO_MOB_SPAWNING);
+            boolean enabled=rule.get();
+            var previous=w.getDifficulty();
+            var bugs=Species.site(SWARM).type;
+            var area=new Box(fake).expand(27);
+            var air=new dev.deepwell.field.ExpeditionWeather();
+            var state=w.getBlockState(real);
+            try(var e=new Explorer(t,"Botanist")){
+                rule.set(true,server);
+                server.setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);
+                var p=e.player;
+                e.visit(w,a.point(-58,-271,31));
+                e.click(real);
+                t.assertTrue(e.count(Catalog.SPICE)==1,"No fruit from the road");
+                e.visit(w,real);
+                p.age=100;air.tick(p,CITY);
+                t.assertTrue(w.getEntitiesByType(bugs,area,Entity::isAlive).isEmpty(),"Real flower woke bugs");
+                e.visit(w,fake);
+                server.setDifficulty(net.minecraft.world.Difficulty.PEACEFUL,true);
+                p.age=125;air.tick(p,CITY);
+                t.assertTrue(w.getEntitiesByType(bugs,area,Entity::isAlive).isEmpty(),"Swarm in peaceful");
+                server.setDifficulty(net.minecraft.world.Difficulty.NORMAL,true);
+                p.age=610;air.tick(p,CITY);
+                var first=w.getEntitiesByType(bugs,area,Entity::isAlive);
+                t.assertTrue(first.size()==3,"First VI swarm size "+first.size());
+                // Time is stepped by hand. Move the first three off their
+                // birth cells, keeping them alive within the density sample.
+                for(var b:first)b.setPosition(b.getX(),b.getY()+3,b.getZ());
+                p.age=1085;air.tick(p,CITY);
+                t.assertTrue(w.getEntitiesByType(bugs,area,Entity::isAlive).size()==3,"Early second VI swarm");
+                p.age=1090;air.tick(p,CITY);
+                var all=w.getEntitiesByType(bugs,area,Entity::isAlive);
+                t.assertTrue(all.size()==5&&all.stream().allMatch(b->b.getTarget()==p),"Bad second VI swarm "+all.size());
+                Deepwell.LOG.info("[MEADOW] real harvest, peaceful silence, 3 insects + 2 after 480 ticks");
+            }finally{
+                w.setBlockState(real,state,Block.NOTIFY_LISTENERS);
+                for(var mob:w.getEntitiesByType(bugs,area,Entity::isAlive))mob.discard();
+                rule.set(enabled,server);
+                server.setDifficulty(previous,true);
+            }
+            t.complete();
+        },square(fake,16));
+    }
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="fauna-removed",tickLimit=3200)
     public void lostNestAndDisturbedFlower(TestContext t){
         var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);

@@ -27,7 +27,7 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.*;
 
 /** Stable indices 0..62 for the seven bands, 63..66 for the older cavern creatures,
- * 67..95 for the expedition species. New observations never shift existing bits.
+ * 67..97 for the expedition species. New observations never shift existing bits.
  * The book has no ownership tag. Every copy reads the holder's own server ledger.
  */
 public final class FieldJournal extends ExplorerItem {
@@ -36,7 +36,7 @@ public final class FieldJournal extends ExplorerItem {
         public Text notes(){return text("note."+Registries.ENTITY_TYPE.getId(type).getPath());}
         public boolean friendly(){return food!=null;}
         public boolean elder(){return seal!=null;}
-        public boolean archived(){return index<67||index==69;}
+        public boolean archived(){return JournalIndex.archived(index);}
     }
     public static final int COUNT=67+Species.SITE_COUNT;
     private static final Profile[] PAGES=new Profile[COUNT];
@@ -76,7 +76,11 @@ public final class FieldJournal extends ExplorerItem {
     private record View(MobEntity animal,Profile entry,boolean known,double distance){}
     /** The stand is aimed over the lip of the balcony. Start at the exit pupil,
      * never at a player's feet. Do not force terrain between two loaded areas. */
-    public static void watch(ServerPlayerEntity p,BlockPos pos,Direction facing,boolean write){
+    public static void watch(ServerPlayerEntity p,BlockPos pos,Direction facing,boolean write,boolean survey){
+        if(p.hasStatusEffect(Catalog.NUMB)||p.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS)){
+            p.sendMessage(Text.translatable("deepwell.power.numb"),true);
+            return;
+        }
         var w=p.getServerWorld();
         var origin=Vec3d.ofCenter(pos).add(.501*facing.getOffsetX(),.125,.501*facing.getOffsetZ());
         var book=Folio.get(w);
@@ -94,7 +98,9 @@ public final class FieldJournal extends ExplorerItem {
         }
         lens.sort(Comparator.comparing(View::known).thenComparingDouble(View::distance));
         int budget=12;
+        var noted=new BitSet(COUNT);
         for(var view:lens){
+            if(noted.get(view.entry.index))continue;
             if(budget--==0)break;
             var to=view.animal.getBlockPos();
             if(!loaded(w,pos,to))continue;
@@ -103,16 +109,65 @@ public final class FieldJournal extends ExplorerItem {
             if(w.raycast(ray).getType()!=net.minecraft.util.hit.HitResult.Type.MISS)continue;
             if(write)book.observe(p.getUuid(),view.entry.index,false);
             p.sendMessage(text(!write?"scope_peek":view.known?"scope_known":"scope_new",
-                    view.animal.getType().getName(),Math.round(Math.sqrt(view.distance))),true);
-            return;
+                    view.animal.getType().getName(),Math.round(Math.sqrt(view.distance))),!survey);
+            if(!survey)return;
+            noted.set(view.entry.index);
+            if(noted.cardinality()==3)break;
         }
-        p.sendMessage(text("scope_empty"),true);
+        if(noted.isEmpty())p.sendMessage(text("scope_empty"),true);
+        else p.sendMessage(text("sweep",noted.cardinality()),true);
     }
     private static boolean loaded(ServerWorld w,BlockPos a,BlockPos b){
         for(int x=Math.min(a.getX(),b.getX())>>4;x<=(Math.max(a.getX(),b.getX())>>4);x++)
             for(int z=Math.min(a.getZ(),b.getZ())>>4;z<=(Math.max(a.getZ(),b.getZ())>>4);z++)
                 if(w.getChunkManager().getWorldChunk(x,z)==null)return false;
         return true;
+    }
+    /** Five samples at five-tick intervals. The target, the line of sight
+     * and the observation record are all evaluated on the server. */
+    public static final class Focus {
+        private int selected=-1, samples;
+        private void clear(){selected=-1;samples=0;}
+        public void tick(ServerPlayerEntity player){
+            if(!player.isUsingItem()||!player.getActiveItem().isOf(Items.SPYGLASS)
+                    ||!player.getOffHandStack().isOf(Catalog.LENS)||player.isSpectator()
+                    ||player.hasStatusEffect(Catalog.NUMB)||player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.BLINDNESS)){
+                if(selected!=-1)clear();
+                return;
+            }
+            int time=player.getItemUseTime();
+            if(time<5&&time!=0)clear();
+            if(time%5==0)sample(player);
+        }
+        void sample(ServerPlayerEntity player){
+            var w=player.getServerWorld();
+            var from=player.getEyePos();
+            var dir=player.getRotationVector().multiply(64);
+            var ray=ProjectileUtil.getEntityCollision(w,player,from,from.add(dir),
+                    player.getBoundingBox().stretch(dir).expand(1),e->e.isAlive()&&!e.isSpectator()&&!e.isInvisible(),.05f);
+            if(ray==null||!(ray.getEntity() instanceof MobEntity mob)){
+                clear();return;
+            }
+            // Some targets return an entity-only hit at the creature's feet.
+            // Trace to the point actually under the crosshair, including when
+            // the animal is behind a low sill or under an overhang.
+            var point=mob.getBoundingBox().expand(.05).raycast(from,from.add(dir)).orElse(ray.getPos());
+            var page=TYPES.get(mob.getType());
+            if(page==null||page.archived()||!loaded(w,player.getBlockPos(),mob.getBlockPos())
+                    ||w.raycast(new RaycastContext(from,point,RaycastContext.ShapeType.COLLIDER,
+                    RaycastContext.FluidHandling.NONE,player)).getType()!=net.minecraft.util.hit.HitResult.Type.MISS){
+                clear();return;
+            }
+            if(selected!=mob.getId()){selected=mob.getId();samples=0;}
+            if(samples>=5)return;
+            var name=mob.getType().getName();
+            if(++samples==1)player.sendMessage(text("hold_lens",name),true);
+            if(samples==5){
+                boolean write=player.getInventory().count(BOOK)>0;
+                boolean fresh=write&&Folio.get(w).observe(player.getUuid(),page.index,false);
+                player.sendMessage(text(!write?"lens_only":fresh?"scope_new":"scope_known",name,Math.round(from.distanceTo(mob.getEyePos()))),true);
+            }
+        }
     }
     static MobEntity target(PlayerEntity p) {
         var a=p.getEyePos();var v=p.getRotationVector().multiply(32);

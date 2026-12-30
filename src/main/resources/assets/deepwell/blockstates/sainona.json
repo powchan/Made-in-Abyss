@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "ripe=false": {
+      "model": "deepwell:block/sainona"
+    },
+    "ripe=true": {
+      "model": "deepwell:block/sainona_ripe"
+    }
+  }
+}

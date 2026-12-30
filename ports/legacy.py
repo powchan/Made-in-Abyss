@@ -7,6 +7,11 @@ def drawing(name,s,version):
     s=s.replace('net.minecraft.client.gui.DrawContext','net.minecraft.client.util.math.MatrixStack')
     s=s.replace('DrawContext','MatrixStack').replace('event.getGuiGraphics()','event.getPoseStack()')
     s=s.replace('d.getMatrices()','d')
+    if name=='CompassView':
+        s=s.replace('d.drawTexture(PLATE,','com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0,PLATE); net.minecraft.client.gui.DrawableHelper.drawTexture(d,')
+    if name=='VillageSheet':
+        s=s.replace('d.drawTexture(SHEET,l,t,0f,0f,W,H,W,H);',
+            'com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0,SHEET); net.minecraft.client.gui.DrawableHelper.drawTexture(d,l,t,0f,0f,W,H,W,H);')
     s=re.sub(r'\b(d|draw)\.drawText\((\w+),([^;]+?),\s*false\)',r'\2.draw(\1,\3)',s)
     s=re.sub(r'\b(d|draw)\.(fill|drawBorder)\(',r'net.minecraft.client.gui.DrawableHelper.\2(\1,',s)
     s=s.replace('d.drawItemTooltip(textRenderer,','renderTooltip(d,')
@@ -36,6 +41,12 @@ def creative(name,s,version,loader):
     return s
 
 def old_fabric(name,s,version):
+    # 0.58.x inserts getName() verbatim after textures/models/armor/.
+    # A colon there is an invalid Identifier. See the aliases in bundle.py.
+    if name=='Gear':
+        old='return Deepwell.ID+":"+skin;'
+        if s.count(old)!=1:raise ValueError('Check legacy Fabric armor material')
+        s=s.replace(old,'return Deepwell.ID+"_"+skin;')
     # 1.19.x before 0.59 has the Mob builder and no AFTER_DEATH callback.
     s=s.replace('BlockEntityRendererFactories.register(', 'net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(')
     s=re.sub(r'new (AxeItem|PickaxeItem)\(this,([^;]+),settings\);',r'new \1(this,\2,settings){};',s)
@@ -238,6 +249,7 @@ def registry_1192(name,s):
     s=s.replace('SoundEvents.GOAT_HORN_SOUNDS.get(2).value()','SoundEvents.GOAT_HORN_SOUNDS.get(2)')
     s=s.replace('org.joml.Vector3f','net.minecraft.util.math.Vec3f').replace('new Vector3f(', 'new Vec3f(')
     s=s.replace('net.minecraft.util.math.RotationAxis','net.minecraft.util.math.Vec3f')
+    s=s.replace('RotationAxis.POSITIVE_Z.rotationDegrees(', 'Vec3f.POSITIVE_Z.getDegreesQuaternion(')
     s=s.replace('RotationAxis.POSITIVE_Y.rotationDegrees(', 'Vec3f.POSITIVE_Y.getDegreesQuaternion(')
     s=re.sub(r'ButtonWidget\.builder\(([^;]+?)\)\s*\.dimensions\(([^;]+?)\)\.build\(\)',r'new ButtonWidget(\2,\1)',s)
     if name=='Band':

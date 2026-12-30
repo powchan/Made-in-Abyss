@@ -42,6 +42,13 @@ final class RockPalette {
         }
     }
 
+    static boolean cityRock(BlockState state){
+        int i=CITY.ordinal();
+        return state.isOf(ROCK[i])||state.isOf(DEEP[i])||state.isOf(STRIPE[i])||state.isOf(LOCAL[i])
+                ||state.isOf(FLOOR[i])||state.isOf(PATCH[i])||state.isOf(ORES[i])
+                ||state.isOf(Content.PRISM_ORE)||state.isOf(Content.ECHO_ORE)||state.isOf(GOLD_ORE)||state.isOf(OCHRE_FROGLIGHT);
+    }
+
     void fill(Landform.Column c, BlockState[] column) {
         int cover = 0;
         int offset=PAD+(int)(c.detail * 3.7 + c.ridge * 7);

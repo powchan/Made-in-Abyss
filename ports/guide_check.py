@@ -17,7 +17,7 @@ def check(language,jar,v,loader):
     print('Pages',language, len(pages),'unique',len(set(pages)))
     err=[l for l in (run/'output.txt').read_text('utf8','replace').splitlines() if '[PLAYTEST] SIZE ' in l]
     for line in err:print(line)
-    if len(pages)!=33 or len(set(pages))!=33 or digest(proof/'jump-sea.png')!=pages[27]:err.append('Incorrect navigation, screen or page count')
+    if len(pages)!=44 or len(set(pages))!=44 or digest(proof/'jump-sea.png')!=pages[35]:err.append('Incorrect navigation, screen or page count')
     with Image.open(proof/'guide-19.png') as im:
         W,H=im.size
         for i in range(7):

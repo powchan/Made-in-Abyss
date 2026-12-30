@@ -50,13 +50,29 @@ public final class RelicItem extends ExplorerItem {
             lines.add(Text.translatable("deepwell.dive.tip").formatted(Formatting.GOLD));
         if (relic.seconds > 0) lines.add(Text.translatable("deepwell.power.cooldown",relic.seconds).formatted(Formatting.DARK_AQUA));
     }
+    /** A closer look by water in the first layer. This is a local inspection,
+     * not an ability, an offering or a change to the destination. */
+    public static Runnable immerse=()->{};
+    private boolean byWater(World world,PlayerEntity p,Hand hand){
+        if(relic!=Relic.STAR_COMPASS||hand!=Hand.MAIN_HAND||p==null||!p.isSneaking()||
+                !Deepwell.inside(world)||dev.deepwell.world.Stratum.at(p.getBlockY())!=dev.deepwell.world.Stratum.RIM)return false;
+        var start=p.getEyePos();
+        var end=start.add(p.getRotationVector().multiply(4.5));
+        var hit=world.raycast(new RaycastContext(start,end,RaycastContext.ShapeType.OUTLINE,RaycastContext.FluidHandling.SOURCE_ONLY,p));
+        if(hit.getType()!=HitResult.Type.BLOCK||!world.getBlockState(hit.getBlockPos()).isOf(net.minecraft.block.Blocks.WATER))
+            return false;
+        if(world.isClient)immerse.run();
+        return true;
+    }
     @Override public ActionResult useOnBlock(net.minecraft.item.ItemUsageContext context) {
+        if(byWater(context.getWorld(),context.getPlayer(),context.getHand()))return ActionResult.success(context.getWorld().isClient);
         return relic == Relic.STAR_COMPASS
             ? dev.deepwell.block.AnchorBlock.compassOnBlock(context) : ActionResult.PASS;
     }
 
     @Override public TypedActionResult<ItemStack> use(World level, PlayerEntity user, Hand hand) {
         var stack = user.getStackInHand(hand);
+        if(byWater(level,user,hand))return TypedActionResult.success(stack,level.isClient);
         if (!(user instanceof ServerPlayerEntity player)) return TypedActionResult.success(stack,true);
         if (player.isSneaking() && hand==Hand.MAIN_HAND && relic.offering()
                 && dev.deepwell.field.Expeditions.offer(player,stack))

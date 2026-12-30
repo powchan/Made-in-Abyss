@@ -70,8 +70,8 @@ public final class ServerProbe {
             e.discard();
         }
         Deepwell.LOG.info("MATRIX blocks={} items={} eggs={} mobs={} other={}",blocks,items,eggs,mobs,other);
-        check(blocks==531 && items==918 && eggs==88 && mobs==96 && other==5,"Registration totals");
-        check(RECIPES.length==832,"Recipe inputs");
+        check(blocks==539 && items==944 && eggs==90 && mobs==98 && other==5,"Registration totals");
+        check(RECIPES.length==845,"Recipe inputs");
         for(String path:RECIPES)
             check(w.getRecipeManager().get(Deepwell.id(path)).isPresent(),"Missing recipe "+path);
         for (var s:Stratum.values()) {
@@ -93,12 +93,20 @@ public final class ServerProbe {
                 "forest_ottobasu","forest_inbyo","fault_madokajack","fault_neritantan",
                 "goblets_takeguma","goblets_onitsuchibashi","goblets_kuongatari","sea_kassyogashira",
                 "sea_hamashirama","city_mizoujack","vortex_abductor","city_yadone",
-                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local"};
-        check(Species.SITE_COUNT==sites.length && FieldJournal.COUNT==96,"Incomplete journal");
+                "city_daiokaburi","rim_sakawatari","fault_amakagame","sea_edusan","city_local",
+                "vortex_tidebird","goblets_springfish"};
+        check(Species.SITE_COUNT==sites.length && FieldJournal.COUNT==98,"Incomplete journal");
         var ids=new java.util.HashSet<Identifier>();
         int eggs=0;
         for(int i=0;i<FieldJournal.COUNT;i++) {
             var page=FieldJournal.page(i);
+            var cell=dev.deepwell.wild.JournalIndex.locate(i);
+            check(cell.archive()==page.archived() && dev.deepwell.wild.JournalIndex.key(
+                    cell.archive(),cell.chapter(),cell.row())==i,"Unreachable journal entry "+i);
+            if(i>=67&&!cell.archive()) {
+                String home=i==73?"fault":sites[i-67].split("_",2)[0];
+                check(Stratum.values()[cell.chapter()].id.equals(home),"Wrong field chapter for "+i);
+            }
             var id=Registries.ENTITY_TYPE.getId(page.type());
             check(page.index()==i && page.product()!=null && ours(id) && ids.add(id),"Invalid profile "+i);
             check(!page.notes().getString().isBlank(),"Missing journal notes "+id);
@@ -113,7 +121,7 @@ public final class ServerProbe {
                 eggs++;
             }
         }
-        check(eggs==88,"Missing journal egg coverage");
+        check(eggs==90,"Missing journal egg coverage");
         for(String sound:java.util.List.of("peep","signal","resonance","talons","wings","shell","quills","bellow"))
             check(Registries.SOUND_EVENT.containsId(Deepwell.id(sound)),"Missing sound "+sound);
         Deepwell.LOG.info("MATRIX notes={} sounds=8",ids.size());
@@ -124,10 +132,11 @@ public final class ServerProbe {
         }
         check(book.studies(A).get(66) && book.studies(A).get(72) && book.studies(A).get(74)
                 && book.studies(A).get(75) && book.studies(A).get(92) && book.studies(A).get(93) && book.studies(A).get(94) && book.studies(A).get(95)
+                && book.studies(A).get(96) && book.studies(A).get(97)
                 && !book.studies(A).get(73) && book.sightings(A).get(73),"New journal bits lost");
         check(book.sightings(B).get(73) && book.sightings(B).cardinality()==2 && book.studies(B).isEmpty(),
                 "Mixed journal owners");
-        Deepwell.LOG.info("MATRIX journal round={} profiles={} eggs={} slots=72+73+74+75..95",run,ids.size(),eggs);
+        Deepwell.LOG.info("MATRIX journal round={} profiles={} eggs={} slots=72+73+74+75..97 index=30+68",run,ids.size(),eggs);
     }
 
     private static void checkNatural(ServerWorld w,BlockPos pos) {

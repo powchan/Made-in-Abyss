@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "projected=false": {
       "model": "deepwell:block/glow_spore"
+    },
+    "projected=true": {
+      "model": "deepwell:block/hat_beam"
     }
   }
 }

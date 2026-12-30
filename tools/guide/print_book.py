@@ -138,7 +138,10 @@ class Press:
         right=(f'Y {287-96*(num-1)} 至 {192-96*(num-1)}' if num else 'MADE IN ABYSS')
         self.rect(L,24,4,9.2,RED)
         self.text(L+10,32,top,B,9,BLUE)
-        self.text(W-L,32,right,B,8.4,MUTE,'right')
+        if self.page==2:
+            self.text(W-L,32,'选包与安装    32',B,9.2,RED,'right')
+            self.link(W-L-96,15,96,25,32)
+        else:self.text(W-L,32,right,B,8.4,MUTE,'right')
         self.rule(L,41,M)
         self.text(L,75,title,T,23,INK,limit=M)
         self.rule(L,H-39,M)
@@ -147,6 +150,9 @@ class Press:
         self.text(W-L,H-20,f'{self.page:02}',B,11,RED,'right')
         self.link(W-L-85,H-36,68,29,1 if self.page==2 else 2)
         self.text(W/2,H-21,VERSION,R,7.8,MUTE,'center')
+        if self.page!=20:
+            self.text(W-L-103,H-21,'短途',B,8.55,BLUE,'right')
+            self.link(W-L-135,H-36,38,29,20)
 
     def end(self):
         self.c.showPage()
@@ -212,7 +218,7 @@ class Press:
         self.end()
 
     def final(self):
-        if self.page!=20:self.broken.append(('length',self.page))
+        if self.page!=32:self.broken.append(('length',self.page))
         self.c.save()
         print('pages',self.page,'photos',len(refs),'bytes',PDF.stat().st_size)
         print('page, font, lines, gap',self.lengths)
@@ -248,8 +254,8 @@ def contents(p):
        (6,'树冠与埋葬塔'),(7,'绳子怎么挂，何时该停'),(8,'二层，倒悬林与监视基地'),
        (9,'三层，沿着横穴走'),(10,'四层，找小屋和回程遗物'),(11,'五层，刻出自己的白笛'),
        (12,'从伊多前线乘舱下潜'),(13,'六层，辨水和避雨'),(14,'进生骸村做第一笔买卖'),
-       (15,'龙鬃螺鸩与探窟队营地'),(16,'七层，带回最后一张拓片'),
-       (17,'七层怎么活着回来'),(18,'十四件遗物对照表'),(19,'寄信与扎营'),(20,'随手查和安装说明')]
+       (15,'躲过龙鬃螺鸩，沿钟塔去营地'),(16,'七层，带回最后一张拓片'),
+       (17,'七层怎么活着回来'),(18,'十四件遗物对照表'),(19,'寄信与扎营'),(20,'短途探窟和安装说明')]
     for i,(page,title) in enumerate(stops):
         y=105.5+i*21.5
         ink=RED if page==17 else INK
@@ -257,7 +263,7 @@ def contents(p):
         p.text(W-L,y,f'{page:02}',B,9.3,ink,'right')
         p.rule(164,y+6,W-L-164,LINE,.39)
         p.link(159,y-14,W-L-154,21.2,page)
-    p.note('点目录跳转。已经在深界六层或七层，先翻到第 17 页看回程代价。',17)
+    p.note('点页名跳转。已经到六层或七层了？点这里看第 17 页的回程代价。',17)
     p.end()
 
 
@@ -294,9 +300,9 @@ def routes(p):
         [('同一块土，刷三下',
           '手里拿刷子，瞄准月纹遗物土右键。等刷子抬起来再刷，看到 2/3 就再来一下。捡起未鉴定遗物和两片祈祷陶片。直接用镐挖会毁了遗物。'),
          ('再找日纹，顺手挖两块矿',
-          '赤笛能找到本层 48 格内还没刷完的遗物土，高低也算距离。刷完这对，拿铁镐挖墙上的鸣纹矿。回到绳子上按住跳跃，爬回桥面。沿桥走，空手点星纹门。'),
+          '赤笛能找到本层 48 格内还没刷完的遗物土，高低也算距离。刷完这对，拿铁镐挖墙上的两块鸣纹矿。回到绳子上按住跳跃，爬回桥面。沿桥走，空手点星纹门。'),
          ('先把副手腾空',
-          '主手拿月纹出土物，右键家里的鉴定台，就有了太阳玉。下次在暗处拿它右键试试。日纹会开出星之罗盘。想换成月纹，鉴定前在副手放一片鸣纹碎片。')],
+          '主手拿月纹出土物，副手留空，点鉴定台拿太阳玉。回到深渊，手持右键能看清暗处约 22 秒。在家就把它放上遗物展台。日纹会开出另一只星之罗盘。')],
         '碎片会用掉。先留两片，一片做测线盘，一片做苍笛。点这里回第 3 页看测线盘的摆法。',3)
     p.route('这一趟，去树上看看',1,
         [('grove-branch','顺着水车边的石阶上树'),('burial-gallery','沿墙下到埋葬塔，再找下一段石阶')],
@@ -381,13 +387,13 @@ def routes(p):
           '谁动手谁还。去广场，或沿后街下到眼底，拿价值珠或商贩肯收的货抵债。不够可以分几次，多付会找零。别拿最后两件保回程的遗物去换钱。')],
         '村里有庇护，可以走楼梯。离开街巷，别把庇护算进回程。磨好的白笛放副手，主手遗物的冷却时间缩短 35%。')
     p.route('看见火线，往侧面躲',6,
-        [('rival-clash','两只龙鬃螺鸩在空中争地盘'),('memory-find','破红布下有只旧行囊')],
+        [('rival-clash','两只龙鬃螺鸩在空中争地盘'),('meadow-fork','出了村门左转，看两座钟塔')],
         [('毒鳞会从头顶落下来',
           '龙鬃螺鸩亮出火线时横着躲，千万别沿桥直退。两只撞在一起或者猛击时，赶快找石檐。大王卵蜥忽然缩回壳里，先抬头看天。平时试试喂它水菇。'),
-         ('去低处的探窟队营地',
-          '回热泉石廊空手翻行囊，按坐标找到帐篷。在帐篷间再找一次，最后翻破红布旁的旧行囊。每人只能从这里领一次回想器。'),
+         ('过了第二座钟塔，别穿花田',
+          '出村走到崖边左转，顺铜线下坡。经过绿顶钟塔，再绕过断顶的那座。留在石路上就能摘永恒香。草原深处藏着永伪虫，踩进花丛会惊动它们。沿铜线走到底就是帐篷。'),
          ('选一处最想带回家的景色',
-          '从村口往井心望，对岸断桥下是层层叠叠的旧都。拿回想器朝着景物潜行右键，站直右键就能再看，回主世界也行。它只存一幅近景，想重拍要把纸放副手。')],
+          '空手翻帐篷间的行囊，按坐标找破红布。布下的回想器每人能领一件。潜行右键记一幅近景，站直右键回看，回主世界也行。重拍要把纸放副手。')],
         '准备去七层，先确认背包里还有两件可以消耗的一级或特级遗物。没备齐就先留在六层。',17)
     p.route('把最后一张拓片带回去',7,
         [('spiral-side','沿着明暗交错的骨脊往下'),('approach-seventh','观测崖在前方，记下来路')],
@@ -450,6 +456,26 @@ def post(p):
         '工作台中间放箱子，左右各放一块铜锭，上方放一张纸，做收报匣。床和充能重生锚留在主世界，深渊里使用会爆炸。',None,'传报船与营地')
 
 
+def side_trips(p):
+    from side_trips import TRIPS
+    assert len(TRIPS)==11 and p.page==19
+    p.start('今天想去哪儿？','短途探窟   /   随手查')
+    p.text(L,101,'点页名出发。想换一条路，点页脚的「短途」回来。',R,10.9,BLUE)
+    rows=[(num,name) for name,num,*_ in TRIPS]+[(0,'选安装包、从旧版升级、下载最新版')]
+    for i,(num,title) in enumerate(rows):
+        y=122+i*31.7
+        link=i+21
+        p.rule(L,y,M)
+        p.text(L+2,y+20,LEVELS[num-1]+'层' if num else '安装',B,9.9,BLUE)
+        p.text(L+48,y+20,title,B,11,INK,limit=M-82)
+        p.text(W-L-3,y+20,f'{link:02}',B,10.65,RED,'right')
+        p.link(L,y,M,31,link)
+    p.note('想接着上一次的进度往下走，点这里翻回七层路线目录。',2)
+    p.end()
+    for trip in TRIPS:
+        p.route(*trip)
+
+
 def last(p):
     p.start('装好以后，从一层走起','安装与随手查')
     y=102
@@ -477,8 +503,10 @@ def last(p):
     p.end()
 
 
+DRAW = (cover,contents,kit,routes,finds,post,side_trips,last)
+
 if __name__=='__main__':
     book=Press()
-    for draw in [cover,contents,kit,routes,finds,post,last]:
+    for draw in DRAW:
         draw(book)
     book.final()

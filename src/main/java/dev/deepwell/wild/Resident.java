@@ -13,6 +13,8 @@ import net.minecraft.entity.effect.*;
 import net.minecraft.entity.mob.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
+import net.minecraft.potion.PotionUtil;
+import net.minecraft.potion.Potions;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.recipe.Ingredient;
@@ -28,6 +30,11 @@ public class Resident extends PathAwareEntity {
     private static final TrackedData<Boolean> SPECIAL=DataTracker.registerData(Resident.class,TrackedDataHandlerRegistry.BOOLEAN);
     private long ready;
     private Swoop swoop;
+    Angling angling;
+    public boolean atLine(net.minecraft.entity.projectile.FishingBobberEntity bobber){
+        return angling!=null&&angling.atHook(bobber);
+    }
+    BeakFlight beak;
     final boolean sated(ServerWorld w){return ready>w.getTime();}
     @Override protected void initDataTracker() {
         super.initDataTracker();dataTracker.startTracking(SPECIAL,false);
@@ -46,6 +53,7 @@ public class Resident extends PathAwareEntity {
     }
     @Override public boolean canSpawn(WorldView w) {return kind().swimmer?w.doesNotIntersectEntities(this):super.canSpawn(w);}
     @Override public void travel(Vec3d v) {
+        if(beak!=null&&getWorld() instanceof ServerWorld w&&beak.fly(w))return;
         if(kind().swimmer&&isTouchingWater()&&canMoveVoluntarily()){
             updateVelocity(getMovementSpeed(),v);move(MovementType.SELF,getVelocity());setVelocity(getVelocity().multiply(.9));
         }else super.travel(v);
@@ -67,6 +75,17 @@ public class Resident extends PathAwareEntity {
             return;
         }
         s.wander(this,goalSelector);
+        if(s.skill.equals("hammerbeak")){
+            beak=new BeakFlight(this);
+            goalSelector.add(3,new TemptGoal(this,1.08,Ingredient.ofItems(Items.GOLD_NUGGET),false));
+        }
+        if(s.skill.equals("neritantan"))goalSelector.add(1,new NestGuard(this));
+        if(s.skill.equals("gankimasu")||s.skill.equals("hamashirama")){
+            angling=new Angling(this);
+            goalSelector.add(2,angling);
+        }
+        if(s.skill.equals("springfish"))goalSelector.add(2,new SpringSchool(this));
+        if(s.skill.equals("tidebird"))goalSelector.add(2,new TideFlock(this));
         if(s.skill.equals("sakawatari")){
             swoop=new Swoop(this);
             goalSelector.add(4,swoop);
@@ -74,7 +93,7 @@ public class Resident extends PathAwareEntity {
         if(s.data.damage()>0){
             goalSelector.add(1,new MeleeAttackGoal(this,1.1,false));
             targetSelector.add(1,new RevengeGoal(this));
-        }else goalSelector.add(1,new FleeEntityGoal<>(this,Hunter.class,8,1.1,1.25));
+        }else goalSelector.add(s.skill.equals("neritantan")?2:1,new FleeEntityGoal<>(this,Hunter.class,8,1.1,1.25));
         goalSelector.add(3,new TemptGoal(this,1.12,Ingredient.ofItems(s.food()),false));
     }
     @Override public boolean damage(DamageSource src,float amount) {
@@ -100,7 +119,7 @@ public class Resident extends PathAwareEntity {
             case "takeguma" -> SoundEvents.ENTITY_PANDA_AMBIENT;
             case "daiokaburi","mizoujack" -> SoundEvents.ENTITY_TURTLE_AMBIENT_LAND;
             case "inbyo" -> SoundEvents.ENTITY_FOX_AMBIENT;
-            case "sakawatari" -> SoundEvents.ENTITY_PHANTOM_FLAP;
+            case "sakawatari","tidebird" -> SoundEvents.ENTITY_PHANTOM_FLAP;
             default -> SoundEvents.ENTITY_PARROT_AMBIENT;
         };
         if(kind().flier)return SoundEvents.ENTITY_PARROT_AMBIENT;
@@ -122,6 +141,7 @@ public class Resident extends PathAwareEntity {
     }
     private void observe(ServerWorld w){
         int time=age+getId();
+        if(beak!=null){beak.observe(w,time);return;}
         switch(kind().skill) {
             case "rohana" -> {
                 if(time%15==0) {
@@ -161,7 +181,7 @@ public class Resident extends PathAwareEntity {
                 dev.deepwell.explore.FieldBlock.say(player,"canopy");
             }
             case "neritantan" -> {
-                if(time%77!=0||isPersistent()||!getNavigation().isIdle())return;
+                if(time%77!=0||special()||isPersistent()||hasCustomName()||!getNavigation().isIdle())return;
                 for(var a:w.getEntitiesByType(getType(),getBoundingBox().expand(7),e->e!=this&&e.isAlive())){
                     if(a.getId()>=getId()||squaredDistanceTo(a)<2)continue;
                     getNavigation().startMovingTo(a,.83);break;
@@ -204,11 +224,14 @@ public class Resident extends PathAwareEntity {
     private void feed(ServerWorld w,PlayerEntity p){
         boolean gift=switch(kind().skill){
             case "yadone" -> {special(!special());yield true;}
-            case "inbyo","rohana","sakawatari" -> true;
+            case "inbyo","rohana","sakawatari","tidebird" -> true;
             case "takeguma" -> {boolean ripe=!special();special(true);yield ripe;}
             default -> false;
         };
-        if(gift){
+        if(beak!=null){
+            p.getInventory().offerOrDrop(new ItemStack(Catalog.QUILL));
+            p.sendMessage(Text.translatable("deepwell.beak.quill"),true);
+        }else if(gift){
             p.getInventory().offerOrDrop(new ItemStack(kind().reward()));
             p.sendMessage(Text.translatable("deepwell.wild.gift",getDisplayName(),kind().reward().getName()),true);
         }else p.sendMessage(Text.translatable("deepwell.wild.fed",getDisplayName()),true);
@@ -258,7 +281,16 @@ public class Resident extends PathAwareEntity {
         var held=p.getStackInHand(hand);
         boolean weaver=s.skill.equals("weaver");
         boolean local=s.skill.equals("local");
-        var offer=local?(held.isOf(Catalog.PEARL)?new dev.deepwell.ruins.VillageValue.Offer(1,Catalog.ROAST_EGG,1):null)
+        if(local&&hand==Hand.MAIN_HAND&&held.isOf(Items.PAPER)){
+            if(p instanceof ServerPlayerEntity guest&&dev.deepwell.explore.VillageMap.copy(guest,getBlockPos(),false)){
+                FieldJournal.study(p,this);
+                playSound(SoundEvents.ITEM_BOOK_PAGE_TURN,.8f,1);
+            }
+            return ActionResult.success(getWorld().isClient);
+        }
+        var bottle=p.getOffHandStack();
+        boolean supplies=hand==Hand.MAIN_HAND&&s.skill.equals("cook")&&held.isOf(Catalog.PEARL)&&bottle.isOf(Items.GLASS_BOTTLE);
+        var offer=supplies?new dev.deepwell.ruins.VillageValue.Offer(1,Catalog.FRUIT,2):local?(held.isOf(Catalog.PEARL)?new dev.deepwell.ruins.VillageValue.Offer(1,Catalog.ROAST_EGG,1):null)
                 :dev.deepwell.ruins.VillageValue.buy(weaver,held);
         if(offer==null&&!held.isEmpty())return super.interactMob(p,hand);
         if(getWorld() instanceof ServerWorld w) {
@@ -277,18 +309,37 @@ public class Resident extends PathAwareEntity {
                 if(!p.isCreative())held.decrement(cost);
                 p.getInventory().offerOrDrop(new ItemStack(output,count));
                 FieldJournal.study(p,this);
-                p.sendMessage(Text.translatable("deepwell.wild.deal",payment.getName(),cost,output.getName(),count),true);
+                if(supplies){
+                    var water=PotionUtil.setPotion(new ItemStack(Items.POTION),Potions.WATER);
+                    if(!p.isCreative())bottle.decrement(1);
+                    if(bottle.isEmpty())p.setStackInHand(Hand.OFF_HAND,water);
+                    else p.getInventory().offerOrDrop(water);
+                    p.sendMessage(Text.translatable("deepwell.plan.water"),true);
+                }else p.sendMessage(Text.translatable("deepwell.wild.deal",payment.getName(),cost,output.getName(),count),true);
                 w.spawnParticles(ParticleTypes.HAPPY_VILLAGER,getX(),getEyeY(),getZ(),4,.28,.14,.28,.02);
                 playSound(SoundEvents.ENTITY_VILLAGER_YES,.75f,weaver?1.35f:.78f);
             }
         }
         return ActionResult.success(getWorld().isClient);
     }
+    // A whole shoal brushing against both legs can otherwise slide a
+    // stationary bather off the shelf. Ignore the two symmetric player
+    // shoves only. Block, mob and fluid collisions are still handled.
+    private boolean brush(Entity other){return other instanceof PlayerEntity&&kind().skill.equals("springfish");}
+    @Override protected void pushAway(Entity other){if(!brush(other))super.pushAway(other);}
+    @Override public void pushAwayFrom(Entity other){if(!brush(other))super.pushAwayFrom(other);}
+
     @Override public boolean isPushable(){return !kind().trader&&!(special()&&kind().skill.equals("amakagame"))&&super.isPushable();}
     @Override protected ActionResult interactMob(PlayerEntity p,Hand hand) {
         var s=kind();
         if(s.trader)return trade(p,hand,s);
         var food=p.getStackInHand(hand);
+        // Clients do not initialise server AI. Accept the main hand on both
+        // sides or the following empty off-hand packet recalls the gift.
+        if(s.skill.equals("hammerbeak")&&(food.isEmpty()||food.isOf(Items.GOLD_NUGGET))){
+            if(getWorld() instanceof ServerWorld w)beak.offer(w,p,food);
+            return ActionResult.success(getWorld().isClient);
+        }
         if(!food.isOf(s.food())) {
             if(food.isEmpty()&&!getWorld().isClient)p.sendMessage(Text.translatable("deepwell.wild.prefers",s.food().getName()),true);
             return super.interactMob(p,hand);
@@ -313,16 +364,21 @@ public class Resident extends PathAwareEntity {
         }
         return ActionResult.success(getWorld().isClient);
     }
+    private boolean transientGesture(){
+        return switch(kind().skill){case "neritantan","springfish","tidebird" -> true;default -> false;};
+    }
     @Override public void writeCustomDataToNbt(NbtCompound tag){
         super.writeCustomDataToNbt(tag);
         tag.putLong("DepthsMeal",ready);
-        if(swoop==null)tag.putBoolean("Habit",special());
+        if(beak!=null)beak.write(tag);
+        else if(swoop==null){if(!transientGesture())tag.putBoolean("Habit",special());}
         else tag.putLong("SwoopAfter",swoop.next());
     }
     @Override public void readCustomDataFromNbt(NbtCompound tag){
         super.readCustomDataFromNbt(tag);
         ready=tag.getLong("DepthsMeal");
-        if(swoop==null)special(tag.getBoolean("Habit"));
+        if(beak!=null)beak.read(tag);
+        else if(swoop==null)special(!transientGesture()&&tag.getBoolean("Habit"));
         else swoop.restore(tag.getLong("SwoopAfter"));
     }
 }

@@ -78,7 +78,8 @@ public final class Transect {
             case FAULT -> abs(u)<=78 && v<=-8 && v>=-99;
             case GOBLETS -> (abs(u)<=46 && v<=-15 && v>=-94) || y>-19;
             case SEA -> (abs(u)<48 && v<=-14 && v>=-95) || u>35&&u<95&&abs(v)<28;
-            case CITY -> abs(u)>25 && abs(u)<99 && abs(v)<=39 || CrownWalk.reserved(u,v,y);
+            case CITY -> abs(u)>25 && abs(u)<99 && abs(v)<=39 || CrownWalk.reserved(u,v,y)
+                    || ClockMeadow.reserved(u,v,y);
             case VORTEX -> abs(u)<96 && v<11 && v> -101;
         };
     }

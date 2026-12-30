@@ -25,12 +25,15 @@
   }
   function route(first = false) {
     const path = /^#(life|finds)\/([a-z0-9_]+)$/.exec(location.hash);
-    const target = path ? path[1] : location.hash.slice(1);
+    const fragment = location.hash.slice(1);
+    const step = byId(fragment)?.matches('h3[data-stop],h3[data-release]') ? byId(fragment) : null;
+    const target = step ? step.closest('[data-page]').id : path ? path[1] : fragment;
     if (!first && target === 'main') return;
     current = pages.includes(target) ? target : 'home';
     closeDialogs();
     showMenu(false);
     reader.hidden = current === 'home';
+    tocButton.hidden = reader.hidden;
     for (const id of pages) byId(id).hidden = id !== current;
     for (const a of nav.concat(all('.tabs a'))) {
       const part = a.getAttribute('href').slice(1);
@@ -41,14 +44,18 @@
     const here = nav.find(a => a.dataset.nav === current);
     const caption = data.names[data.ids.indexOf(current)] || here.textContent;
     byId('here').textContent = caption;
-    document.title = current === 'home' ? title : caption + ' · ' + title;
+    const prefix = step ? step.querySelector('a').textContent.trim() + ' · ' : '';
+    document.title = current === 'home' ? title : prefix + caption + ' · ' + title;
     if (current === 'recipes') formulas();
     if (current === 'life') ledgers.find(item => item.chapter === 'life')?.showPlates();
     if (current === 'cutaway') document.dispatchEvent(new Event('showCutaway'));
     progress();
     if (!first && current !== 'home') byId(current).focus({preventScroll:true});
     const entry = path && byId('entry-' + path[2]);
-    if (entry && entry.parentElement === byId(current)) {
+    if (step) {
+      step.focus({preventScroll:true});
+      step.scrollIntoView({block:'start'});
+    } else if (entry && entry.parentElement === byId(current)) {
       ledgers.find(item => item.chapter === current)?.reveal(entry);
       const name = entry.querySelector('h3,h4');
       name.tabIndex = -1;
@@ -59,7 +66,11 @@
   tocButton.onclick = () => {
     const on = !menu.classList.contains('open');
     showMenu(on);
-    if (on) menu.querySelector('[aria-current]')?.focus();
+    if (on) {
+      const link = menu.querySelector('[aria-current]');
+      link?.focus({preventScroll:true});
+      if (link) menu.scrollTop = link.offsetTop - (menu.clientHeight - link.offsetHeight) / 2;
+    }
   };
   document.addEventListener('click', event => {
     if (!menu.contains(event.target) && !tocButton.contains(event.target)) showMenu(false);
@@ -115,7 +126,15 @@
   }
   for (const box of checks) {
     const key = storageKey + '/' + box.dataset.check;
-    try { box.checked = localStorage.getItem(key) === '1'; } catch { stored = false; }
+    try {
+      let saved = localStorage.getItem(key);
+      // Only species and relics have stable, named IDs. Numbered trip
+      // checklists may change from one guide edition to the next.
+      if (saved === null && /^(life|finds)-/.test(box.dataset.check)) {
+        saved = localStorage.getItem('abyss-book/2.2.0-beta.5/' + box.dataset.check);
+      }
+      box.checked = saved === '1';
+    } catch { stored = false; }
     box.addEventListener('change', () => {
       try { localStorage.setItem(key, box.checked ? '1' : '0'); } catch { stored = false; }
       progress();
@@ -345,11 +364,12 @@
     let section;
     for (const child of page.children) {
       if (child.matches('h2,h3,.animal,.find')) {
-        const heading = child.matches('.animal,.find') ? child.querySelector('h3,h4') : child;
+        const heading = child.matches('.animal,.find') ? child.querySelector('h3,h4') :
+                        child.hasAttribute('data-release') ? child.querySelector('a') : child;
         section = {chapter, label, heading:heading.textContent, terms:(child.dataset.terms || '').split(' ').map(normalize).join('|'), content:'', node:child};
         index.push(section);
       }
-      if (section && !child.matches('h2,h3,.pager,.tools,.recordBar,.allMarked,.filter,.formulae,.eyebrow')) {
+      if (section && !child.matches('h2,h3,.pager,.tools,.recordBar,.allMarked,.filter,.formulae,.eyebrow,.detours,.revisionMap,.dateNote')) {
         section.content += child.textContent.trim().replace(/\s+/g,' ') + ' ';
       }
     }
@@ -361,7 +381,7 @@
     results.scrollTop = 0;
     function hit(id,name,context,target,recipe = false) {
       const link = make('a');
-      const part = target?.id.startsWith('entry-') ? id + '/' + target.id.slice(6) : id;
+      const part = (target?.dataset.stop || target?.dataset.release) ? target.id : target?.id.startsWith('entry-') ? id + '/' + target.id.slice(6) : id;
       link.setAttribute('href','#' + part);
       link.append(make('b', name),make('span',context));
       link.addEventListener('click', e => {
@@ -463,7 +483,7 @@
       }
     } else if (!search.open) {
       if (e.key === '/' && !e.target.closest?.('input,select,textarea')) { e.preventDefault(); openSearch(); }
-      if (e.key === 'Escape' && menu.classList.contains('open')) { showMenu(false); tocButton.focus(); }
+      if (e.key === 'Escape' && menu.classList.contains('open')) { showMenu(false); tocButton.focus({preventScroll:true}); }
     }
   });
   route(true);

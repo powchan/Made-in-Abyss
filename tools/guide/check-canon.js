@@ -3,7 +3,7 @@ window.addEventListener('load', () => {
   const test=(ok,msg)=>{ result.checks++; if(!ok)result.errors.push(String(msg).slice(0,120)); };
   const layout=msg=>test(document.documentElement.scrollWidth<=document.documentElement.clientWidth,msg);
   try {
-    test(rows.length===3916 && notes.length>=68 && levels.length===7,'missing records');
+    test(rows.length===3989 && notes.length>=68 && levels.length===7,'missing records');
     test(el('list').children.length===20 && el('prev').disabled,'initial');
     layout('resource list');
     let seen=0, active=0;
@@ -19,7 +19,7 @@ window.addEventListener('load', () => {
       if(el('next').disabled) break;
       el('next').click();
     }
-    test(seen===3916 && active===rows.reduce((n,r)=>n+r[9].split('https://').length-1,0),'paging '+seen+' links '+active);
+    test(seen===3989 && active===rows.reduce((n,r)=>n+r[9].split('https://').length-1,0),'paging '+seen+' links '+active);
     result.records=seen;
     result.references=active;
     el('prev').click();
@@ -73,8 +73,9 @@ window.addEventListener('load', () => {
     }
     test(rows[collect('bedrock_drill','','物品','')[0][0]][1]==='deepwell:bedrock_drill','legacy lookup');
     const subjects=rows.filter(r=>(r[0]==='生物'&&r[5]==='否')||
-      (r[0]==='物品'&&Object.hasOwn(terms,r[1].split(':')[1])));
-    test(subjects.length===42,'subject count');
+      (r[0]==='物品'&&r[5]==='否'&&relics.includes(r[1].split(':')[1])));
+    test(relics.length===14 && subjects.length===44,'subject count');
+    test(Object.hasOwn(terms,'recollection') && !openEntry('#finds/recollection'),'search-only entry');
     for(const r of subjects) {
       const fragment=(r[0]==='生物'?'#life/':'#finds/')+r[1].split(':')[1];
       test(openEntry(fragment),'cannot open '+fragment);

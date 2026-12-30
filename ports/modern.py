@@ -30,10 +30,10 @@ def data(name,s,version):
         s=s.replace('toInitialChunkDataNbt() { return createNbt(); }','toInitialChunkDataNbt('+lookup+') { return createNbt(registries); }')
         s=s.replace('ItemStack.fromNbt(', 'ItemStack.fromNbtOrEmpty(registries,')
         s=s.replace('.writeNbt(new NbtCompound())','.encode(registries)')
-    if name in ('BalloonItem','WhistleItem','FindItem','Treasure','MemoryItem'):
+    if name in ('BalloonItem','WhistleItem','FindItem','Treasure','MemoryItem','VillageMap'):
         s=s.replace('package dev.deepwell.explore;', 'package dev.deepwell.explore;\nimport dev.deepwell.ItemData;')
         s=s.replace('package dev.deepwell.ruins;', 'package dev.deepwell.ruins;\nimport dev.deepwell.ItemData;')
-        s=re.sub(r'(\w+)\.getOrCreateNbt\(\)\.(put\w+\([^;]+\));',r'ItemData.update(\1, data->data.\2);',s)
+        s=re.sub(r'(\w+)\.getOrCreateNbt\(\)\.(put\w*\([^;]+\));',r'ItemData.update(\1, data->data.\2);',s)
         s=s.replace('stack.getOrCreateNbt().put(KEY,frame);','ItemData.update(stack, data->data.put(KEY,frame));')
         s=s.replace('var tag=item.getOrCreateNbt();','var tag=ItemData.read(item);')
         s=s.replace('tag.putString("Realm",id);','tag.putString("Realm",id); ItemData.write(item,tag);')
@@ -58,7 +58,7 @@ def gear(s,loader,version):
     s=s.replace('s=new Gson().fromJson(info,Stats.class);','''s=new Gson().fromJson(info,Stats.class);
         var protection=new java.util.EnumMap<ArmorItem.Type,Integer>(ArmorItem.Type.class);
         for(var type:ArmorItem.Type.values()) protection.put(type,type.ordinal()<4?s.defense[type.ordinal()]:0);
-        var materialId=Deepwell.id(band.layer.id);
+        var materialId=Deepwell.id(skin);
         var material=new ArmorMaterial(protection,s.enchant,SoundEvents.ITEM_ARMOR_EQUIP_IRON,
                 this::getRepairIngredient,List.of(new ArmorMaterial.Layer(materialId)),s.toughness,s.knockback);
         '''+reg+'''(net.minecraft.registry.Registries.ARMOR_MATERIAL,materialId,material);
@@ -121,7 +121,11 @@ def adapt(name,s,version,loader):
         s=s.replace('getMaxUseTime(ItemStack stack)','getMaxUseTime(ItemStack stack,LivingEntity user)')
     if name=='Expeditions':
         s=s.replace('EntityStatusEffectS2CPacket(p.getId(),current)','EntityStatusEffectS2CPacket(p.getId(),current,true)')
-    if name=='RelicItem':
+    if name=='Dressing':
+        s=s.replace('import net.minecraft.potion.PotionUtil;', 'import net.minecraft.component.type.PotionContentsComponent;')
+        s=s.replace('PotionUtil.getPotion(stack)==Potions.WATER',
+                    'stack.getOrDefault(net.minecraft.component.DataComponentTypes.POTION_CONTENTS,PotionContentsComponent.DEFAULT).matches(Potions.WATER)')
+    if name in ('RelicItem','Resident'):
         s=s.replace('import net.minecraft.potion.PotionUtil;', 'import net.minecraft.component.type.PotionContentsComponent;')
         s=s.replace('PotionUtil.setPotion(new ItemStack(Items.POTION),Potions.WATER)', 'PotionContentsComponent.createStack(Items.POTION,Potions.WATER)')
     s=s.replace('import net.minecraft.client.item.TooltipContext;', 'import net.minecraft.item.tooltip.TooltipType;')

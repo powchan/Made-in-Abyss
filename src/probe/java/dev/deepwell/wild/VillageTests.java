@@ -3,6 +3,10 @@ package dev.deepwell.wild;
 import dev.deepwell.Deepwell;
 import dev.deepwell.explore.Catalog;
 import dev.deepwell.explore.Folio;
+import dev.deepwell.explore.VillageMap;
+import net.minecraft.item.Items;
+import net.minecraft.potion.PotionUtil;
+import net.minecraft.potion.Potions;
 import dev.deepwell.explore.WhistleItem;
 import dev.deepwell.field.Survey;
 import dev.deepwell.probe.Explorer;
@@ -193,6 +197,62 @@ public final class VillageTests implements FabricGameTest {
             }finally{trader.discard();}
             t.complete();
         },table);
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="village-plans",tickLimit=1200)
+    public void surveyAndProvision(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
+        var s=village(w);
+        var scale=s.point(7,1,-2);
+        Explorer.whenReady(t,w,()->{
+            var a=new Explorer(t,"Mapmaker");
+            var b=new Explorer(t,"Thirsty");
+            var cook=(Resident)Species.site(Ecology.COOK).type.create(w);
+            var local=(Resident)Species.site(Ecology.LOCAL).type.create(w);
+            try{
+                for(int i=-64;i<64;i++){
+                    var cell=Landmark.forCell(i,new Landform(i),0,0,Stratum.CITY);
+                    var chart=VillageMap.sketch(cell);
+                    var saved=ItemStack.fromNbt(chart.writeNbt(new net.minecraft.nbt.NbtCompound()));
+                    t.assertTrue(cell.equals(VillageMap.read(saved)),"Map turn lost in transit");
+                }
+                var expected=List.of(Catalog.TOLL,Catalog.COCOON,Catalog.POT,Catalog.SCALE,
+                        Blocks.SPRUCE_PLANKS,w.getBlockState(s.marker()).getBlock(),Catalog.LAP,Blocks.LOOM,Catalog.DARK_EYE);
+                int i=0;
+                for(var stop:VillageMap.STOPS){
+                    var pos=s.point(stop.u(),stop.h(),stop.v());
+                    t.assertTrue(w.getBlockState(pos).isOf(expected.get(i++)),stop.key()+" has "+w.getBlockState(pos));
+                }
+                t.assertTrue(i==9&&VillageMap.read(new ItemStack(Catalog.PLAN))==null,"Blank plan");
+                a.visit(w,s.point(4,1,-2));
+                a.hands(Items.PAPER,null);
+                t.assertTrue(!VillageMap.copy(a.player,s.point(6,1,-2),true)&&a.count(Items.PAPER)==1,"Copied away from scales");
+                a.click(scale);
+                t.assertTrue(a.count(Items.PAPER)==0&&a.count(Catalog.PLAN)==1,"Map price");
+                b.visit(w,s.point(4,1,-3));
+                local.refreshPositionAndAngles(a.player.getX(),a.player.getY(),a.player.getZ(),0,0);
+                b.hands(Items.PAPER,null);
+                local.interact(b.player,Hand.MAIN_HAND);
+                t.assertTrue(b.count(Items.PAPER)==0&&b.count(Catalog.PLAN)==1,"Directions from a local");
+                cook.refreshPositionAndAngles(a.player.getX(),a.player.getY(),a.player.getZ(),0,0);
+                a.hands(Catalog.PEARL,Items.GLASS_BOTTLE);
+                cook.interact(a.player,Hand.MAIN_HAND);
+                t.assertTrue(a.count(Catalog.PEARL)==0&&a.count(Catalog.FRUIT)==2&&a.count(Catalog.HERB_SOUP)==0
+                        &&a.count(Items.GLASS_BOTTLE)==0&&PotionUtil.getPotion(a.player.getOffHandStack())==Potions.WATER,
+                        "Expected plain water in the empty bottle");
+                b.hands(Catalog.PEARL,Items.GLASS_BOTTLE);
+                cook.interact(b.player,Hand.MAIN_HAND);
+                t.assertTrue(b.count(Catalog.PEARL)==1&&b.count(Items.GLASS_BOTTLE)==1&&b.count(Catalog.FRUIT)==0,
+                        "Restock consumed something");
+                var second=(Resident)Species.site(Ecology.COOK).type.create(w);
+                b.hands(Catalog.PEARL,null);
+                second.interact(b.player,Hand.MAIN_HAND);
+                t.assertTrue(b.count(Catalog.PEARL)==0&&b.count(Catalog.HERB_SOUP)==1,"Soup option missing");
+                second.discard();
+                Deepwell.LOG.info("[PLAN] Checked 128 map saves, nine stops, two sellers and shared restock");
+            }finally{local.discard();cook.discard();a.close();b.close();}
+            t.complete();
+        },streets(s));
     }
 
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="village-traffic",tickLimit=1200)

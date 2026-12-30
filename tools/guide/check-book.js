@@ -53,7 +53,91 @@ window.addEventListener('load', () => {
         test(q('.crumbs').getBoundingClientRect().top>=q('.head').offsetHeight,'crumbs '+id);
       }
     }
+    const historyItems=a('#changelog h3[data-release]');
+    const dates=historyItems.map(h=>h.querySelector('time').dateTime);
+    const versions=historyItems.map(h=>h.dataset.release);
+    const active=versions[0];
+    test(active===data.version && q('.latestNote')?.parentElement===historyItems[0] &&
+         a('.latestNote').length===1 && new Set(versions).size===versions.length,'current release');
+    test(dates.every((s,i)=>!Number.isNaN(Date.parse(s)) && (!i || s<=dates[i-1])),'release dates');
+    test(q('.stamp').hash==='#changelog' && q('.tabs a[href="#changelog"]') &&
+         q('#install a[href="#changelog"]') && q('.toc [data-nav="changelog"]'),'release links');
+    test(a('.revisionMap a').length===versions.length,'release index');
+    for (const heading of historyItems) {
+      const id=heading.id, version=heading.dataset.release;
+      const nav=q('.revisionMap a[href="#'+id+'"]');
+      test(id==='changelog/'+version && nav && heading.querySelector('a').hash==='#'+id,'release anchor '+id);
+      const notes=heading.nextElementSibling;
+      test(notes.matches('.changes') && notes.querySelector('li') && notes.querySelector('.migration') &&
+           notes.querySelector('.backList')?.hash==='#changelog','release notes '+id);
+      show(id);
+      const pos=heading.getBoundingClientRect();
+      test(document.activeElement===heading && document.title.includes(version) &&
+           pos.top>=q('.head').offsetHeight-1 && pos.bottom<innerHeight,'history jump '+id);
+      width(id);
+      for (const alias of [version,nav.querySelector('b').textContent]) {
+        q('.searchBtn').click();
+        change('query',alias);
+        const result=q('#results a[href="#'+id+'"]');
+        test(!!result,'release search '+alias);
+        result?.click();
+        test(!q('#search').open && location.hash==='#'+id && document.activeElement===heading,'release result '+id);
+      }
+    }
+    stats.releases=versions.length;
     stats.chapters = data.chapters.length;
+    const starts=a('.daybook a');
+    const choices=['rim/wind','rim/nest','rim/kitchen','sea/fish','city/map','vortex/care'];
+    test(starts.map(n=>n.hash.slice(1)).join(',')===choices.slice(0,stats.short?3:6).join(','),'six day trips');
+    const detours=a('.detours a'), stops=a('h3[data-stop]');
+    test(stops.length===(stats.short?5:14) && detours.length===stops.length,'detour count');
+    for(const stop of stops) {
+      const address=stop.id;
+      test(detours.some(n=>n.hash==='#'+address) && stop.querySelector('a')?.hash==='#'+address,'link '+address);
+      show(address);
+      const rect=stop.getBoundingClientRect();
+      test(document.activeElement===stop && rect.top>=q('.head').offsetHeight-1 && rect.bottom<innerHeight,
+           'stop focus or position '+address+' '+rect.top);
+      test(document.title.startsWith(stop.textContent.trim()),'stop title '+address);
+      test(rect.top<=q('.head').offsetHeight+34,'previous section exposed '+address+' '+rect.top);
+      if (innerWidth<=940) {
+        const b=q('#openMenu');
+        const before=window.scrollY;
+        test(!b.hidden && b.getBoundingClientRect().top>=0 && b.getBoundingClientRect().bottom<=q('.head').offsetHeight,
+             'menu available at '+address);
+        b.click();
+        const selected=q('.toc [aria-current]');
+        const section=selected.getBoundingClientRect(), list=q('.toc').getBoundingClientRect();
+        test(document.activeElement===selected && section.top>=list.top-1 && section.bottom<=list.bottom+1,
+             'visible chapter on open '+address);
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+        test(window.scrollY===before && document.activeElement===b && b.getAttribute('aria-expanded')==='false',
+             'resume same place '+address+' '+before+'->'+window.scrollY+' focus '+document.activeElement.id+' / '+b.getAttribute('aria-expanded'));
+      }
+      q('.searchBtn').click();
+      change('query',stop.dataset.terms.split(' ')[0]);
+      const link=q('#results a[href="#'+address+'"]');
+      test(!!link,'search '+address);
+      link?.click();
+      test(!q('#search').open && location.hash==='#'+address && document.activeElement===stop,'search jump '+address);
+      window.scrollTo(0,0);
+      stop.querySelector('a').click();
+      test(stop.getBoundingClientRect().top<innerHeight,'same link '+address);
+      width(address);
+    }
+    stats.detours=stops.length;
+    if(!stats.short && q('#progress-fixture')) {
+      const check=name=>q('input[data-check="'+name+'"]');
+      const carry=['life-city_turbinid','finds-sun_sphere'];
+      for(const id of carry) {
+        const box=check(id);
+        test(box.checked,'keep named observation '+id);
+        if(box.checked) box.click();
+        test(localStorage.getItem('abyss-book/'+data.version+'/'+id)==='0','persist cleared '+id);
+      }
+      test(!check('life-city_mist').checked && !check('kit-1').checked,'skip previous clears and numbered steps');
+      test(localStorage.getItem('abyss-book/2.2.0-beta.5/life-city_turbinid')==='1','old observation preserved');
+    }
     show('kit');
     if (innerWidth<=940) {
       q('#openMenu').click();
@@ -220,9 +304,9 @@ window.addEventListener('load', () => {
       test(atlas.getContext('2d').getImageData(1,1,1,1).data[3]===255,'survey paint');
       test(q('#sampleGrid').getContext('2d').getImageData(24,11,1,1).data[3]===255,'detail paint');
       show('life');
-      test(a('.animal').length===28,'animals');
+      test(a('.animal').length===30,'animals');
       const tileFor = card => q('.plateTile[href="#life/'+card.id.slice(6)+'"]');
-      test(a('.plateTile').length===28 && a('.plateTile:not([hidden])').length===28,'visual index');
+      test(a('.plateTile').length===30 && a('.plateTile:not([hidden])').length===30,'visual index');
       for (const card of a('.animal')) {
         const tile=tileFor(card);
         test(tile && tile.querySelector('img').src===card.querySelector('.specimen img').src &&
@@ -233,7 +317,7 @@ window.addEventListener('load', () => {
       test(q('#life [data-recipe="field_journal"]').getBoundingClientRect().height>95,'how to observe');
       width('record recipe');
       how.open=false;
-      width('28 images');
+      width('30 images');
       for (const img of a('.plateTile img,.specimen img')) {
         const clip = img.parentElement.getBoundingClientRect();
         const full = img.getBoundingClientRect();
@@ -246,7 +330,7 @@ window.addEventListener('load', () => {
              'journal alignment '+img.parentElement.parentElement.getAttribute('href'));
       }
       const pages = a('.animal .zoom.specimen img');
-      test(pages.length===28 && new Set(pages.map(p=>p.src)).size===28,'all 28 original journal pages');
+      test(pages.length===30 && new Set(pages.map(p=>p.src)).size===30,'all 30 original journal pages');
       for (const [n,shot] of pages.entries()) {
         const card = shot.closest('.animal');
         const frame = shot.parentElement;
@@ -256,22 +340,41 @@ window.addEventListener('load', () => {
         test(card.querySelector('h3').textContent.startsWith(shot.alt),'plate title '+n);
         frame.click();
         test(q('#picture').open && q('#caption').textContent.includes('游戏内生物志实拍') &&
-             q('#large').src===shot.src && q('#number').textContent===(n+1)+' / 28','zoom original '+n);
+             q('#large').src===shot.src && q('#number').textContent===(n+1)+' / 30','zoom original '+n);
         q('#picture .close').click();
       }
       stats.gamePages=pages.length;
       q('[data-zone="7"]').click();
       q('#entry-vortex_abductor button.zoom').click();
-      test(q('#number').textContent==='1 / 1' && q('#next').disabled && q('#last').disabled,'filtered photo set');
+      test(q('#number').textContent==='1 / 2' && !q('#next').disabled,'filtered photo set');
       q('#picture .close').click();
       q('[data-zone=""]').click();
       const logEntries = a('.animal .mark input,.find .mark input');
-      test(logEntries.length===42 && a('.animal .onTrail a').length===28,'directions and checkboxes');
-      test(new Set(logEntries.map(item => item.dataset.check)).size===42,'duplicate record key');
+      test(logEntries.length===44 && a('.animal .onTrail a').length===31,'directions and checkboxes');
+      test(new Set(logEntries.map(item => item.dataset.check)).size===44,'duplicate record key');
       for (const el of a('.animal')) {
-        const route=el.querySelector('.onTrail a').hash.slice(1);
-        test(data.ids.includes(route) && el.dataset.layers.includes(String(1+data.ids.indexOf(route))),
-             'wrong field guide layer '+el.id);
+        const routes=el.querySelectorAll('.onTrail a');
+        test(routes.length>0,'missing field directions '+el.id);
+        for(const link of routes) {
+          const address=link.hash.slice(1),route=address.split('/')[0];
+          test(data.ids.includes(route) && el.dataset.layers.includes(String(1+data.ids.indexOf(route))) &&
+               document.getElementById(address),'wrong field guide layer '+el.id+' '+address);
+        }
+      }
+      for (const [key, stop] of Object.entries({
+        rim_hammerbeak: 'rim/nest',
+        rim_gankimasu: 'rim/water',
+        forest_inbyo: 'forest/lens',
+        fault_neritantan: 'fault/roots',
+        goblets_springfish: 'goblets/spring',
+        sea_hamashirama: 'sea/fish',
+        city_local: 'city/map',
+        city_cook: 'city/map',
+        city_weaver: 'city/map',
+        city_yadone: 'city/towers',
+        vortex_tidebird: 'vortex/current'
+      })) {
+        test(q('#entry-'+key+' .onTrail a').hash==='#'+stop,'no direct trail to '+stop);
       }
       for (const box of logEntries) if (box.checked) box.click();
       const pending = id => q('#'+id+' [data-pending]');
@@ -279,24 +382,41 @@ window.addEventListener('load', () => {
       const checked = id => q('#entry-'+id+' .mark input');
       const cards = '.animal:not([hidden])';
       q('[data-zone="7"]').click();
-      test(a(cards).length===1 && count('life').includes('0 / 1'),'one encounter in seventh');
+      test(a(cards).length===2 && count('life').includes('0 / 2'),'two encounters in seventh');
       pending('life').click();
       const last = checked('vortex_abductor');
       last.focus();
       last.click();
-      test(a('.plateTile:not([hidden])').length===0 && a('.plateTile.noted').length===1,'last card and tile hidden');
-      test(a(cards).length===0 && !q('#life-complete').hidden && count('life').includes('1 / 1') &&
+      test(a(cards).length===1 && count('life').includes('1 / 2'),'first of two in seventh');
+      test(q('#entry-goblets_kuongatari')?.dataset.layers==='46','Kuongatari in both flower fields');
+      test(q('#entry-goblets_kuongatari a[href="#city/towers"]'),'route to meadow');
+      const flock=checked('vortex_tidebird');
+      flock.focus();
+      flock.click();
+      test(a('.plateTile:not([hidden])').length===0 && a('.plateTile.noted').length===2,'last card and tile hidden');
+      test(a(cards).length===0 && !q('#life-complete').hidden && count('life').includes('2 / 2') &&
            document.activeElement===pending('life'),'observation complete');
-      test(q('#saveNote').textContent.includes('1 / 28'),'global observation count');
+      test(q('#saveNote').textContent.includes('2 / 30'),'global observation count');
       q('[data-zone="6"]').click();
       const dragon = checked('city_turbinid');
       dragon.click();
       test(q('#entry-city_turbinid').hidden && q('#life-complete').hidden &&
-           count('life').includes('1 / 9'),'sixth layer, recorded');
+           count('life').includes('1 / 10'),'sixth layer, recorded');
+      const swarm=checked('goblets_kuongatari');
+      test(!q('#entry-goblets_kuongatari').hidden,'insects found in the meadow');
+      swarm.click();
+      test(count('life').includes('2 / 10'),'sixth-layer swarm recorded');
+      q('[data-zone="4"]').click();
+      test(q('#entry-goblets_kuongatari').hidden && count('life').includes('1 / '),'same insect seen in the garden');
+      pending('life').click();
+      test(!q('#entry-goblets_kuongatari').hidden && swarm.checked,'same encounter in both layers');
+      swarm.click();
+      pending('life').click();
+      q('[data-zone="6"]').click();
       test(localStorage.getItem('abyss-book/'+data.version+'/'+dragon.dataset.check)==='1','stored observation');
       show('life/city_turbinid');
-      test(!pending('life').checked && a(cards).length===28 && dragon.checked && last.checked,'reveal checked animal');
-      dragon.click();last.click();
+      test(!pending('life').checked && a(cards).length===30 && dragon.checked && last.checked,'reveal checked animal');
+      dragon.click();last.click();flock.click();
       show('finds');
       pending('finds').click();
       const sun=checked('sun_sphere'), compass=checked('star_compass');
@@ -317,6 +437,7 @@ window.addEventListener('load', () => {
       q('.searchBtn').click();
       const link = key => '#results a[href="#life/'+key+'"]';
       for(const [alias,key] of [['大云霞','city_mist'],['オオガスミ','city_mist'],
+          ['クオンガタリ','goblets_kuongatari'],['永偽蟲','goblets_kuongatari'],
           ['イードゥーサン','sea_edusan'],['ネリタンタン','fault_neritantan'],['龍娑彩','city_turbinid'],
           ['リュウサザイ','city_turbinid'],['龙鬃螺鸩','city_turbinid']]) {
         change('query',alias);
@@ -331,7 +452,7 @@ window.addEventListener('load', () => {
       q('#results a[href="#finds/star_compass"]').click();
       test(!q('#finds').hidden && location.hash==='#finds/star_compass','relic deep link');
       const anchors=a('.noteLink a');
-      test(anchors.length===42,'animal and relic references');
+      test(anchors.length===44,'animal and relic references');
       for(const source of anchors) {
         const card=source.closest('.animal,.find');
         const id=card.id.slice(6), section=card.matches('.animal')?'life':'finds';
@@ -364,7 +485,7 @@ window.addEventListener('load', () => {
       q('[data-q=""]').click();
       for (let i=0; i<70 && !q('#more').hidden;i++) q('#more').click();
       stats.recipes=a('#formulae .recipe').length;
-      test(stats.recipes===833 && q('#more').hidden,'all recipes');
+      test(stats.recipes===846 && q('#more').hidden,'all recipes');
       for (const r of a('#formulae .recipe')) {
         const [name,station,num,cells]=data.recipes[r.dataset.recipe];
         test(qFrom(r,'h4').textContent===name+' × '+num && qFrom(r,'span').textContent===station &&
@@ -377,6 +498,7 @@ window.addEventListener('load', () => {
       test(a('.find').length===14,'14 finds');
     }
     show('home');
+    test(q('#openMenu').hidden,'do not open the reading menu behind the home page');
     const photos = a('img[src]');
     stats.images=photos.length;
     for (const im of photos) im.loading='eager';

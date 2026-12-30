@@ -69,6 +69,7 @@ def families(a,b):
     if {left,right}<={'dirt','grass_block'}:return 'dirt_and_grass'
     if {left,right}<={'air','cave_vines','cave_vines_plant'}:return 'cave_vines'
     if {left,right}=={'air','red_mushroom'}:return 'red_mushroom'
+    if {left,right}=={'air','snow'}:return 'snow_layer'
     copper=r'(?:weathered_|oxidized_|exposed_)?(cut_copper|copper)'
     m,n=re.fullmatch(copper,left),re.fullmatch(copper,right)
     if m and n and m[1]==n[1]:return 'copper'

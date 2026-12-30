@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "deepwell:gankimasu_liver"
+  },
+  "result": "deepwell:smoked_gankimasu_liver",
+  "experience": 0.35,
+  "cookingtime": 100
+}

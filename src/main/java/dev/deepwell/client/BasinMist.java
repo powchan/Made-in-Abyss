@@ -46,6 +46,8 @@ final class BasinMist extends SpriteBillboardParticle {
         if(tick!=sample){sample=tick;emitted=0;}
         int cap=mode==ParticlesMode.DECREASED?1:2;
         if(emitted>=cap)return;
+        if(world.getBlockState(at.down(5)).isOf(dev.deepwell.explore.Catalog.TERRACE))
+            SpringColour.scatter(mc,at,mode==ParticlesMode.DECREASED);
         int n=mode==ParticlesMode.DECREASED?1:2;
         for(int i=0;i<n&&emitted<cap;i++){
             emitted++;

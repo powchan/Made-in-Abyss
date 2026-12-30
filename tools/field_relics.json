@@ -989,8 +989,8 @@
       "Inn on the right. One pearl heals three hearts. Up the steps, turn left to polish. Pay debts in the square or under the last arch."
     ],
     "deepwell.book.page.29.1": [
-      "副手空着，潜行用测线盘找温泉。铁雨来了先躲进石廊。空手翻两处营地的箱子，跟着坐标到红布下找回想器。",
-      "Sneak with the surveyor and a free off hand. Shelter from iron rain. Check both camp cases for directions to the recorder under red cloth."
+      "铁雨来了躲进石廊。出村后往左，沿铜线下到第二座钟塔。绕过花田，空手翻营地的行囊，按坐标找回想器。",
+      "Take cover from iron rain. Turn left outside the gate. Pass two clock towers, skirt the flowers and search the camp packs for the recorder."
     ],
     "deepwell.book.page.29.2": [
       "别在桥面等龙鬃螺鸩飞近。看见火线就横移。毒鳞崩开，退到岩石后面。离开六层前，检查自己有没有献过遗物。",
@@ -1113,8 +1113,8 @@
       "Unreturned City"
     ],
     "entity.deepwell.seeker_gondola": [
-      "监视基地吊笼",
-      "Seeker Camp Gondola"
+      "探窟缆车",
+      "Cave Raider Cable Car"
     ],
     "deepwell.expedition.occupied": [
       "已经有人上笼了。等他到站，铜环才会回应。",
@@ -1165,8 +1165,8 @@
       "Fresh bandages. Mind the ascent once you leave the village."
     ],
     "deepwell.wild.local": [
-      "走进村门，右手第一间就是旅舍。肚子饿？我这儿一颗珠换一枚烤蛋。",
-      "The inn is the first door on your right as you come in. A baked egg for one pearl?"
+      "右手第一间是旅舍。有纸吗？我帮你把路画下来。烤蛋一颗珠。",
+      "Inn on the right. Got paper? I'll draw a map. A baked egg costs a pearl."
     ],
     "deepwell.wild.local1": [
       "磨白笛？上第一段台阶就往左拐。我的烤蛋卖一颗价值珠。",
@@ -1455,6 +1455,782 @@
     "block.deepwell.vortex_landmark.tip": [
       "尽头之漩的观测崖。空手查看，主手拿纸拓印。只在原址生效。",
       "Survey ledge in VII. Inspect empty-handed or use paper at the original site."
+    ],
+    "block.deepwell.seeker_winch": [
+      "缆车踏板",
+      "Cable Lift Plate"
+    ],
+    "block.deepwell.seeker_winch.tip": [
+      "奥斯和监视基地都有。站在铜环中间，空手点脚下。上升照样会有负荷。",
+      "In Orth and the Seeker Camp, stand in the copper ring and use it empty-handed. Ascent strain still applies."
+    ],
+    "block.deepwell.survey_seal.tip": [
+      "空手查探窟记录。想找缆车，双手空着蹲下点铭板。",
+      "Use empty-handed to check your log. Crouch with both hands free for directions to the cable car."
+    ],
+    "deepwell.expedition.cable_up": [
+      "听见铃响再走。上去这段也会反胃。",
+      "Wait for the bell at the quay. The ride up can make you queasy."
+    ],
+    "deepwell.expedition.cable_down": [
+      "先别蹲。等车停稳，沿水声走到瀑布。",
+      "Stay seated until the bell. Follow the sound of water to the falls."
+    ],
+    "deepwell.expedition.orth_path": [
+      "面朝井口，左边红旗指缆车，直走是绳梯。旧井口可能没有缆车。",
+      "Face the shaft. Left at the red flag for the lift, straight ahead for the rope. Older rims may lack a lift."
+    ],
+    "block.deepwell.hammerbeak_nest": [
+      "锤嘴鸟巢",
+      "Hammerbeak Nest"
+    ],
+    "block.deepwell.hammerbeak_nest.tip": [
+      "里面闪金光时，空手取出鸟带回来的金粒。",
+      "When something glints, use an empty hand to retrieve the nugget."
+    ],
+    "item.deepwell.hammerbeak_quill": [
+      "锤嘴鸟的绒羽",
+      "Hammerbeak Down"
+    ],
+    "item.deepwell.hammerbeak_quill.tip": [
+      "几下就能引着火。配合锤嘴鸟头骨给营火引火。",
+      "Dry tinder. Strike a hammerbeak skull to relight a campfire."
+    ],
+    "item.deepwell.hammerbeak_meat": [
+      "生锤嘴鸟肉",
+      "Raw Hammerbeak"
+    ],
+    "item.deepwell.hammerbeak_meat.tip": [
+      "可以架在营火上烤。",
+      "Roast over a campfire."
+    ],
+    "item.deepwell.roast_hammerbeak": [
+      "烤锤嘴鸟肉",
+      "Roast Hammerbeak"
+    ],
+    "item.deepwell.roast_hammerbeak.tip": [
+      "一层的营火就能烤，趁热吃。",
+      "A hot meal from the first layer."
+    ],
+    "item.deepwell.fried_gankimasu": [
+      "炸岸木鳟",
+      "Fried Gankimasu"
+    ],
+    "item.deepwell.fried_gankimasu.tip": [
+      "给岸木鳟裹上面衣，炸到外皮酥脆。",
+      "A trout in a crisp, golden crust."
+    ],
+    "deepwell.beak.empty": [
+      "巢里只有几根干草。拿颗金粒给附近的锤嘴鸟看看。",
+      "Just dry grass. Show a gold nugget to a nearby hammerbeak."
+    ],
+    "deepwell.beak.back": [
+      "你从鸟嘴里取回了金粒。",
+      "You took the nugget back."
+    ],
+    "deepwell.beak.busy": [
+      "它嘴里已经有东西了。",
+      "Its bill is full."
+    ],
+    "deepwell.beak.ask": [
+      "拿小麦种子喂它，或者给它一颗金粒，看看它往哪儿飞。",
+      "Offer wheat seeds for down, or a gold nugget to follow it home."
+    ],
+    "deepwell.beak.plain": [
+      "这颗金粒有记号，留着吧。换颗普通的试试。",
+      "Keep that marked nugget. Try a plain one."
+    ],
+    "deepwell.beak.rest": [
+      "它没接。解开拴绳，看看这里是否允许生物改动方块。",
+      "No taker. Check the lead and whether mob griefing is allowed."
+    ],
+    "deepwell.beak.missing": [
+      "它望了望四周。带它靠近空巢，留条直飞的路。",
+      "Bring it within sight of an empty nest. It needs room to fly."
+    ],
+    "deepwell.beak.fly": [
+      "看它的喙！跟上去，到巢边空手取回金粒。",
+      "Follow that glint. Use an empty hand at the nest to claim the nugget."
+    ],
+    "deepwell.beak.quill": [
+      "它低头啄食，落了一根干绒羽。",
+      "A tuft of dry down came loose as it pecked."
+    ],
+    "deepwell.journal.note.rim_hammerbeak": [
+      "一至四层都能见到。喂小麦种子拾绒羽。把金粒递给它，跟着它找到巢，再空手取回。",
+      "Layers I to IV. Offer wheat seeds for down. Give it a gold nugget, follow it to the nest and take the nugget back with an empty hand."
+    ],
+    "deepwell.beak.shard": [
+      "巢底还藏着一片亮晶晶的鸣纹碎片。",
+      "There was an echo flake under the twigs."
+    ],
+    "block.deepwell.hammerbeak_skull": [
+      "锤嘴鸟头骨",
+      "Hammerbeak Skull"
+    ],
+    "block.deepwell.hammerbeak_skull.tip": [
+      "架在熄灭的营火上，拿绒羽点头骨引火。空手看做法。",
+      "Set over a dry campfire and strike with down. Use an empty hand for the menu."
+    ],
+    "item.deepwell.hamashirama_sashimi": [
+      "泥草鲳刺身",
+      "Hamashirama Sashimi"
+    ],
+    "item.deepwell.hamashirama_sashimi.tip": [
+      "取鱼片，两个人正好分一条。",
+      "A single catch can feed two delvers."
+    ],
+    "deepwell.skull.lit": [
+      "喙上迸出几星火，绒羽着了。",
+      "A spark jumps from the bill to the down."
+    ],
+    "deepwell.skull.fuel": [
+      "头骨底下得有一堆干燥、没点着的营火。",
+      "Set the skull over an unlit, dry campfire."
+    ],
+    "deepwell.skull.take": [
+      "做好了！腾出主手取菜。",
+      "Done! Take it with an empty hand."
+    ],
+    "deepwell.skull.salt": [
+      "鱼片在沥水。等四秒，空手取。",
+      "Draining the sliced fish. Collect with an empty hand in four seconds."
+    ],
+    "deepwell.skull.wait": [
+      "等八秒，听见响声就能空手取了。",
+      "Give it eight seconds. When you hear the chime, use an empty hand."
+    ],
+    "deepwell.skull.fire": [
+      "底下还不热。点燃营火，或敲一下发热遗物炉。",
+      "Light the campfire or tap the heat plate below."
+    ],
+    "deepwell.skull.cold": [
+      "做刺身得撤火，先把底下的热源关掉。",
+      "Turn off the heat below to prepare sashimi."
+    ],
+    "deepwell.skull.wheat": [
+      "岸木鳟留在主手，副手拿小麦。",
+      "Keep the trout in your main hand. Hold wheat in your off hand."
+    ],
+    "deepwell.skull.cure": [
+      "主手拿泥草鲳，副手拿骸海盐。",
+      "Hold hamashirama in your main hand and sea salt in your off hand."
+    ],
+    "deepwell.skull.menu": [
+      "热锅烤鸟肉，或主手岸木鳟、副手小麦。凉锅做刺身，主手泥草鲳、副手骸海盐。",
+      "Hot pan: raw hammerbeak, or trout with wheat off hand. Cold: hamashirama with salt off hand."
+    ],
+    "item.deepwell.stone_lamp_hat": [
+      "石灯探窟帽",
+      "Stone Lamp Delver's Hat"
+    ],
+    "item.deepwell.stone_lamp_hat.tip": [
+      "走动点亮石灯。停步后亮半分钟，吹笛可再亮九十秒。可搭配青萤铜护甲。",
+      "Steps light the stone for 30 seconds. A whistle sustains it for 90. Counts toward the rim set."
+    ],
+    "block.deepwell.mill_axle": [
+      "风车转轴",
+      "Windmill axle"
+    ],
+    "block.deepwell.mill_axle.tip": [
+      "空手扳动刹车。轴心上下左右各留 5 格，帆才展得开。",
+      "Use an empty hand to brake. Leave five blocks clear on all sides of the wheel."
+    ],
+    "deepwell.mill.brake": [
+      "刹车扣上了。",
+      "The brake clicks into place."
+    ],
+    "deepwell.mill.turn": [
+      "松开刹车，帆又转了起来。",
+      "The sails turn again."
+    ],
+    "deepwell.mill.space": [
+      "有东西挡着帆。沿着轴面，四周各留 5 格。",
+      "The sails are furled. Clear five blocks around the wheel."
+    ],
+    "block.deepwell.sainona": [
+      "赛诺娜香草",
+      "Sainona"
+    ],
+    "block.deepwell.sainona.tip": [
+      "长齐白梢就能采。鱼汤离火后再撒进去，留住香味。",
+      "Pick it when the tips turn white. Add to the pot off the heat."
+    ],
+    "block.deepwell.eternal_flower.tip": [
+      "等花开足再右键采，花和永恒香果都能带走。",
+      "Harvest at full bloom to gather both a blossom and its fruit."
+    ],
+    "block.deepwell.expedition_pot.tip": [
+      "架在营火或发热遗物炉上。主手拿岸木鳟，副手拿永恒香果，点锅煮汤。",
+      "Set over a campfire or hearth. Start soup with gankimasu in your main hand and eternal fruit in the other."
+    ],
+    "item.deepwell.eternal_fruit": [
+      "永恒香果",
+      "Eternal Fortune fruit"
+    ],
+    "item.deepwell.eternal_fruit.tip": [
+      "从开足的永恒香里采。几粒就够提一锅鱼汤的鲜味。",
+      "A pinch from a ripe Eternal Fortune brings out the flavour of fish."
+    ],
+    "item.deepwell.miso_stick": [
+      "棒味噌",
+      "Miso stick"
+    ],
+    "item.deepwell.miso_stick.tip": [
+      "鱼汤转小火时化开，或涂在熏过的鱼肝上。",
+      "Stir into simmering stock or spread over smoked liver."
+    ],
+    "item.deepwell.gankimasu_liver": [
+      "岸木鳟肝",
+      "Gankimasu liver"
+    ],
+    "item.deepwell.gankimasu_liver.tip": [
+      "先放进烟熏炉，再抹上棒味噌。",
+      "Smoke it first, then coat it with miso."
+    ],
+    "item.deepwell.smoked_gankimasu_liver": [
+      "熏岸木鳟肝",
+      "Smoked gankimasu liver"
+    ],
+    "item.deepwell.smoked_gankimasu_liver.tip": [
+      "和棒味噌放进合成格，就能做成干粮。",
+      "Craft with a miso stick for trail rations."
+    ],
+    "item.deepwell.miso_gankimasu_liver": [
+      "味噌熏鱼肝",
+      "Miso-cured smoked liver"
+    ],
+    "item.deepwell.miso_gankimasu_liver.tip": [
+      "烟熏过再裹味噌，带回路上吃。",
+      "Smoked and wrapped in miso for the road."
+    ],
+    "item.deepwell.riko_soup": [
+      "莉可汤",
+      "Riko’s soup"
+    ],
+    "deepwell.pot.stock": [
+      "汤滚起来要八秒。先把棒味噌拿好。",
+      "Give the stock eight seconds. Get a miso stick ready."
+    ],
+    "deepwell.pot.rewarm": [
+      "汤凉了。先把锅底重新点热，再放味噌。",
+      "Reheat the stock before stirring in the miso."
+    ],
+    "deepwell.pot.put_out": [
+      "味噌化开了。空手关掉炉子，或用锹熄灭营火，再加赛诺娜。",
+      "Miso stirred in. Switch the hearth off or douse the fire with a shovel before adding sainona."
+    ],
+    "deepwell.pot.dissolve": [
+      "转小火了。主手拿棒味噌点锅，慢慢搅开。",
+      "Simmering. Use a miso stick on the pot to dissolve it."
+    ],
+    "deepwell.pot.green": [
+      "趁汤还热，用赛诺娜香草点锅。",
+      "Stir in sainona while the stock is still warm."
+    ],
+    "deepwell.pot.serve": [
+      "莉可汤好了，拿个空碗来。",
+      "Riko’s soup is ready. Bring an empty bowl."
+    ],
+    "deepwell.pot.liver": [
+      "鱼肝也留好了。放进烟熏炉，熏好再抹味噌。",
+      "You kept the liver. Smoke it, then coat it in miso."
+    ],
+    "deepwell.pot.fruit": [
+      "主手拿岸木鳟，副手换成永恒香果。成熟的永恒香就能采到。",
+      "Keep the fish in your main hand. Hold fruit from a ripe Eternal Fortune in the other."
+    ],
+    "deepwell.pot.recipe": [
+      "主副手各放一种。岸木鳟配永恒香果、永恒香配巨杯露、盐配生牛肉、甲壳配提灯果。",
+      "Use both hands. Gankimasu with eternal fruit, blossom with dew, salt with beef, or shell with lantern berry."
+    ],
+    "block.deepwell.tide_rock": [
+      "光潮岩",
+      "Tide rock"
+    ],
+    "block.deepwell.tide_rock.tip": [
+      "七层发亮的岩片。看见路边一高一矮两道亮脊，就能拐上横路。",
+      "Pale, luminous stone. Paired lights mark the turns off the spiral."
+    ],
+    "block.deepwell.light_filament": [
+      "潮光细丝",
+      "Luminous filament"
+    ],
+    "block.deepwell.light_filament.tip": [
+      "光从丝里流过。能穿过去，踩上去会掉下来。",
+      "A curtain of drifting light. You can walk right through it."
+    ],
+    "deepwell.expedition.tide": [
+      "光之潮流。沿浅色岩脊往下走，到平路再会合。看见低顶棚就有水了。",
+      "Current of light. Follow the pale spur down. Regroup on level ground and look for water under the low roof."
+    ],
+    "item.deepwell.field_dressing": [
+      "探窟敷料",
+      "Field dressing"
+    ],
+    "item.deepwell.field_dressing.tip": [
+      "副手拿水瓶或水桶。在深渊右键包扎，点同伴可以替对方包扎。",
+      "Hold water in your off hand. Use on yourself or a friend in the Abyss."
+    ],
+    "deepwell.dressing.water": [
+      "副手需要一瓶清水，或一桶水。拟水不能用。",
+      "Hold a water bottle or water bucket in your off hand. Pseudowater won’t do."
+    ],
+    "deepwell.dressing.wait": [
+      "现在不用再包扎。",
+      "No dressing needed right now."
+    ],
+    "deepwell.dressing.done": [
+      "包好了。先在有遮挡的地方休息一会儿。",
+      "Dressed. Rest a moment under cover."
+    ],
+    "deepwell.dressing.help": [
+      "已替 %s 包扎。",
+      "You dressed %s’s wounds."
+    ],
+    "deepwell.expedition.birds": [
+      "血味散开了。沿着横路找低棚，拿敷料配清水包扎。",
+      "Blood is in the air. Follow the level path to cover. Use a dressing with fresh water."
+    ],
+    "item.deepwell.village_map": [
+      "生骸村手绘图",
+      "Village Sketch"
+    ],
+    "item.deepwell.village_map.tip": [
+      "拿在手里打开。图下方是村口，朝里走，右手边第一家就是旅舍。",
+      "Use to unfold. The inn is the first door on the right as you enter."
+    ],
+    "deepwell.station.scale": [
+      "用遗物换珠、拿珠换货。想抄张村里的图？带纸去生骸村市场那台天平。",
+      "Trade relics for pearls or pearls for goods. Bring paper to the village market scales for a sketch."
+    ],
+    "deepwell.plan.where": [
+      "拿张纸找生骸村的居民，或去市场左摊的价值天平描张图。",
+      "Bring paper to a village local or the market scales inside the village."
+    ],
+    "deepwell.plan.drawn": [
+      "画好啦。下头是村门，拐过最后一对屋子就能看见下行的楼梯。",
+      "Here you go. The gate is at the bottom. Go past the last houses to find the stairs down."
+    ],
+    "deepwell.plan.water": [
+      "两颗果子，瓶里的水也给你装满了。",
+      "Two fruits. I filled your bottle too."
+    ],
+    "deepwell.plan.keys": [
+      "点地名或按 1–9   Esc 收起",
+      "Click or 1-9   Esc to fold"
+    ],
+    "deepwell.plan.you": [
+      "蓝点是你，短线朝前",
+      "Blue dot and heading"
+    ],
+    "deepwell.plan.away": [
+      "从下方村门入村",
+      "Enter from the bottom"
+    ],
+    "deepwell.plan.gate": [
+      "村口的狩猎号角",
+      "Gate and horn"
+    ],
+    "deepwell.plan.gate.tip": [
+      "大霞靠近村口时，空手吹响号角。先看头顶，别站在门外等。",
+      "Sound the horn empty-handed when a Daiokaburi draws near. Look up and stay inside."
+    ],
+    "deepwell.plan.inn": [
+      "蜂巢旅舍",
+      "Honeycomb inn"
+    ],
+    "deepwell.plan.inn.tip": [
+      "进村靠右。受了伤，拿一颗价值珠点卧茧，能回三颗心。这里不能设重生点。",
+      "First right. Use a pearl on the cot to heal three hearts. Your spawn point stays put."
+    ],
+    "deepwell.plan.kitchen": [
+      "食堂的锅",
+      "Kitchen"
+    ],
+    "deepwell.plan.kitchen.tip": [
+      "旅舍正对面。锅下面是炉石，点它就能开火。要买现成的，出门去找汤贩。",
+      "Across from the inn. Tap the heater under the pot for heat. The cook sells hot soup outside."
+    ],
+    "deepwell.plan.cook": [
+      "汤贩与价值天平",
+      "Cook and scales"
+    ],
+    "deepwell.plan.cook.tip": [
+      "一颗价值珠买碗汤。想带点吃的上路？主手拿珠，副手拿空玻璃瓶，找汤贩换两颗果子和一瓶水。",
+      "A pearl buys soup. Hold an empty bottle off hand and pay the cook one pearl for two fruits and water."
+    ],
+    "deepwell.plan.stall": [
+      "织工的摊位",
+      "Weaver's stall"
+    ],
+    "deepwell.plan.stall.tip": [
+      "市场右手边。四份绒换一颗珠，一颗珠换两份断崖丝。四份丝还能换一束盖布罗毛。",
+      "Trade four fluffs for a pearl or buy two silks for one pearl. Four silks buy a Geburo tuft."
+    ],
+    "deepwell.plan.square": [
+      "街心工房",
+      "Central workshop"
+    ],
+    "deepwell.plan.square.tip": [
+      "空手问白笛怎么做。用纸点工房能带走拓印。要看路，用纸找街上的生骸问。",
+      "Ask empty-handed about white whistles. Paper here makes a rubbing. Ask a local for a street map."
+    ],
+    "deepwell.plan.lap": [
+      "白笛磨轮",
+      "Whistle wheel"
+    ],
+    "deepwell.plan.lap.tip": [
+      "上第一段台阶左转。主手拿自己的白笛，副手拿一颗价值珠。",
+      "Turn left at the first landing. Bring your white whistle with a pearl in your other hand."
+    ],
+    "deepwell.plan.loom": [
+      "织坊",
+      "Looms"
+    ],
+    "deepwell.plan.loom.tip": [
+      "磨轮对面有三架织机。换东西得下楼到右摊去找织工。",
+      "Three looms face the whistle workshop. For supplies visit the weaver downstairs."
+    ],
+    "deepwell.plan.eye": [
+      "眼底的清算之瞳",
+      "Balancing eye"
+    ],
+    "deepwell.plan.eye.tip": [
+      "穿过最后两间屋子中间的拱门，下楼后向左折回。空手查账，拿价值珠或货物来还。",
+      "Go between the last houses. Take the stairs down and left. Check debts empty-handed. Pay in goods or pearls."
+    ],
+    "deepwell.study.title": [
+      "星之罗盘 · 水边笔记",
+      "Star Compass"
+    ],
+    "deepwell.study.keys": [
+      "左右键转动   空格浸水   Esc 收起",
+      "Arrows   Space   Esc"
+    ],
+    "deepwell.study.turn": [
+      "一、朝哪边转？",
+      "I. The direction"
+    ],
+    "deepwell.study.turn.ask": [
+      "盯着铜壳顶上的提环，慢慢把它转到右边。再看一眼里面的指针。",
+      "Move the loop on the case to the right. Watch the needle inside."
+    ],
+    "deepwell.study.turn.seen": [
+      "我把外壳转了个向。里面的指针却还停在原来的角度。",
+      "I turned the case. The needle kept exactly the same angle."
+    ],
+    "deepwell.study.water": [
+      "二、里面有空气吗？",
+      "II. Air inside?"
+    ],
+    "deepwell.study.water.ask": [
+      "把罗盘整个按进水里，看看缝隙里会不会冒出气泡。",
+      "Push it under. Do any bubbles escape around the rim?"
+    ],
+    "deepwell.study.water.seen": [
+      "没见到气泡。里面那一圈像是悬着的。它究竟靠什么撑住？",
+      "No bubbles. The ring seems to float inside. What holds it up?"
+    ],
+    "deepwell.study.left": [
+      "向左转",
+      "Left"
+    ],
+    "deepwell.study.right": [
+      "向右转",
+      "Right"
+    ],
+    "deepwell.study.lower": [
+      "浸入水里",
+      "Submerge"
+    ],
+    "deepwell.study.raise": [
+      "提出水面",
+      "Lift out"
+    ],
+    "item.deepwell.adjustment_lens": [
+      "调节镜片",
+      "Adjustment Lens"
+    ],
+    "item.deepwell.adjustment_lens.tip": [
+      "副手拿着，用原版望远镜对准生物一秒。生物志带在身上就行。拿镜片点基地的大镜头，能一次看三种。",
+      "Hold off hand with a spyglass and track a creature for a second. Carry a journal to record it. Use on a camp scope to scan for three species."
+    ],
+    "deepwell.journal.sweep": [
+      "镜头里辨认出 %s 种生物。",
+      "Recognized %s species through the lens."
+    ],
+    "deepwell.journal.hold_lens": [
+      "是%s。稳住一秒……",
+      "A %s. Hold still for one second…"
+    ],
+    "deepwell.journal.lens_only": [
+      "%1$s，离这里约 %2$s 格。把生物志放进背包，就能边看边记。",
+      "%1$s at about %2$s blocks. Carry a field journal to record sightings."
+    ],
+    "block.deepwell.old_paving": [
+      "祭祀场残片",
+      "Old Altar Footing"
+    ],
+    "block.deepwell.old_paving.tip": [
+      "铺在五层的贝霜岩瓦上。等晶簇长满，空手就能掰下来。",
+      "Set on Shellstone Tiles in the Fifth Layer. Prise off the full cluster with an empty hand."
+    ],
+    "block.deepwell.ritual_crystal": [
+      "祭场结晶",
+      "Altar Crystal"
+    ],
+    "block.deepwell.ritual_crystal.tip": [
+      "从旧铺石上剥下来的晶簇。放在地上能照亮脚边，也能磨成调节镜片。",
+      "A cluster from the old altar. Set it down for light or grind it into a lens."
+    ],
+    "deepwell.paving.floor": [
+      "残片没变化。去五层找一块贝霜岩瓦，铺在它上面。",
+      "No change. Set this on Shellstone Tiles in the Fifth Layer."
+    ],
+    "deepwell.paving.phase_0": [
+      "裂得厉害。先留着，过一阵子再看。",
+      "Cracked right through. Leave it here for a while."
+    ],
+    "deepwell.paving.phase_1": [
+      "裂口合上了，缝里透着微光。",
+      "The crack has closed. A little light comes through."
+    ],
+    "deepwell.paving.phase_2": [
+      "晶芽刚冒出来，再等它长高些。",
+      "Tiny crystals are forming. Give them a bit longer."
+    ],
+    "block.deepwell.baracocha_root.tip": [
+      "圆雀飞来时，两只野生毯毯鼠能挤到果子底下躲过俯冲。",
+      "Wild Neritantans can bunch up beneath the fruit to evade a Madokajack."
+    ],
+    "item.deepwell.kelp_bait": [
+      "海带饵",
+      "Kelp Bait"
+    ],
+    "item.deepwell.kelp_bait.tip": [
+      "主手拿饵，副手拿钓鱼竿。朝深渊里的鱼群抛竿，听到水响就收线。",
+      "Bait in your main hand, fishing rod in the other. Cast near wild fish in the Abyss and reel at the splash."
+    ],
+    "deepwell.fish.landed": [
+      "钓上来一条%1$s。",
+      "Caught a %1$s."
+    ],
+    "deepwell.fish.missed": [
+      "饵还在。往鱼群旁边抛，等浮漂周围冒泡再收线。",
+      "The bait is still there. Cast near the fish and wait for bubbles."
+    ],
+    "deepwell.fish.bite": [
+      "%1$s咬钩了，快收线！",
+      "%1$s on the line! Reel now!"
+    ],
+    "item.deepwell.gankimasu.tip": [
+      "在一层和四层的淡水里能见到。用海带饵钓，做一锅热汤。",
+      "Look in fresh water on the First and Fourth Layers. Use kelp bait and make a hot soup."
+    ],
+    "item.deepwell.hamashirama.tip": [
+      "在骸海的冰下游动。隔着冰不好钓，找开阔的水面下竿。",
+      "Swims under the ice. Cast through an open lead in the Sea of Corpses."
+    ],
+    "deepwell.book.33": [
+      "I　顺着红风标去看风车",
+      "I   The red windsock"
+    ],
+    "deepwell.book.page.33.0": [
+      "在奥斯面朝井口，往左找红风标。沿桥走到铜环，空手点脚下，就能搭缆车去瀑布边的休息亭。",
+      "Face the pit at Orth. Turn left at the red windsock. Step into the brass ring and use it empty-handed for a ride to the falls."
+    ],
+    "deepwell.book.page.33.1": [
+      "想先上星见之丘，就从缆车旁边继续过桥。看见风帆后，绕到塔里爬梯子。空手点转轴，试试刹车。",
+      "Stay on the bridge for the hill. Find the windmill, climb inside the tower and tap the axle with an empty hand to brake the sails."
+    ],
+    "deepwell.book.page.33.2": [
+      "嫌手里总得攥着火把？两块青萤铜锭中间嵌石灯，铜锭下各放一张皮革。戴上走几步就亮了。",
+      "Leave a hand free for climbing. Set a stone lamp between two rim ingots, with leather beneath each ingot. Wear the hat and walk."
+    ],
+    "deepwell.book.34": [
+      "I　把罗盘浸进水里",
+      "I   A compass under water"
+    ],
+    "deepwell.book.page.34.0": [
+      "在井口往右沿铜线走，下西区石阶。拿星之罗盘，蹲下对准泉水右键。左右键转外壳，按空格浸水。",
+      "Follow the copper to the right of the gate. At the west spring, sneak and use the Star Compass on water. Arrows turn it, Space dips it."
+    ],
+    "deepwell.book.page.34.1": [
+      "回到大绳梯，下到吊篮。朝井心走下石阶，脚下伸出去的石台叫石之方舟。再向左下坡，岸边有鱼。",
+      "Return to the rope cage and climb down. Steps towards the pit lead onto the Stone Ark. Take the left slope down to the trout pool."
+    ],
+    "deepwell.book.page.34.2": [
+      "海带和小麦种子能搓四份饵。主手拿饵，副手拿钓鱼竿。往鱼边抛，听到水响、看到咬钩提示就收线。",
+      "Kelp and wheat seeds make four baits. Bait in your main hand, rod in the other. Cast near a fish and reel at the bite prompt."
+    ],
+    "deepwell.book.35": [
+      "I　锤嘴鸟把金粒带去哪儿了",
+      "I   Follow the glint"
+    ],
+    "deepwell.book.page.35.0": [
+      "瀑布旁有棵矮树。给附近的锤嘴鸟一粒普通金子，跟着它走。路被挡住了？空手点这只鸟，拿回金粒。",
+      "Offer a plain gold nugget to a Hammerbeak by the falls. Follow it. If the flight path is blocked, use an empty hand on the bird."
+    ],
+    "deepwell.book.page.35.1": [
+      "巢里闪金光就能空手取回。第一次翻野外的巢，别漏了干草底下的鸣纹碎片。自己搭的巢里没有。",
+      "Once the nest gleams, reach in with an empty hand. A wild nest also hides one echo flake in its lining. Handmade nests start bare."
+    ],
+    "deepwell.book.page.35.2": [
+      "想生火就喂它小麦种子。收好掉下来的绒羽，带去瀑布边的亭子。刚喂过的鸟得等一分钟才肯再吃。",
+      "Feed the bird wheat seeds for dry down. Take it to the shelter by the falls. A bird that has just eaten needs a minute before its next meal."
+    ],
+    "deepwell.book.36": [
+      "I　用头骨生火、煎鱼",
+      "I   A skull over the fire"
+    ],
+    "deepwell.book.page.36.0": [
+      "亭子里有两口锅。先找形状像鸟喙的那口，下面是一堆熄了的营火。拿绒羽点头骨，听见脆响就着了。",
+      "Find the beak-shaped pan in the shelter. Use dry down on the skull to light the unlit campfire under it."
+    ],
+    "deepwell.book.page.36.1": [
+      "主手拿岸木鳟，副手拿小麦，点头骨。等八秒，空手取炸鱼。想吃烤肉，直接放生锤嘴鸟肉就行。",
+      "Use trout in your main hand and wheat in the other. Wait eight seconds, then take the fried fish empty-handed. Raw bird needs no coating."
+    ],
+    "deepwell.book.page.36.2": [
+      "也可以用锹熄了营火，拿泥草鲳，副手放骸海盐。等四秒，空手就能端出两份刺身。",
+      "Douse the campfire with a shovel. Hold a Hamashirama with sea salt in your other hand. Four seconds later, take two servings of sashimi."
+    ],
+    "deepwell.book.37": [
+      "I　莉可汤，最后再撒香草",
+      "I   Soup with fresh herbs"
+    ],
+    "deepwell.book.page.37.0": [
+      "瀑布边采永恒香果和赛诺娜。空手点探窟锅底下的炉子。主手拿岸木鳟，副手放果子，一起下锅。",
+      "Pick eternal fruit and Sainona by the falls. Tap the heater under the other pot with an empty hand. Add trout with fruit in your off hand."
+    ],
+    "deepwell.book.page.37.1": [
+      "木棍、小麦、棕色蘑菇和干海带做棒味噌。汤煮八秒，放味噌，空手关炉。趁热撒香草，用碗盛。",
+      "Craft miso from a stick, wheat, brown mushroom and dried kelp. Simmer eight seconds. Stir in miso, turn off the heat, add herbs and use a bowl."
+    ],
+    "deepwell.book.page.37.2": [
+      "盛汤时还会留下一副鱼肝。放进烟熏炉，加点燃料。熏好的鱼肝配一根棒味噌，留着路上吃。",
+      "Keep the liver when you serve the soup. Put it in the smoker with fuel. Combine the smoked liver with a stick of miso for the road."
+    ],
+    "deepwell.book.38": [
+      "II　别惊动枝头那只猴子",
+      "II   Keep your distance"
+    ],
+    "deepwell.book.page.38.0": [
+      "铜锭、玻璃板和紫水晶碎片放在一起，做一片调节镜片。带上生物志，别把书留在箱子里。",
+      "Combine a copper ingot, a glass pane and an amethyst shard for a focusing lens. Keep your field journal in your inventory."
+    ],
+    "deepwell.book.page.38.1": [
+      "主手举原版望远镜，副手拿镜片。对准同一只生物看一秒。被树枝挡住了，就换个角度重新看。",
+      "Hold a spyglass in your main hand and the lens in the other. Watch one animal for a second. If branches block it, move and refocus."
+    ],
+    "deepwell.book.page.38.2": [
+      "在基地上层，拿镜片点固定望远镜，一回最多记三种。书上有了目击记录，还得走近研究才算熟悉。",
+      "Use the lens on the upper balcony telescope for up to three species at once. A sighting goes in the book. Study still takes close contact."
+    ],
+    "deepwell.book.39": [
+      "III　从果串底下拐进去",
+      "III   Inside a root"
+    ],
+    "deepwell.book.page.39.0": [
+      "从高处的横穴往下走。到 Y 85，背朝井心，看洞顶垂下来的红果。这条岔路走到尽头有根绳子。",
+      "Descend the upper gallery to Y 85. Face away from the pit. Follow the tunnel beneath the hanging red fruit until you reach a rope."
+    ],
+    "deepwell.book.page.39.1": [
+      "走进绳子，松开前进键。到 Y 58 再迈出去，沿根洞去采蔷子果。到最里头朝井心走，能接回主路。",
+      "Step into the rope and release forward. Leave it at Y 58. Pick fruit along the tunnel. At the far end, turn towards the pit to rejoin the trail."
+    ],
+    "deepwell.book.page.39.2": [
+      "岩窗边的毯毯鼠一齐往果树根底下挤，往往是圆雀来了。别在这时拿果子引它们出来。",
+      "If the Neritantans crowd under the fruit at the cliff window, watch the sky. A Madokajack may be closing in. Let them stay together."
+    ],
+    "deepwell.book.40": [
+      "IV　温泉边留一双干鞋",
+      "IV   A quiet pool"
+    ],
+    "deepwell.book.page.40.0": [
+      "穿过小屋的药圃和晾晒架，顺木桥往下走。走到池边再迈一步就够了，别一头扎进深水。",
+      "Walk past the hut garden and drying racks. Follow the bridge down to the pool. Step just one block into the water to stay on the shelf."
+    ],
+    "deepwell.book.page.40.1": [
+      "先把海带收起来。在浅水里站稳，让小鱼游到脚边。等几秒，受伤的人就能慢慢回些血。",
+      "Put the kelp away and stand still in the shallows. Let the little fish gather at your feet. After a few seconds you begin to heal."
+    ],
+    "deepwell.book.page.40.2": [
+      "要是中了穿弹兽的毒，别在水里等。先带净棘兰叶回药台解毒，身上的伤再慢慢养。",
+      "The fish cannot draw out venom. Take a leaf to the medicine bench first if an Orb Piercer struck you. Come back for a soak afterwards."
+    ],
+    "deepwell.book.41": [
+      "V　冰眼与玻璃廊",
+      "V   Below the ice"
+    ],
+    "deepwell.book.page.41.0": [
+      "从悬湖的落脚点往冰面深处走，留意一圈半透明的冰。等泥草鲳游近，再往冰眼里抛海带饵。",
+      "Walk out onto the suspended lake. Look for a translucent rim around open water. Cast with kelp bait when a Hamashirama swims near."
+    ],
+    "deepwell.book.page.41.1": [
+      "进伊多前线，从入口两边拐去水池。下四级台阶，玻璃廊里贴墙有几片旧铺石。找长得最高的晶簇，空手采。",
+      "Inside Ido Front, turn off the main walk towards either tank. Descend four steps into the glass gallery. Pick a tall cluster empty-handed."
+    ],
+    "deepwell.book.page.41.2": [
+      "残片留在五层的贝霜岩瓦上，裂缝会慢慢合上，又长出结晶。带一簇去照亮营地，也能替代紫水晶碎片做镜片。",
+      "Leave the cracked footing on Shellstone Tiles in this layer. It will mend and grow another cluster. Use a cluster as a lamp or in place of amethyst in a lens."
+    ],
+    "deepwell.book.42": [
+      "VI　让村里人帮你画张图",
+      "VI   A map from the market"
+    ],
+    "deepwell.book.page.42.0": [
+      "带张纸，进村找一位居民，或者去市场左摊点价值天平。打开手绘图，先把下方的村门和身后的路对上。",
+      "Bring paper to a villager or use it on the scales by the left stall. Open the sketch and match the gate at the bottom to the street behind you."
+    ],
+    "deepwell.book.page.42.1": [
+      "蓝点是你，短线指着面朝的方向。点地名，或按 1 到 9。去眼底要绕到最后一对屋子背后，再沿台阶下去。",
+      "The blue dot is you. The short stroke shows which way you face. Click a name or press 1 to 9. For the eye, take the stairs behind the last pair of houses."
+    ],
+    "deepwell.book.page.42.2": [
+      "找汤贩买东西。主手递一颗珠子，副手放空玻璃瓶，能换两颗蔷子果和一瓶水。想喝热汤就把瓶子收起来。",
+      "Give the cook a pearl with an empty bottle in your other hand for two fruits and water. Put away the bottle if you want soup instead."
+    ],
+    "deepwell.book.43": [
+      "VII　看见鸟影，先找同伴",
+      "VII   Birds above the current"
+    ],
+    "deepwell.book.page.43.0": [
+      "走到 Y −338 附近，找一条横着伸出去的亮带。顺光走到有水的骨棚，绕过棚子，另一端能接回下坡。",
+      "Near Y −338, look for a ribbon of light crossing the slope. Follow it to the spring under the ribs. The far end rejoins the descent."
+    ],
+    "deepwell.book.page.43.1": [
+      "同伴失散后，看哪里有鸟打转。露天只剩半条命的人会引来鸟群。先找实顶，水桶或水瓶放副手。",
+      "If someone goes missing, look for circling birds. They gather over exposed delvers at half health or less. Get under cover with water in your off hand."
+    ],
+    "deepwell.book.page.43.2": [
+      "一块白色羊毛和一根线能做三份敷料。主手拿一份，对准同伴右键包扎，朝空处用就给自己包扎。它挡不住上升负荷。",
+      "One white wool and one string make three dressings. Use one on a companion or in the air for yourself. Dressings do not prevent the curse."
+    ],
+    "deepwell.journal.note.rim_gankimasu": [
+      "一层石之方舟下方、四层的水里都能见到。主手拿海带饵，副手拿钓竿。等水面冒泡。",
+      "Look below the Stone Ark or in the fourth layer. Hold kelp bait in your main hand and a rod in the other. Wait for bubbles."
+    ],
+    "deepwell.journal.note.fault_neritantan": [
+      "见了圆雀就往果树根底下挤。手里拿颗蔷子果，能把它们从甘瓶兽嘴边引开。",
+      "They gather under fruit when a Madokajack approaches. Hold fruit to lure them away from a hungry pitcher."
+    ],
+    "deepwell.journal.note.sea_hamashirama": [
+      "在悬湖的薄冰下游动，受惊会喷出黏液。往冰眼抛海带饵，听见水响就收线。",
+      "A startled fish squirts slime. Fish the open leads in the suspended lake with kelp bait. Reel at the splash."
+    ],
+    "deepwell.memory.towers": [
+      "「别走回坡。顺铜线下去，最后的钟塔就在 %s。」",
+      "“Follow the copper downhill. The Final Clock Tower stands at %s.”"
+    ],
+    "deepwell.memory.further": [
+      "「前面怎么还有一座？那就叫它最最后的钟塔吧。%s。」",
+      "“Another one? Call that the Very Final Clock Tower. Look at %s.”"
+    ],
+    "deepwell.memory.meadow": [
+      "「尽头大草原的花里有永伪虫。走石路，营地在 %s。」",
+      "“Kuongatari among the flowers. Stay on the paving to reach camp at %s.”"
     ]
   }
 }

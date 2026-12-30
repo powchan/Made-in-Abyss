@@ -21,16 +21,18 @@ final class NaturalSites {
             switch(layer) {
                 case RIM -> Orth.build(b,seed);
                 case FOREST -> {skyfall(b,seed);WindForest.build(b,seed);}
-                case FAULT -> passage(b,seed);
+                case FAULT -> {passage(b,seed);RootShaft.build(b,seed);}
                 case GOBLETS -> flowers(b,seed);
                 case SEA -> lake(b,seed);
                 case CITY -> {
                     springs(b,seed);
-                    CrownWalk.build(b,Transect.frame(seed,land,Stratum.SEA),t,
-                            Landmark.forCell(seed,land,0,0,Stratum.CITY).y(),seed);
+                    int mouth=Landmark.forCell(seed,land,0,0,Stratum.CITY).y();
+                    CrownWalk.build(b,Transect.frame(seed,land,Stratum.SEA),t,mouth,seed);
+                    ClockMeadow.build(b,mouth,seed);
                 }
                 case VORTEX -> spiral(b,seed);
             }
+            BeakRoost.build(b,layer);
         }
     }
 
@@ -146,7 +148,7 @@ final class NaturalSites {
 
     /** One winding root gallery follows the back of the shaft. The open
      * overlooks are deliberate breaks in the wall, not breaks in the path. */
-    private static void passage(SiteBuilder b,long seed){
+    static void passage(SiteBuilder b,long seed){
         if(!b.intersects(-75,-96,75,-11))return;
         for(int x=max(-66,b.left);x<=min(66,b.right);x++){
             int n=max(-60,min(60,x)), y=Transect.passY(n), v=Transect.passV(n);
@@ -406,6 +408,16 @@ final class NaturalSites {
                     if(fluting>.44)b.set(x,edge-5,z,Catalog.FLOE);
                 }
             }
+        // One naturally open lead beside the main ice sheet has enough
+        // sky above the water to cast from the scalloped, solid lip.
+        for(int x=max(-14,b.left);x<=min(1,b.right);x++)for(int z=max(-59,b.front);z<=min(-49,b.back);z++){
+            double r=hypot((x+9)*.94,z+54)+.45*cos(.92*x+z*.37);
+            if(r>5.25&&!(x>=-5&&abs(z+54)<=1))continue;
+            b.fill(x,-132,z,x,-129,z,AIR);
+            b.set(x,-133,z,r<3.6&&x<=-6?WATER:r<4.3?Catalog.FLOE:PACKED_ICE);
+            if(r<4.7)b.fill(x,-137,z,x,-134,z,WATER);
+            if(x== -12&&z==-57||x== -7&&z== -58)b.set(x,-133,z,SEA_LANTERN);
+        }
         // Broken bones lie in the side shelf instead of forming stacks of
         // identical bony fins above the swimmer's head.
         for(int i=0;i<4;i++){
@@ -548,7 +560,7 @@ final class NaturalSites {
         }
     }
 
-    private static void spiral(SiteBuilder b,long seed) {
+    static void spiral(SiteBuilder b,long seed) {
         if(!b.intersects(-93,-98,91,11))return;
         // Reconstruct only the samples that can reach this chunk. First carve
         // all headroom, then grow the ribs, then lay the continuous inner path.
@@ -590,12 +602,14 @@ final class NaturalSites {
                     }
             }
         }
+        LightTide.build(b,seed);
         Whorl.weave(b,seed);
         for(int slot=0;slot<path.length;slot++)if(path[slot]!=0){
             int i=(path[slot]&511)-1;
             int x=b.left+(slot>>4),z=b.front+(slot&15);
             int h=Transect.spiralY(i);
             if(path[slot]>=512 && Whorl.crossing(x,z))h=Whorl.shelf(x);
+            if(path[slot]>=512)h=LightTide.aisle(x,z,h);
             b.fill(x,h-3,z,x,h-2,z,Catalog.VEIN);
             b.set(x,h-1,z,Catalog.RIB);
             b.set(x,h,z,i%11==0 && path[slot]<512?Catalog.ORGAN:i%8==0?Catalog.RIB:Catalog.VEIN);

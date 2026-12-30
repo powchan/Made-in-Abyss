@@ -68,6 +68,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         else if(one("mist"))a.mist();
         else if(one("hammerbeak","onitsuchibashi"))a.hammer(rig.equals("onitsuchibashi"));
         else if(one("sakawatari","madokajack"))a.skybird(rig.equals("madokajack"));
+        else if(one("springfish"))a.springfish();
         else if(one("gankimasu","hamashirama"))a.fish(rig.equals("hamashirama"));
         else if(one("gokouge","kassyogashira"))a.crawlerFan(rig.equals("kassyogashira"));
         else if(one("rohana","kuongatari"))a.skimmer(rig.equals("kuongatari"));
@@ -75,6 +76,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         else if(one("inbyo"))a.canopy();
         else if(one("neritantan"))a.rootMouse();
         else if(one("amakagame"))a.rootFeeder();
+        else if(one("tidebird"))a.currentBird();
         else if(one("edusan"))a.deepDrifter();
         else if(one("takeguma"))a.takeguma();
         else if(rig.equals("mizoujack"))a.smallDragon();
@@ -163,6 +165,12 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             }
             eyes(bill,3.1f,-.9f,-3.56f,2);
             face(bill,-4.8f,-5);
+            if(!dark){
+                var gold=box(4,3,3,2);
+                cub(gold,3,0,.7f,.1f,3,2,2);
+                cub(gold,1,-.45f,-.71f,-.21f,1,1,2);
+                ear(gold,0,2.85f,-9.6f,.28f,.22f,.72f);
+            }
             for(int s:new int[]{-1,1}){
                 if(dark){
                     var horn=box(2,2,4,3);cub(horn,4,0,-2.1f,.76f,1,2,2);
@@ -183,6 +191,43 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             }
         }
 
+        /** Slim forked tail, a cream bib and layered, folding flight
+         * feathers. The observation label deliberately leaves it unnamed. */
+        void currentBird(){
+            var chest=box(0,7,6,12);
+            cub(chest,1,0,1.8f,-2,6,4,8);
+            cub(chest,4,0,2.3f,-4,5,4,5);
+            cub(chest,7,0,-2,3,5,3,8);
+            frame(chest,16.5f,-1);
+            var skull=box(0,6,5,6);
+            cub(skull,3,0,.9f,-3.7f,3,2,3);
+            cub(skull,6,0,1,-5,2,1,3);
+            cub(skull,5,0,1.6f,-6,1,2,1);
+            eyes(skull,2.25f,-.6f,-3,1);
+            face(skull,-1.75f,-5.6f);
+            for(int s:new int[]{-1,1}){
+                var upper=cub(shape(),0,4*s,0,1,9,3,8);
+                cub(upper,7,5*s,-1,1,7,2,6);
+                cub(upper,1,6*s,-.5f,4,6,2,3);
+                cub(upper,4,5*s,.74f,-2.2f,7,1,2);
+                String label="wing"+wings++;
+                var elbow=node(body,label,upper,2.5f*s,-1,-2,.04f,0,-.19f*s);
+                var lower=cub(shape(),0,3.5f*s,0,0,7,2,6);
+                for(int i=0;i<4;i++){
+                    int n=11-2*i;
+                    cub(lower,i%2==0?7:2,(n*.5f+2)*s,-.4f+.2f*i,-3+i*2,n,1,2);
+                    cub(lower,i==3?3:4,(n+2)*s,-.4f+.2f*i,-3+i*2,2,1,2);
+                }
+                node(elbow,"hand",lower,s*8,0,1,.06f,-.32f*s,.2f*s);
+            }
+            var fork=box(0,4,2,5);
+            for(int s:new int[]{-1,1}){
+                cub(fork,2,2*s,0,4,2,1,7);
+                cub(fork,7,3*s,-.25f,8,2,1,6);
+                cub(fork,4,3*s,-.25f,11,2,1,1);
+            }
+            link(fork,0,7,.12f);
+        }
         void skybird(boolean cliff){
             var breast=box(0,10,9,16);
             cub(breast,1,0,2,-3,9,7,14);
@@ -225,6 +270,32 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         }
 
         // Slim trout with a lateral stripe, or the deeper, frilled sea fish.
+        // A narrow silver belly, red cheek spots and paired tapering fins.
+        void springfish(){
+            var sides=box(0,5,6,10);
+            cub(sides,1,0,2,0,4,3,9);
+            cub(sides,7,0,-2,0,4,3,9);
+            cub(sides,3,0,-4,1,1,3,4);
+            frame(sides,18,0);
+            var face=box(7,5,4,4);
+            cub(face,1,0,1.8f,-1,4,2,5);
+            cub(face,2,0,1.6f,-3.4f,3,1,1);
+            for(int sign:new int[]{-1,1})cub(face,3,sign*2.38f,.43f,.45f,1,2,2);
+            eyes(face,1.7f,-.5f,-2,1);
+            face(face,0,-6);
+            for(int sign:new int[]{-1,1}){
+                var fin=box(6,4,1,6);
+                cub(fin,7,sign*1.5f,0,2,2,1,5);
+                wing(fin,sign*3,1,1,.1f,.28f*sign,sign*.47f);
+            }
+            link(box(0,3,4,5),0,5,0);
+            var fork=box(7,1,4,3);
+            for(int sign:new int[]{-1,1}){
+                cub(fork,6,0,sign*1.8f,1,1,3,3);
+                cub(fork,3,0,sign*3.4f,2.5f,1,2,2);
+            }
+            link(fork,0,3,0);
+        }
         void fish(boolean mantle){
             var mid=box(0,mantle?9:6,mantle?9:7,12);
             cub(mid,1,0,mantle?3:2,0,mantle?8:5,4,10);
@@ -1519,6 +1590,13 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         }else if(rig.equals("neritantan")){
             torso.pivotY-=Math.abs(MathHelper.sin(stride*1.5f))*step*.65f;
             head.pitch+=breath*.07f;
+            if(special){
+                torso.pivotY+=.85f;
+                head.pitch+=.39f;
+                head.yaw*=.35f;
+                head.pivotY+=1.12f;
+                torso.roll+=.047f*MathHelper.sin(age*.48f);
+            }
         }else if(rig.equals("kassyogashira")){
             for(int i=0;i<7;i++){
                 var spike=fins.get(i);spike.resetTransform();
@@ -1542,7 +1620,24 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
                 vane.roll+=(i<2?-1:1)*(.12f+MathHelper.sin(age*2.11f+i*.55f)*.58f);
             }
             for(int i=0;i<legs.size();i++)legs.get(i).pitch+=MathHelper.sin(age*.55f+i)*.23f;
+        }else if(one("tidebird")){
+            float beat=age*.43f;
+            float glide=special?.06f:.17f+.5f*Math.max(0,MathHelper.cos(age*.082f));
+            torso.roll=special?.34f:breath*.07f;
+            head.pitch+=special?.45f:.04f;
+            for(int i=0;i<fins.size();i++){
+                int side=i==0?-1:1;
+                var wing=fins.get(i);wing.resetTransform();
+                var wrist=wing.getChild("hand");wrist.resetTransform();
+                wing.roll+=side*MathHelper.sin(beat)*glide;
+                wrist.roll+=side*(MathHelper.sin(beat-.77f)*glide*.55f+.09f);
+                wrist.yaw+=side*glide*MathHelper.cos(beat)*.19f;
+            }
         }else if(one("sakawatari","madokajack","hammerbeak","onitsuchibashi")){
+            if(rig.equals("hammerbeak")){
+                extras.get(0).visible=special;
+                if(special)head.pitch+=.11f;
+            }
             if(rig.equals("sakawatari")&&special){
                 attack=true;torso.pitch+=.34f;head.pitch+=.15f;
             }
@@ -1557,6 +1652,12 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         }else if(rig.equals("ottobasu")){
             head.pitch+=attack?-.29f:MathHelper.sin(age*.16f)*.11f;
             for(int i=0;i<legs.size();i++)legs.get(i).pitch+=MathHelper.sin(age*.18f+i*1.2f)*.18f;
+        }else if(one("springfish")){
+            torso.yaw+=MathHelper.sin(age*.46f)*.12f;
+            for(int i=0;i<fins.size();i++){
+                var fin=fins.get(i);fin.resetTransform();
+                fin.roll+=(i==0?-1:1)*.35f*MathHelper.sin(age*.54f);
+            }
         }else if(one("hamashirama","gankimasu")){
             torso.yaw+=MathHelper.sin(age*.22f)*.11f;
             for(int i=0;i<extras.size();i++)extras.get(i).roll+=MathHelper.sin(age*.16f+i)*.16f;

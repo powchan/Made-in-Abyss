@@ -19,7 +19,7 @@ put('deepwell.gate.emergency','原出发点受阻或已失联。腾空主手和�
 # Existing inventories still store the old item ID.
 for compass in ('star_compass','bedrock_drill'):
     put('item.deepwell.'+compass,'星之罗盘','Star Compass')
-    put('item.deepwell.'+compass+'.tip','在主世界站稳后右键下潜。在深渊右键查看井心和水平距离。','Use on safe ground in the Overworld to descend. In the Abyss, check the shaft center and distance.')
+    put('item.deepwell.'+compass+'.tip','主世界右键下潜。深渊里右键找井心。在一层，对着水面潜行右键试试。','Use to descend or locate the shaft. In layer I, sneak-use on the surface of water to inspect.')
 pairs('item.deepwell.',"""
 pottery_shard|祈祷陶片|Prayer Shard
 soft_fluff|软绒|Soft Fluff

@@ -28,6 +28,7 @@ import net.minecraft.world.World;
  * Water sheets and the altar change movement on both sides of the connection. */
 public final class FieldBlock extends Block {
     private static final MapCodec<FieldBlock> CODEC=createCodec(FieldBlock::new);
+    public static java.util.function.BiConsumer<World,BlockPos> drift=(world,pos)->{};
     public static java.util.function.BiConsumer<World,BlockPos> vapour=(world,pos)->{};
     public FieldBlock(Settings settings){super(settings);}
     @Override public MapCodec<FieldBlock> getCodec(){return CODEC;}
@@ -57,6 +58,10 @@ public final class FieldBlock extends Block {
     @Override public void randomDisplayTick(BlockState state, World world, BlockPos pos, Random random) {
         double x=pos.getX()+random.nextDouble(),z=pos.getZ()+random.nextDouble();
         int y=pos.getY();
+        if(this==Catalog.GLEAM||this==Catalog.WISP){
+            if(this==Catalog.WISP||world.isAir(pos.up()))drift.accept(world,pos.up());
+            else if(world.isAir(pos.down()))drift.accept(world,pos.down());
+        }
         if(this==Catalog.STEAM) {
             int top=1;
             while(top<=8 && world.getBlockState(pos.up(top)).isOf(Blocks.WATER))top++;
@@ -75,6 +80,10 @@ public final class FieldBlock extends Block {
             world.addParticle(ParticleTypes.MYCELIUM,x,y+.89,z,0,.001,0);
         } else if(this==Catalog.DARK_EYE && random.nextInt(4)==0){
             world.addParticle(ParticleTypes.SQUID_INK,x,y+1.3,z,0,.036,0);
+        } else if(this==Catalog.WISP && random.nextInt(12)==0) {
+            world.addParticle(ParticleTypes.END_ROD,x,y+.5,z,.028,.006,-.014);
+        } else if(this==Catalog.GLEAM && random.nextInt(15)==0 && world.isAir(pos.up())){
+            world.addParticle(ParticleTypes.END_ROD,x,y+1,z,.012,.017,-.006);
         } else if(this==Catalog.ORGAN && random.nextInt(14)==0) {
             world.addParticle(ParticleTypes.CRIMSON_SPORE,x,y+1,z,0,.04,0);
         } else if(this==Catalog.SCOUR && random.nextInt(12)==0) {
@@ -87,7 +96,7 @@ public final class FieldBlock extends Block {
         boolean egg=this==Catalog.STEAM && held.isOf(Catalog.SPRING_EGG);
         boolean jar=this==Catalog.MIMIC && held.isOf(Items.GLASS_BOTTLE);
         boolean read=(this==Catalog.HOIST || this==Catalog.CASE || this==Catalog.TOLL || this==Catalog.RIM_SEAL ||
-                this==Catalog.ORGAN || this==Catalog.MIST_BUD)&&held.isEmpty();
+                this==Catalog.ORGAN || this==Catalog.GLEAM || this==Catalog.MIST_BUD)&&held.isEmpty();
         boolean room=this==Catalog.LAP||this==Catalog.COCOON||this==Catalog.DARK_EYE;
         if((room||this==Catalog.CASE)&&hand!=Hand.MAIN_HAND)return ActionResult.PASS;
         if(!read&&!egg&&!jar&&!room&&this!=Catalog.CRADLE&&this!=Catalog.HATCH)return ActionResult.PASS;
@@ -107,7 +116,9 @@ public final class FieldBlock extends Block {
         else if(room)dev.deepwell.ruins.SiteUse.room(w,pos,p);
         else if(this==Catalog.HOIST) GondolaEntity.board(w,p,pos);
         else if(this==Catalog.CRADLE||this==Catalog.HATCH) DivingBellEntity.board(w,p,pos,hand);
+        else if(this==Catalog.GLEAM)say(p,"tide");
         else if(this==Catalog.TOLL) Ecology.lure(w,p,pos);
+        else if(this==Catalog.RIM_SEAL && player.isSneaking())say(p,"orth_path");
         else if(this==Catalog.RIM_SEAL){
             var book=Folio.get(w);
             int layers=Integer.bitCount(book.visited(p.getUuid())&127);

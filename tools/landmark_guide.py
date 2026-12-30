@@ -16,7 +16,8 @@ from pathlib import Path
 import canon_index
 from guide import packing
 from guide.sightings import LOOKOUTS
-from guide.names import TERMS
+from guide.names import RELICS, TERMS
+from guide.changes import history_for
 from guide.routes import BOOK, LAYERS, NAMES, ROMAN, ICONS, STOPS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,8 +33,6 @@ LANG = json.loads((ART/"lang/zh_cn.json").read_bytes())
 REPO = "https://github.com/powchan/Made-in-Abyss"
 TAG = REPO + "/releases/latest"
 DOWNLOAD = REPO + "/releases/download/v" + VERSION + "/"
-RELICS = ("star_compass","sun_sphere","scale_umbrella","frost_weave","gold_shaker","weather_vane",
-          "ghost_seek","iron_shears","water_cup","life_stone","thousand_wedge","blaze_reap","star_thread","unheard_bell")
 GRADES = (4,4,4,3,2,2,1,1,1,2,1,1,0,0)
 VANILLA = dict(amethyst_shard="紫水晶碎片", book="书", bowl="碗", brick="红砖", brush="刷子",
                carrot="胡萝卜", chest="箱子", compass="指南针", copper_ingot="铜锭", crafting_table="工作台",
@@ -41,15 +40,16 @@ VANILLA = dict(amethyst_shard="紫水晶碎片", book="书", bowl="碗", brick="
                glowstone_dust="荧石粉", gold_ingot="金锭", gold_nugget="金粒", iron_ingot="铁锭", kelp="海带",
                mycelium="菌丝", oak_log="橡木原木", paper="纸", planks="任意木板", redstone="红石粉",
                spectral_arrow="光灵箭", stick="木棍", stone="石头", stone_bricks="石砖", string="线", sugar="糖",
-               torch="火把", wheat="小麦")
+               torch="火把", wheat="小麦", brown_mushroom="棕色蘑菇", calcite="方解石", dried_kelp="干海带",
+               glass_pane="玻璃板", leather="皮革", wheat_seeds="小麦种子", white_wool="白色羊毛")
 STATIONS = dict(crafting_shaped="工作台", crafting_shapeless="无序合成", campfire_cooking="营火",
                 stonecutting="切石机", smoking="烟熏炉", smelting="熔炉", blasting="高炉")
-SHORT = ("kit", "rim", "climb", "install")
+SHORT = ("kit", "rim", "climb", "install", "changelog")
 SUBJECT = {
-    "rim":"奥斯、树居化石群、埋葬塔", "forest":"监视基地、倒悬林、破飞船",
+    "rim":"奥斯、星见之丘、石之方舟、埋葬塔", "forest":"监视基地、倒悬林、破飞船",
     "fault":"悬壁船骸、弱者之道、圆雀", "goblets":"小屋、花园、平蔓和穿弹兽",
-    "sea":"悬湖、伊多前线、白笛和下潜舱", "city":"热泉、生骸村、旧都和探窟队营地",
-    "vortex":"观测崖、感觉反相、旋涡骨脊",
+    "sea":"悬湖、伊多前线、白笛和下潜舱", "city":"热泉、生骸村、旧都、双钟塔和探窟队营地",
+    "vortex":"光之潮流、救护、观测崖和感觉反相",
 }
 
 
@@ -95,7 +95,7 @@ def recipe_data():
         else:
             grid=[material(item["ingredient"])]
         result[file.stem]=[label(product), STATIONS[kind], count, grid, product.split(":")[1]]
-    if len(result)!=832:
+    if len(result)!=845:
         raise ValueError("Check recipe count and guide")
     # The old branch has a backport of the normal crafting pattern. A second
     # shapeless brush recipe uses cliff silk in all releases.
@@ -104,6 +104,16 @@ def recipe_data():
 
 
 def proof_type(key):
+    if key.startswith("lamp-"):
+        return "隔离存档自建暗室，实测客户端照明"
+    if key.startswith("flock-"):
+        return "隔离存档模拟受伤后观察鸟群"
+    if key.startswith(("beak-","bath-","lens-","fishing-")):
+        return "隔离测试中布置生物后实机操作"
+    if key.startswith(("quay-","bank-","pot-","pan-","tide-","sketch-","root-")):
+        return "隔离存档中的实际操作"
+    if key.startswith("altar-"):
+        return "祭祀场实拍，采收后加速随机刻观测再生"
     if key.startswith(("rival-","shell-","swoop-")):
         return "隔离测试中布置的生物"
     if key in {"falling","changed","restored","white-box","stir-36","spy","ride-up","blocked","letter","received",
@@ -241,9 +251,10 @@ class Book:
             return self.canon
         if key=="handbook":
             return self.home if self.short else self.primer
-        if key not in (*BOOK,"home"):
+        parent=key.split("/",1)[0]
+        if parent not in (*BOOK,"home"):
             raise KeyError(key)
-        return (self.home if self.short and key not in (*self.sections,"home") else "")+"#"+key
+        return (self.home if self.short and parent not in (*self.sections,"home") else "")+"#"+key
 
     def asset(self, file):
         data=file.read_bytes()
@@ -263,7 +274,7 @@ class Book:
 
     def inline(self,text):
         body=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",escape(text))
-        return re.sub(r"\[\[(\w+)\|(.+?)\]\]",lambda m:f'<a href="{self.url(m[1])}">{m[2]}</a>',body)
+        return re.sub(r"\[\[(\w+(?:/\w+)?)\|(.+?)\]\]",lambda m:f'<a href="{self.url(m[1])}">{m[2]}</a>',body)
 
     def strip(self,text):
         photos=[]
@@ -340,7 +351,7 @@ class Book:
         rows=[r for r in canon_index.read_rows() if r[0]=="生物" and r[5]=="否"]
         if JOURNAL["version"]!=VERSION or set(JOURNAL["pages"])!=set(LOOKOUTS):
             raise ValueError("Check the journal portraits against their release")
-        if len(rows)!=28 or {row[1].split(':')[1] for row in rows}!=set(LOOKOUTS):
+        if len(rows)!=30 or {row[1].split(':')[1] for row in rows}!=set(LOOKOUTS):
             raise ValueError("Review active encounters")
         buttons='<button data-zone="" aria-pressed="true">全部</button>'+"".join(
             f'<button type="button" data-zone="{i+1}" aria-pressed="false">{x}</button>' for i,x in enumerate(ROMAN))
@@ -356,11 +367,16 @@ class Book:
                 verified="名字有据，习性待核"
             if key in ("sea_hamashirama","rim_gankimasu"):
                 verified="吃法有据，分布待核"
+            if key in ("goblets_springfish","vortex_tidebird"):
+                verified="种名待核，外形改编"
             note=row[6].split(" · ")[-1]
-            layer,place,how=LOOKOUTS[key]
+            destination,place,how=LOOKOUTS[key]
+            layer=destination.partition("/")[0]
             if str(LAYERS.index(layer)+1) not in row[-2]:
                 raise ValueError("Observation route differs from habitat "+key)
-            route=f'<a href="#{layer}" title="打开{NAMES[LAYERS.index(layer)]}的路线">{escape(place)} ↗</a>'
+            route=f'<a href="#{destination}" title="打开{NAMES[LAYERS.index(layer)]}的路线">{escape(place)} ↗</a>'
+            if key=="goblets_kuongatari":
+                route+='<span>　</span><a href="#city/towers">六层的尽头大草原 ↗</a>'
             out.append(f"""<section class="animal" id="entry-{key}" data-layers="{row[-2]}" data-terms="{self.aliases(key)}">
 {self.specimen(key,row[2])}<span>{escape(row[4])}　·　{verified}</span>
 <h3>{escape(row[2])}<small lang="en">{escape(row[3])}</small></h3>
@@ -369,7 +385,34 @@ class Book:
 {self.mark('life',key,'已观察',row[2])}</div></section>""")
         return "".join(out)+f'<p><a href="{self.canon}">对照原作出处和旧图鉴位 →</a></p>'
 
+    def changelog(self):
+        rows=history_for(VERSION)
+        headings=[]
+        updates=[]
+        for i,row in enumerate(rows):
+            version=row.version
+            key="changelog/"+version
+            number=version.partition("-beta.")[2]
+            short="Beta "+number if number else version
+            terms=escape(f"v{version} {short.replace(' ', '')} {row.topic} {row.title}")
+            title=escape(row.title)
+            headings.append(f'<a href="#{key}"><b>{short}</b><span>{escape(row.topic)}</span></a>')
+            details="".join(f"<li>{self.inline(detail)}</li>" for detail in row.details)
+            label='<span class="latestNote">本版</span>' if not i else ""
+            updates.append(f"""<h3 class="revision" id="{key}" data-release="{version}" data-terms="{terms}" tabindex="-1">
+<a href="#{key}"><span class="issue">v{version}</span> {title}</a>{label}
+<time datetime="{row.day}">{row.day.replace("-", ".")}</time></h3>
+<div class="changes"><p>{self.inline(row.opening)}</p>
+<ul>{details}</ul>
+<p class="migration"><strong>接着玩旧档</strong>　{self.inline(row.upgrade)}</p>
+<a class="backList" href="#changelog">回到版本目录 ↑</a></div>""")
+        return ('<nav class="revisionMap" aria-label="按版本查看更新">'+"".join(headings)+
+                '</nav><p class="dateNote">按北京时间列出发布日期，玩法链接都通往当前版。</p>'+
+                "".join(updates))
+
     def special(self,word):
+        if word=="changes":
+            return self.changelog()
         if word=="finds":
             return self.list_finds()
         if word=="life":
@@ -393,6 +436,7 @@ class Book:
         number=0
         body=[]
         listing=False
+        stops=[]
         for line in words.strip().splitlines():
             lead=re.match(r"\d+[.] (.*)",line)
             if listing and not lead:
@@ -407,7 +451,14 @@ class Book:
             mark=line[:2]
             text=line[2:]
             if mark=="# ":
-                body.append('<h3>'+self.inline(text)+'</h3>')
+                if text.startswith("["):
+                    step,term,label=re.fullmatch(r"\[(\w+):([^\]]+)\] (.+)",text).groups()
+                    dest=key+"/"+step
+                    stops.append((dest,label))
+                    body.append(f'<h3 tabindex="-1" data-stop="{step}" data-terms="{escape(term)}" id="{dest}">'
+                                f'<a href="#{dest}">{self.inline(label)}</a></h3>')
+                else:
+                    body.append('<h3>'+self.inline(text)+'</h3>')
             elif mark=="@ ":
                 body.append(self.strip(text))
             elif mark=="? ":
@@ -433,8 +484,11 @@ class Book:
             intro=f'{ROMAN[i]}　{tag}　/　Y {287-96*i} 至 {192-96*i}'
             body.insert(1,f'<div class="pair" title="测线盘，副手留空"><span>站直用盘<b>{LANG["deepwell.land."+key]}</b></span>'
                           f'<span>潜行用盘<b>{LANG["deepwell.route."+key]}</b></span></div>')
+        if stops:
+            body.insert(2,'<nav class="detours" aria-label="本层可以做的事">' + "".join(
+                f'<a href="#{dest}">{escape(label)} <span>↓</span></a>' for dest,label in stops)+'</nav>')
         after={"kit":"rim","rim":"forest","forest":"fault","fault":"goblets","goblets":"sea","sea":"city","city":"vortex",
-               "vortex":"climb","cutaway":"rim","finds":"climb","post":"city","climb":"post","life":"finds","recipes":"finds","install":"kit"}[key]
+               "vortex":"climb","cutaway":"rim","finds":"climb","post":"city","climb":"post","life":"finds","recipes":"finds","install":"kit","changelog":"install"}[key]
         if self.short and key=="rim":after="climb"
         if self.short and key=="climb":after="forest"
         following=BOOK[after][0]
@@ -460,20 +514,33 @@ class Book:
 <button class="low" type="button" id="copy">复制校验值</button><span role="status" id="copied"></span></div>
 <noscript>按文件名选与你的游戏小版本和加载器相同的 JAR。</noscript></div>
 <p>同一实例只选一个 JAR。比如 1.21 和 1.21.1 要分开选。1.20.5 和 1.21.2 只提供 Fabric 包。{extra}</p>
-<p>想边玩边翻，可以把<a href="{self.printable}">20 页图解手册（PDF）</a>存到手机上。</p>
-<p class="muted">本页对应 v{VERSION}。也可以在<a href="{TAG}">最新发布页 ↗</a>查看更新内容和校验表。</p>"""
+<p>想边玩边翻，可以把<a href="{self.printable}">32 页图解手册（PDF）</a>存到手机上。</p>
+<p class="muted">本页对应 v{VERSION}。升级前可以先看<a href="#changelog">更新日志</a>，校验表在<a href="{TAG}">最新发布页 ↗</a>。</p>"""
 
     def menu(self):
         def entry(key):
             return f'<a href="#{key}" data-nav="{key}">'+BOOK[key][0]+'</a>'
         tools=['climb','post','finds','life','recipes']
-        lead=entry("install")+entry("kit")+(entry("cutaway") if not self.short else "")
+        lead=entry("install")+entry("changelog")+entry("kit")+(entry("cutaway") if not self.short else "")
         return (f'<a class="cap" href="#home" data-nav="home">探窟目录</a>{lead}<span>下潜</span>'+
                 "".join(f'<a href="#{k}" data-nav="{k}"><i>{ROMAN[i]}</i>{NAMES[i]}<b data-done="{k}"></b></a>'
                         for i,k in enumerate(LAYERS) if k in self.sections)+
                 '<span>随手查</span>'+"".join(entry(k) for k in tools if k in self.sections)+
                 f'<a href="{self.canon}">设定对照 ↗</a><a href="{self.url("handbook")}">'+
                 ('七层完整 Wiki' if self.short else '入门手册')+' ↗</a>')
+
+    def pick_walk(self):
+        trips = [
+            ("rim/wind","stone_lamp_hat","去风车下坐缆车","从星纹门出发"),
+            ("rim/nest","hammerbeak_quill","跟锤嘴鸟找巢","带一粒金子"),
+            ("rim/kitchen","riko_soup","亲手煮莉可汤","瀑布边有口锅"),
+            ("sea/fish","kelp_bait","冰钓泥草鲳","拿好钓竿和饵"),
+            ("city/map","village_map","画出生骸村","把纸递给村民"),
+            ("vortex/care","field_dressing","去岩棚接同伴","循着鸟影走"),
+        ]
+        links="".join(f'<a href="{self.url(step)}">{self.icon(icon)}<span><b>{name}</b><small>{tip}</small></span></a>'
+                      for step,icon,name,tip in trips[:3 if self.short else 6])
+        return '<nav class="daybook wrap" aria-label="选一趟短途探窟"><h2>今天想做什么？</h2><div>'+links+'</div></nav>'
 
     def home_links(self):
         cards = []
@@ -512,7 +579,7 @@ class Book:
           "download":TAG if self.web else "#install",
           "button":"下载<span>最新版</span>" if self.web else "选包<span>与安装</span>",
           "quick":self.url("recipes"),"life":self.url("life"),
-          "steps":self.home_links(),"toc":self.menu(),
+          "daybook":self.pick_walk(),"steps":self.home_links(),"toc":self.menu(),
           "findroute":("从街道尽头的木桥下去，到了吊篮往左拐。另一头的水车和树洞，等手里有了太阳玉再慢慢逛。"
                        if self.short else "第一次下井，先从木桥尽头的绳子下去。有了测线盘，再把副手腾空，站直找主地标，潜行找另一条路。"),
           "form":"先下到吊篮" if self.short else "七层怎么走",

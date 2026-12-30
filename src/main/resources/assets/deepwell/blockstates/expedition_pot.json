@@ -20,6 +20,18 @@
     },
     "meal=6": {
       "model": "deepwell:block/expedition_pot_6"
+    },
+    "meal=7": {
+      "model": "deepwell:block/expedition_pot_7"
+    },
+    "meal=8": {
+      "model": "deepwell:block/expedition_pot_8"
+    },
+    "meal=9": {
+      "model": "deepwell:block/expedition_pot_9"
+    },
+    "meal=10": {
+      "model": "deepwell:block/expedition_pot_10"
     }
   }
 }
