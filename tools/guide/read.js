@@ -24,49 +24,71 @@
     tocButton.setAttribute('aria-expanded', String(open));
   }
   function route(first = false) {
-    const path = /^#(life|finds)\/([a-z0-9_]+)$/.exec(location.hash);
     const fragment = location.hash.slice(1);
+    if (fragment === 'main' && !first) return;
     const step = byId(fragment)?.matches('h3[data-stop],h3[data-release]') ? byId(fragment) : null;
+    const path = /^(life|finds|items|blocks)\/([a-z0-9_]+)$/.exec(fragment);
     const target = step ? step.closest('[data-page]').id : path ? path[1] : fragment;
-    if (!first && target === 'main') return;
     current = pages.includes(target) ? target : 'home';
     closeDialogs();
     showMenu(false);
     reader.hidden = current === 'home';
-    tocButton.hidden = reader.hidden;
     for (const id of pages) byId(id).hidden = id !== current;
+    const article = byId(current);
     for (const a of nav.concat(all('.tabs a'))) {
       const part = a.getAttribute('href').slice(1);
-      if (part === current || (a.closest('.tabs') && part === 'rim' && data.ids.includes(current))) {
+      if (part === current || (a.closest('.tabs') && part === 'tutorial' && article.dataset.group === '教程')) {
         a.setAttribute('aria-current', 'page');
       } else a.removeAttribute('aria-current');
     }
-    const here = nav.find(a => a.dataset.nav === current);
-    const caption = data.names[data.ids.indexOf(current)] || here.textContent;
+    const caption = article.querySelector('h1,h2').textContent;
     byId('here').textContent = caption;
-    const prefix = step ? step.querySelector('a').textContent.trim() + ' · ' : '';
-    document.title = current === 'home' ? title : prefix + caption + ' · ' + title;
+    let entry = path && byId('entry-' + path[2]);
+    if (entry?.parentElement !== article) entry = null;
+    const subject = path && data.register?.[path[2]];
+    const item = subject?.[0] === current ? subject : null;
+    const prefix = step?.querySelector('a').textContent.trim() || item?.[1] ||
+                   entry?.querySelector('h3 a,h4 a').textContent.trim();
+    document.title = current === 'home' ? title : [prefix,caption,title].filter(Boolean).join(' · ');
     if (current === 'recipes') formulas();
-    if (current === 'life') ledgers.find(item => item.chapter === 'life')?.showPlates();
+    if (current === 'life' && path && !step) {
+      const tab=byId('zones')?.querySelector('[data-zone=""]');
+      if (tab?.getAttribute('aria-pressed')!=='true') tab?.click();
+    }
+    if (current === 'life') ledgers.find(row => row.chapter === 'life')?.showPlates();
     if (current === 'cutaway') document.dispatchEvent(new Event('showCutaway'));
+    const card = registers[current]?.display(item && path[2]);
     progress();
-    if (!first && current !== 'home') byId(current).focus({preventScroll:true});
-    const entry = path && byId('entry-' + path[2]);
-    if (step) {
-      step.focus({preventScroll:true});
-      step.scrollIntoView({block:'start'});
-    } else if (entry && entry.parentElement === byId(current)) {
-      ledgers.find(item => item.chapter === current)?.reveal(entry);
-      const name = entry.querySelector('h3,h4');
-      name.tabIndex = -1;
-      name.focus({preventScroll:true});
-      entry.scrollIntoView({block:'start'});
-    } else window.scrollTo(0,0);
+    let focus = step || card;
+    if (entry) {
+      ledgers.find(row => row.chapter === current)?.reveal(entry);
+      focus = entry.querySelector('h3,h4');
+      focus.tabIndex = -1;
+    }
+    if (focus) {
+      focus.focus({preventScroll:true});
+      (entry || focus).scrollIntoView({block:'start'});
+    } else {
+      if (!first) article.focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }
+    fitTables();
   }
+  function fitTables() {
+    for (const node of all('.tableWrap',byId(current))) {
+      node.toggleAttribute('data-overflow',node.scrollWidth > node.clientWidth + 1);
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (innerWidth > 981) showMenu(false);
+    fitTables();
+  });
   tocButton.onclick = () => {
     const on = !menu.classList.contains('open');
     showMenu(on);
     if (on) {
+      if (innerWidth <= 981 && scrollY < document.querySelector('.banner').offsetHeight)
+        window.scrollTo(0, document.querySelector('.banner').offsetHeight);
       const link = menu.querySelector('[aria-current]');
       link?.focus({preventScroll:true});
       if (link) menu.scrollTop = link.offsetTop - (menu.clientHeight - link.offsetHeight) / 2;
@@ -99,11 +121,11 @@
     if(end===2) local.push(line(['月纹出土物',1,5]));
     byId('localPack').replaceChildren(...local);
     byId('tableBill').textContent=options[1].checked ?
-      '家里的鉴定台可以接着用。' : '六块木板里，四块另做一张工作台，剩下两块放它左右。家里原来的那张照常用。';
+      '已扣除制作遗物鉴定台的材料。' : '6块木板中，4块用于合成配方中央的工作台，另外2块放在它的左右两侧。';
     byId('whyPack').textContent=[
-      '只拿太阳玉，找月纹，刷同一块土三次。回家拿出土物点鉴定台，副手别放东西。',
-      '刷一块月纹土，拿到出土物和两片陶片。再用铁镐开一块鸣纹矿。陶片、碎片、纸和第三只指南针拿来做测线盘。',
-      '一路把赤笛升到黑笛。五层先刷月纹土，盐和出土物一次就能拿齐。亲手鉴定出命响之石，主手拿石头，副手拿黑笛，再点一次鉴定台。要去七层，另从四层带两件一级遗物。'
+      '在第一层对同一块月纹遗物土使用刷子3次。主手持出土物，副手留空，右键鉴定台可取得太阳玉。',
+      '每块第一层遗物土出产2片祈祷陶片。用铁镐开采鸣纹矿取得鸣纹碎片。两种材料与纸、指南针可合成测线盘。',
+      '升级顺序为赤笛、苍笛、月笛、黑笛。第五层月纹遗物土可同时产出骸海盐和月纹出土物。用自己鉴定的命响之石和黑笛在鉴定台上刻制白笛。返程遗物另计。'
     ][end];
   }
   for(const field of [goal,...options])field.addEventListener('change',stock);
@@ -154,7 +176,7 @@
         go.textContent = data.roman[i] + ' ' + data.names[i] + ' →';
       } else {
         go.removeAttribute('href');
-        go.textContent = height.value === '' && !height.validity.badInput ? '输入高度找路线' : '请填 −384 到 287 的整数';
+        go.textContent = height.value === '' && !height.validity.badInput ? '按高度查层数' : '有效范围为−384至287';
       }
     };
     height.oninput = update;
@@ -174,10 +196,10 @@
       if (paid > total) { output.textContent = '已有保护的人数不能超过同行人数。'; return; }
       const need = per * total - paid;
       output.classList.toggle('shortage', need > supply);
-      output.textContent = per === 0 ? '这段回程不用献遗物，继续留意上升负荷。' :
-        '还要用 ' + need + ' 件。' + (need > supply ? '还差 ' + (need - supply) + ' 件，先别往上走。'
-          : (supply === need ? '刚好够。' : '够用，另有 ' + (supply - need) + ' 件备用。')) +
-          (per === 2 ? '到六层记得停下，每人再用一件。' : '动身前确认每个人都已得到保护。');
+      output.textContent = per === 0 ? '本段无需消耗返程遗物，仍会积累上升负荷。' :
+        '全队还需 ' + need + ' 件。' + (need > supply ? '缺少 ' + (need - supply) + ' 件。'
+          : (supply === need ? '现有数量正好满足需求。' : '另余 ' + (supply - need) + ' 件备用。')) +
+          (per === 2 ? '进入第六层后，每人须再使用1件，已计入总数。' : '每人须在上升前自行使用遗物。');
     };
     for (const n of all('.estimate input,.estimate select')) {
       n.addEventListener('input', update);
@@ -269,7 +291,9 @@
   function formulaNode(rec) {
     const row = make('div', null, 'recipe');
     row.dataset.recipe = rec.key;
-    const heading = make('h4', rec.label + ' ');
+    const heading = make('h4');
+    if (byKey.has(rec.code)) heading.append(anchor(byKey.get(rec.code).path,rec.label),' ');
+    else heading.append(rec.label+' ');
     heading.append(make('small','× ' + rec.count));
     row.append(heading,make('span',rec.method));
     const grid = make('div',null,rec.method === '工作台' ? 'squares' : 'ingredients');
@@ -277,7 +301,11 @@
       grid.setAttribute('role','group');
       grid.setAttribute('aria-label','工作台摆法');
     }
-    for (const cell of rec.cells) grid.append(make('span',cell));
+    for (const cell of rec.cells) {
+      const part=make('span');
+      if (cell) appendName(part,cell);
+      grid.append(part);
+    }
     row.append(grid);
     return row;
   }
@@ -300,7 +328,7 @@
     byId('more').hidden = shown >= matches.length;
     byId('recipeCount').textContent = matches.length ?
       '共 ' + matches.length + ' 条，已显示 ' + shown + ' 条。' :
-      '找不到这条配方。试着换个材料名，或者用页顶的搜索查刷土、鉴定和交互方法。';
+      '没有匹配的配方。发掘、交易和鉴定所得物品可用页顶的搜索查询。';
     for (const el of all('[data-q]')) el.setAttribute('aria-pressed',String(normalize(el.dataset.q) === query));
   }
   if (formula) {
@@ -310,6 +338,140 @@
       formula.value = el.dataset.q;
       formulas();
     };
+  }
+  // A block and its inventory form share an article and a single search result.
+  const records = Object.entries(data.register || {}).map(([key,[chapter,label,en,area,layers,limit,links,note,icon]]) => ({
+    key,chapter,label,en,area,layers,limit,links,note,icon,
+    terms:normalize([label,en,key].join('|')),
+    path:chapter+'/'+key
+  }));
+  const byKey = new Map(records.map(row => [row.key, row]));
+  const byName = new Map();
+  for (const row of records) byName.set(row.label,byName.has(row.label) ? null : row.path);
+  function anchor(path, label) {
+    const a=make('a',label);
+    a.href='#'+path;
+    return a;
+  }
+  function appendName(container, text) {
+    if (byName.get(text)) container.append(anchor(byName.get(text),text));
+    else container.append(text);
+  }
+  function stamp(row) {
+    const img=make('img',null,'pixel');
+    if (row.icon) {
+      img.src=row.icon;
+      img.alt='';
+      return img;
+    }
+    return make('span','');
+  }
+  function ref(path) {
+    const [group,key]=path.split('/');
+    if (!key) return anchor(group,byId(group).querySelector('h2').textContent);
+    if (['items','blocks'].includes(group)) return anchor(path,byKey.get(key).label);
+    const h=byId(path)?.querySelector('a') || byId('entry-'+key)?.querySelector('h3 a,h4 a');
+    const page=byId(group).querySelector('h2').textContent;
+    return anchor(path,group==='life'||group==='finds' ? page+' · '+h.textContent : h.textContent);
+  }
+  function listLinks(card,title,paths) {
+    if (!paths.length) return;
+    const ul=make('div',null,'uses');
+    ul.append(...paths.map(ref));
+    card.append(make('h4',title),ul);
+  }
+  function referenceCard(card,row) {
+    card.replaceChildren();
+    const head=make('h3');
+    head.append(stamp(row),row.label,anchor(row.chapter,'返回列表'));
+    const meta=make('div',null,'itemMeta');
+    meta.append(make('code','deepwell:'+row.key),make('span',row.en),make('span',row.area));
+    if (row.limit) meta.append(make('b',row.limit));
+    const comparison=make('a','设定对照');
+    comparison.href=document.body.dataset.canon+'#'+row.path;
+    meta.append(comparison);
+    card.append(head,meta);
+    if (row.note) card.append(make('p',row.note));
+    const paths=row.links.slice();
+    if (!paths.length && row.layers.length===1 && Number(row.layers)>0) paths.push(data.ids[Number(row.layers)-1]);
+    listLinks(card,'相关条目',paths);
+    const drops=data.loot[row.key] || [];
+    listLinks(card,'可能的掉落来源',drops);
+    if (drops.length) card.append(make('p','据战利品表列出。结果受工具、方块状态或随机掉落影响。','muted'));
+    const inputs=recipeIndex.filter(recipe=>recipe.code===row.key);
+    const outputs=recipeIndex.filter(recipe=>recipe.cells.includes(row.label));
+    for (const [heading,recipes] of [['获取配方',inputs],['用作原料',outputs]]) {
+      if (!recipes.length) continue;
+      const grids=make('div',null,'formulae');
+      grids.append(...recipes.map(formulaNode));
+      card.append(make('h4',heading+'（'+recipes.length+'）'),grids);
+    }
+    if (!inputs.length && !outputs.length)
+      card.append(make('p','暂无合成、切石或烧炼配方。可在设定对照中查阅用途和获取条件。','muted'));
+  }
+  const registers={};
+  for (const panel of all('[data-register]')) {
+    const chapter=panel.dataset.register;
+    const term=panel.querySelector('[data-term]'),layer=panel.querySelector('[data-inlayer]');
+    const more=panel.querySelector('[data-nextset]'),list=panel.querySelector('.registerList');
+    const card=panel.querySelector('.focusItem'),count=panel.querySelector('.tally');
+    const entries=records.filter(row=>row.chapter===chapter);
+    const collate=new Intl.Collator('zh-CN',{numeric:true});
+    entries.sort((a,b)=>collate.compare(a.label,b.label));
+    let found=[],size=0;
+    function render(append=false) {
+      if (!append) {
+        const query=normalize(term.value);
+        found=entries.filter(row=>(!layer.value || row.layers.includes('*') || row.layers.includes(layer.value)) &&
+                                      row.terms.includes(query));
+        size=0;
+        list.replaceChildren();
+      }
+      for (const row of found.slice(size,size+48)) {
+        const a=anchor(row.path);
+        const name=make('span',row.label);
+        name.append(make('small',row.limit || row.area));
+        a.append(stamp(row),name);
+        list.append(a);
+      }
+      size=Math.min(size+48,found.length);
+      count.textContent=found.length ? '共 '+found.length+' 项，已显示 '+size+' 项。' : '没有符合条件的条目。';
+      more.hidden=size>=found.length;
+    }
+    function filter() {
+      if (!card.hidden) {
+        card.hidden=true;
+        history.replaceState(null,'','#'+chapter);
+        document.title=byId(chapter).querySelector('h2').textContent+' · '+title;
+      }
+      render();
+    }
+    panel.querySelector('[data-reset]').onclick=()=>{
+      term.value=''; layer.value=''; filter(); term.focus();
+    };
+    term.oninput=filter;
+    term.onkeydown=event=>{
+      if(event.key==='Enter' && !event.isComposing) list.querySelector('a')?.click();
+    };
+    layer.onchange=filter;
+    more.onclick=()=>render(true);
+    registers[chapter]={display(key) {
+      if (!size) render();
+      card.hidden=!key;
+      if (!key) return;
+      referenceCard(card,byKey.get(key));
+      return card;
+    }};
+  }
+  // Link the names printed on static 3x3 grids to articles as well.
+  for (const el of all('[data-recipe] .squares span,[data-recipe] .ingredients span')) {
+    const name=el.textContent;
+    if (byName.get(name)) el.replaceChildren(anchor(byName.get(name),name));
+  }
+  for (const h of all('[data-recipe] h4')) {
+    const node=h.firstChild;
+    const name=node.textContent.trim();
+    if (byName.get(name)) node.replaceWith(anchor(byName.get(name),name),' ');
   }
   // The list contains only inspected files for this release, never a guessed URL.
   const game = byId('game'), loader = byId('loader');
@@ -333,7 +495,7 @@
       const previous = loader.value;
       const available = Object.keys(data.catalog[game.value] || {});
       loader.disabled = !available.length;
-      loader.replaceChildren(new Option(available.length ? '请选择加载器' : '先选游戏版本',''));
+      loader.replaceChildren(new Option(available.length ? '请选择加载器' : '请选择游戏版本',''));
       for (const k of available) loader.add(new Option(k,k));
       if (available.includes(previous)) loader.value = previous;
       if (available.length === 1) loader.value = available[0];
@@ -355,78 +517,106 @@
       }
     };
   }
-  // Build an index of chapter sections. Results land on the paragraph, including from another chapter.
-  const searchBox = byId('query'), results = byId('results');
-  const index = [];
+  // Search the article text and aliases together with ID and recipe indexes.
+  // All links carry the actual fragment so opening in a new tab also works.
+  const searchBox=byId('query'), results=byId('results');
+  const index=[];
   for (const chapter of data.chapters) {
-    const page = byId(chapter);
-    const label = data.names[data.ids.indexOf(chapter)] || nav.find(a => a.dataset.nav === chapter).textContent;
+    const page=byId(chapter);
+    const label=page.querySelector('h2').textContent;
     let section;
     for (const child of page.children) {
-      if (child.matches('h2,h3,.animal,.find')) {
-        const heading = child.matches('.animal,.find') ? child.querySelector('h3,h4') :
-                        child.hasAttribute('data-release') ? child.querySelector('a') : child;
-        section = {chapter, label, heading:heading.textContent, terms:(child.dataset.terms || '').split(' ').map(normalize).join('|'), content:'', node:child};
+      if (child.matches('h2,h3[data-stop],h3[data-release],.animal,.find')) {
+        const entry=child.matches('.animal,.find');
+        const heading=entry ? child.querySelector('h3 a,h4 a') : child.querySelector('a') || child;
+        const path=entry ? chapter+'/'+child.id.slice(6) : child.id || chapter;
+        const terms=(child.dataset.terms||'').split(' ').map(normalize);
+        if (chapter==='changelog') terms.push('更新日志','版本记录');
+        section={chapter,label,path,heading:heading.textContent.trim(),terms,content:''};
         index.push(section);
       }
-      if (section && !child.matches('h2,h3,.pager,.tools,.recordBar,.allMarked,.filter,.formulae,.eyebrow,.detours,.revisionMap,.dateNote')) {
-        section.content += child.textContent.trim().replace(/\s+/g,' ') + ' ';
+      if (section && !child.matches('h2,h3,.pager,.tools,.recordBar,.allMarked,.filter,.formulae,.photos,.detours,.revisionMap,.infobox,.register')) {
+        section.content+=child.textContent.trim().replace(/\s+/g,' ')+' ';
       }
     }
   }
-  function lookup() {
-    const raw = searchBox.value.trim();
-    const query = normalize(raw);
-    results.replaceChildren();
-    results.scrollTop = 0;
-    function hit(id,name,context,target,recipe = false) {
-      const link = make('a');
-      const part = (target?.dataset.stop || target?.dataset.release) ? target.id : target?.id.startsWith('entry-') ? id + '/' + target.id.slice(6) : id;
-      link.setAttribute('href','#' + part);
-      link.append(make('b', name),make('span',context));
-      link.addEventListener('click', e => {
-        if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (recipe) formula.value = raw;
-        if (id === 'life') document.querySelector('[data-zone=""]')?.click();
-        closeDialogs();
-        if (location.hash !== '#' + part) history.pushState(null,'','#' + part);
+  for (const it of index) {
+    it.body=normalize(it.content);
+    it.name=normalize(it.heading);
+    it.alias=it.terms.join('|');
+    it.category=normalize(it.label);
+  }
+  const score=(it,q)=>it.name===q ? 0 : it.terms.includes(q) ? 1 :
+    it.name.includes(q) || it.alias.includes(q) ? 2 : it.body.includes(q) ? 4 : it.category.includes(q) ? 5 : 6;
+  const itemScore=(row,q)=>[row.key,normalize(row.label),normalize(row.en)].includes(q) ? 1 : 3;
+  let matchesIndex=[],cursor=0;
+  function appendResults() {
+    const batch=document.createDocumentFragment();
+    for (const it of matchesIndex.slice(cursor,cursor+60)) {
+      const a=anchor(it.path);
+      a.append(make('b',it.name),make('span',it.text));
+      a.addEventListener('click',event=>{
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (it.recipe) formula.value=it.recipe;
+        if (location.hash !== a.hash) history.pushState(null,'',a.hash);
         route();
-        if (target) {
-          const box = target.matches('.animal,.find') ? target.querySelector('h3,h4') : target;
-          if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex','-1');
-          box.focus({preventScroll:true});
-          target.scrollIntoView({block:'start'});
-        }
       });
-      results.append(link);
+      batch.append(a);
     }
+    cursor+=60;
+    results.append(batch);
+    byId('moreHits').hidden=cursor>=matchesIndex.length;
+  }
+  byId('moreHits').onclick=()=>{
+    const next=results.childElementCount;
+    appendResults();
+    results.children[next]?.focus();
+  };
+  results.addEventListener('keydown',e=>{
+    if (e.key==='ArrowDown' || e.key==='ArrowUp') {
+      e.preventDefault();
+      if(e.key==='ArrowUp') (e.target.previousElementSibling || searchBox).focus();
+      else (e.target.nextElementSibling || byId('moreHits')).focus();
+    }
+  });
+  function lookup() {
+    const raw=searchBox.value.trim();
+    const query=normalize(raw);
+    results.replaceChildren();
+    results.scrollTop=0;
+    matchesIndex=[];
+    cursor=0;
     if (!query) {
-      byId('hits').textContent = data.short ? '这本手册收录了第一次往返。' : '常用条目';
-      for (const id of (data.short ? data.chapters : ['rim','climb','sea','city','post','recipes'])) {
-        const item = index.find(it => it.chapter === id);
-        hit(id,item.label,item.heading,item.node);
+      byId('hits').textContent=data.short ? '入门手册目录' : '常用条目';
+      for (const id of (data.short ? data.chapters : ['kit','progress','climb','whistles','recipes','changelog'])) {
+        const it=index.find(it => it.chapter===id);
+        matchesIndex.push({path:id,name:it.heading,text:it.content.slice(0,57)});
       }
-      return;
+    } else {
+      for (const it of index) {
+        const rank=score(it,query);
+        if (rank>=6) continue;
+        const pos=Math.max(0,it.content.toLowerCase().indexOf(raw.toLowerCase())-21);
+        const excerpt=it.content.slice(pos,pos+76).trim();
+        const text=(pos ? '…' : '') + excerpt + (it.content.length > pos+76 ? '…' : '');
+        const name=it.path===it.chapter ? it.heading : it.label+' › '+it.heading;
+        matchesIndex.push({rank,path:it.path,name,text});
+      }
+      for (const row of records) if (row.terms.includes(query)) {
+        matchesIndex.push({rank:itemScore(row,query),path:row.path,
+          name:(row.chapter==='items'?'物品':'方块')+' › '+row.label,
+          text:row.en+' · deepwell:'+row.key+(row.limit ? ' · '+row.limit : '')});
+      }
+      const n=recipeIndex.filter(rec=>rec.corpus.includes(query)).length;
+      const count=matchesIndex.length;
+      if (n) matchesIndex.push({rank:2,path:'recipes',name:'配方查询 › '+raw,text:'以此为成品或原料的配方有'+n+'条。',recipe:raw});
+      matchesIndex.sort((a,b)=>a.rank-b.rank);
+      byId('hits').textContent=matchesIndex.length ? '相关条目 '+count+' 项'+(n?'，配方 '+n+' 条':'') :
+        (data.short ? '入门手册中没有匹配结果。可打开完整 Wiki 搜索。' : '未找到匹配的名称、关键词或配方。');
     }
-    const score = it => {
-      if (normalize(it.heading).includes(query) || it.terms.includes(query)) return 0;
-      if (normalize(it.content).includes(query)) return 1;
-      if (normalize(it.label).includes(query)) return 2;
-      return 3;
-    };
-    const found = index.filter(it => score(it)<3).sort((a,b) => score(a)-score(b));
-    const n = recipeIndex.filter(rec => rec.corpus.includes(query)).length;
-    byId('hits').textContent = found.length || n ? '找到 ' + found.length + ' 段文字与 ' + n + ' 条配方。'
-      : (data.short ? '这里没找到。试试目录里的七层完整 Wiki。' : '这里没找到。试试换成游戏里显示的名字。');
-    if (n) hit('recipes', '配方查询 · ' + raw, n + ' 条，以成品或材料名查找。', formula, true);
-    for (const it of found) {
-      const pos = Math.max(0, it.content.toLowerCase().indexOf(raw.toLowerCase()) - 21);
-      const body = it.content.slice(pos,pos+74).trim();
-      const text = (pos > 0 ? '…' : '') + body + (it.content.length > pos+74 ? '…' : '');
-      hit(it.chapter, it.label + '　/　' + it.heading, text, it.node);
-    }
+    appendResults();
   }
   function openSearch() {
     searchBox.value = '';
@@ -437,7 +627,7 @@
   document.querySelector('.searchBtn').onclick = openSearch;
   searchBox.oninput = lookup;
   searchBox.onkeydown = e => {
-    if (e.key === 'Enter' && !e.isComposing) results.querySelector('a')?.click();
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); results.querySelector('a')?.click(); }
     if (e.key === 'ArrowDown') results.querySelector('a')?.focus();
   };
   let series = [], picture = 0;

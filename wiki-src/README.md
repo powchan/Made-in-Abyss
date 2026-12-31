@@ -4,6 +4,8 @@
 
 当前手记、网页版和离线包共用 `tools/landmark_guide.py` 与 `tools/guide`。安装包、实拍图和网页清单的重建步骤见[构建手记与核验发布目录](../ports/README.md#构建手记与核验发布目录)。博客只需发布清单对应的文件，放在 `made-in-abyss/wiki/`。
 
+编辑 2.2.0 的正文时，七层与首次探窟见 `tools/guide/routes.py`，专题教程见 `topics.py`，表格见 `reference.py`，物品与方块索引见 `catalogue.py`。各版更新日志按时间倒序保存在 `changes.py`。调整章节名称时请保留已发布的链接标识。
+
 本目录中的 `art` 仍提供封面和剖面插画。其余脚本用于复核早期存档和旧资料，不能用旧入口、配方或图鉴数据覆盖当前手记。
 
 ## 历史资料的本地复核

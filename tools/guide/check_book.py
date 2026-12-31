@@ -46,10 +46,12 @@ def check():
     assert set(external)=={TAG,'https://powchan.github.io/made-in-abyss/wiki/'}
     assert all(LANG['item.deepwell.'+k] in alltext[17] for k in RELICS)
     for n,word in ((3,'祈祷陶片'),(5,'太阳玉'),(10,'净棘兰'),(11,'命响之石'),(12,'44格'),(14,'价值珠'),(15,'龙鬃螺鸩'),(15,'钟塔'),(15,'永伪虫'),
-                   (16,'观测崖'),(17,'Y-288'),(17,'Y-192'),(19,'传报船'),(21,'星见之丘'),
+                   (16,'观测崖'),(17,'Y=-288'),(17,'Y=-192'),(17,'成骸'),(19,'传报船'),(21,'星见之丘'),
                    (22,'石之方舟'),(23,'锤嘴鸟'),(24,'莉可汤'),(25,'鱼肝'),(26,'镜片'),(27,'蔷子果'),
                    (28,'温泉'),(29,'祭祀场'),(30,'手绘图'),(31,'敷料'),(32,'Fabric')):
         assert word in alltext[n-1],(n,word)
+    for n, label in zip((6,8,9,10,11,14,16),('跪祷拓片','逆树拓片','断桅拓片','巨杯拓片','吊舱拓片','价值拓片','观测崖拓片')):
+        assert label in alltext[n-1],(n,label)
     print(len(doc.pages),'pages,',len(links),'internal links,',len(external),'external links,',
           len(fonts),'embedded font subsets,',len("".join(alltext)),'non-space characters')
 if __name__=='__main__':check()

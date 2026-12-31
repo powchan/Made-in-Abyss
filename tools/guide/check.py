@@ -42,19 +42,56 @@ def check_history(markup, version, complete_name, complete_ids):
     expected = history_for(version)
     notes = markup.split('data-page="changelog"',1)[1].split('</article>',1)[0]
     assert re.findall(r'data-release="([^"]+)"', notes) == [row.version for row in expected]
-    assert re.findall(r'<time datetime="([^"]+)"', notes) == [row.day for row in expected]
+    assert re.findall(r'<time datetime="([^"]+)"', notes.split('data-release="',1)[1]) == [row.day for row in expected]
     ids = set(re.findall(r' id="([^"]+)"', markup))
     for row in expected:
         entry = notes.split(f'data-release="{row.version}"',1)[1].split('</div>',1)[0]
         text = html.unescape(re.sub('<[^>]*>', '', entry))
-        for line in (row.title, row.opening, *row.details, row.upgrade):
+        sections = [part for section in row.details for part in (section.title, *section.lines)]
+        for line in (row.title, row.opening, *sections, row.upgrade):
             plain = re.sub(r'\[\[([^|]+)\|([^]]+)]]',r'\2',line)
             assert plain in text,(row.version, plain)
             for target in re.findall(r'\[\[([^|]+)\|',line):
                 assert target in complete_ids, (row.version, target)
-                prefix = '' if target in ids else complete_name
+                prefix = '' if target.split('/')[0] in ids else complete_name
                 assert f'href="{prefix}#{target}"' in entry, (row.version, target)
     return re.sub('<[^>]*>','',notes)
+
+
+def anchors(markup, directory):
+    ids = re.findall(r' id="([^"]+)"', markup)
+    assert len(set(ids)) == len(ids), "Duplicate ID"
+    ids = set(ids)
+    for target in re.findall(r'class="(?:find|animal)" id="entry-([a-z_]+)"', markup):
+        group = 'life' if f'class="animal" id="entry-{target}"' in markup else 'finds'
+        ids.add(group + '/' + target)
+    ids.update(f'{data[0]}/{key}' for key,data in directory.get('register', {}).items())
+    return ids
+
+
+def check_links(markup, directory, full, full_ids):
+    local = anchors(markup, directory)
+    for file, target in re.findall(r'href="([^"#]*)#([^"]+)"', markup):
+        if not file:
+            assert target in local, ('local',target)
+        elif file == full:
+            assert target in full_ids, (file, target)
+        else:
+            assert file in ('canon.html','设定对照.html'), (file, target)
+    records = directory.get('register', {})
+    if directory['short']:
+        assert not records
+        return
+    assert sum(v[0] == 'items' for v in records.values()) == 227
+    assert sum(v[0] == 'blocks' for v in records.values()) == 481
+    for key,(group,name,en,area,layers,limit,paths,note,img) in records.items():
+        assert name and en and group in ('items','blocks'), key
+        for target in paths + directory['loot'].get(key, []):
+            assert target in local, (key, target)
+    for key,(_,_,_,_,product) in directory['recipes'].items():
+        assert product in records or (key,product)==('spine_arrows','spectral_arrow'), key
+    assert 'blocks/echo_ore' in directory['loot']['echo_flake']
+    assert 'sea/whistle' in records['white_whistle'][6]
 
 
 def check_data():
@@ -68,16 +105,20 @@ def check_data():
     entries = {}
     release_text = None
     version, = re.findall(r'^mod_version=(\S+)$', (ROOT/'gradle.properties').read_text('utf8'), re.M)
-    complete_ids = set(re.findall(r' id="([^"]+)"',(SITE/'index.html').read_text('utf8')))
+    complete_ids = None
     for web, offline in [('index.html','七层探窟手记.html'),('primer.html','入门手册.html')]:
         def directory(text):
             return json.loads(text.split('id="directory">')[1].split('</script>')[0])
         page = directory((SITE/web).read_text('utf8'))
         local = directory((BOOKS/offline).read_text('utf8'))
+        if complete_ids is None:
+            complete_ids = anchors((SITE/web).read_text('utf8'), page)
+        check_links((SITE/web).read_text('utf8'), page, 'index.html', complete_ids)
+        check_links((BOOKS/offline).read_text('utf8'), local, '七层探窟手记.html', complete_ids)
         pdf = page['url']+'Made-in-Abyss-'+page['version']+'-Guide.pdf'
-        assert (SITE/web).read_text('utf8').count('href="'+pdf+'"') == 2
+        assert (SITE/web).read_text('utf8').count('href="'+pdf+'"') == 3
         offline_pdf='入门手册.pdf' if (BOOKS/'入门手册.pdf').is_file() else pdf
-        assert (BOOKS/offline).read_text('utf8').count('href="'+offline_pdf+'"') == 2
+        assert (BOOKS/offline).read_text('utf8').count('href="'+offline_pdf+'"') == 3
         for html,button in [((SITE/web).read_text('utf8'),'https://github.com/powchan/Made-in-Abyss/releases/latest'),((BOOKS/offline).read_text('utf8'),'#install')]:
             assert page['version'] == version
             full_book = '七层探窟手记.html' if button == '#install' else 'index.html'

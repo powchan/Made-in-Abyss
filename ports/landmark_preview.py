@@ -109,6 +109,51 @@ def result(row,record):
     return dict(row,result='pass',diagnostics=[],events=events,closed_save=inspect_save(record))
 
 
+def readme(rows, tests):
+    """Write instructions independently of the immutable play-test report."""
+    counts=Counter(r['loader'] for r in rows)
+    games=len({r['game'] for r in rows})
+    (DEST/'先读我.txt').write_text(f"""来自深渊　·　离线 Wiki 与安装包
+Made in Abyss　v{VER}　Minecraft Java 版非官方同人模组
+
+安装与升级
+
+完整解压压缩包，保留各文件的相对位置。用浏览器打开《入门手册.html》，选择“下载与安装”。
+核对启动器中的游戏版本和加载器后，只把对应的1个JAR放入游戏实例的mods文件夹。
+1.19至1.20.4使用Java 17，1.20.5至1.21.4使用Java 21。Fabric还需安装对应的Fabric API。
+1.20.5和1.21.2仅提供Fabric版本。联机时客户端和服务器需使用相同的模组版本。
+升级前先停服并备份存档与配置。旧门仍可使用，导流锚已停用。旧区块不会补建新地标。
+
+查阅 Wiki
+
+《七层探窟手记.html》是完整的离线 Wiki。按 / 键或单击页顶的搜索栏可以查名称、材料、ID和版本号。
+“教程”中的“首次探窟”介绍用星之罗盘下井、刷取月纹遗物、回家鉴定太阳玉的全过程。
+“从井口到观测崖”以取得七处拓片、合成七层立体地图为目标。游戏本身没有强制任务。
+“方块”和“物品”列出配方及相关教程。打开“版本记录”可查各个Beta版的改动。
+《设定对照.html》区分原作资料、模组改编和待核内容。正文和插图可离线查阅，外部来源需要联网。
+《入门手册.pdf》共32页。第2页是七层路线目录，第17页讲深层返程，第18页列出遗物，第20页是专题目录。
+
+第六、七层返程
+
+在深层开始上升前，主手拿1件一级或特级遗物，潜行对空右键。出现本层的保护提示后再攀爬。
+从第七层到第六层、从第六层到第五层各消耗1件。每人单独使用，保护不会延续到下一层。
+未受保护时，触发上升诅咒或向上越层会导致第六层成骸、第七层死亡。
+成骸后回到主世界，须再消耗1件一级或特级遗物恢复人性。
+
+版本与测试
+
+本版覆盖 {games} 个游戏版本，Fabric {counts['fabric']} 份，Forge {counts['forge']} 份。
+发布时逐个检查了{len(rows)}个安装包的客户端和本机独立服，独立服每组启动两轮，另核对了保存后的测试存档。
+1.20.4 Fabric开发环境通过{len(tests['unit'])}项单元测试和{len(tests['gameTest'])}项GameTest。
+部分场景使用预设物资、受控移动和模拟玩家，详见《实测记录.json》与发布页说明。
+1.20.1 Forge曾出现多人登录超时，详见Wiki“安装与升级”。
+正文截图取自测试世界，部分使用夜视和预设布景。页眉、封面与目录剖面为示意图。
+
+在线 Wiki　https://powchan.github.io/made-in-abyss/wiki/
+最新发布　https://github.com/powchan/Made-in-Abyss/releases/latest
+""",'utf-8-sig',newline='\n')
+
+
 def report(rows,cases=None,link_test=False,photos=False):
     previous=json.loads((DEST/'安装包校验.json').read_bytes())
     assert [r['sha256'] for r in rows]==[r['sha256'] for r in previous['checked']]
@@ -149,36 +194,7 @@ def report(rows,cases=None,link_test=False,photos=False):
         out['scope'].append('dedicated_pairs uses separate clients and a loopback server. Each side has its own process. '
                             'Results cover three Fabric builds and one Forge build and include a check of the closed worlds.')
     save('实测记录.json',out)
-    counts=Counter(r['loader'] for r in rows)
-    games=len({r['game'] for r in rows})
-    (DEST/'先读我.txt').write_text(f"""来自深渊　·　探窟纪行
-Made in Abyss　v{VER}　Minecraft Java 版非官方同人模组
-
-1. 先把整个压缩包解压到新文件夹。打开《入门手册.html》，选游戏版本和加载器。
-   也可以直接去「安装包」里挑一个文件名完全对得上的 JAR。不要把整个文件夹放进 mods。
-   1.19 到 1.20.4 使用 Java 17，其后使用 Java 21。Fabric 还要装匹配的 Fabric API。
-   1.20.5 和 1.21.2 只提供 Fabric。联机请让客户端和服务器使用相同版本。
-
-2. 第一次下井，主手拿星之罗盘，在主世界站稳后朝空气右键。找木桥尽头两盏灯之间的绳子。
-   想走得更远，打开《七层探窟手记.html》。能查 Y 坐标、出没层、配方、返程代价和安装包的校验值。
-   想在一层多待一会儿？看「跟锤嘴鸟找巢」和「在瀑布边煮莉可汤」。
-   点「大穴剖面」，选一层看看实物。两张图都取自种子 750714 拍摄存档，坐标只供参考。
-   手机上可以打开《入门手册.pdf》。目录能跳页，第 17 页讲回家，第 18 页查遗物。
-   图片和教程都能离线看。要打开发布页、下载依赖或查看原作网页才需要联网。
-
-3. 别空手从六层或七层往上爬。上升前主手拿一级或特级遗物，潜行朝空气右键。
-   七到六、六到五各用一件，每个人都要单独用。没保护，六层会成骸，七层会死。
-   导流锚已经停用。旧门仍能通行。升级前先备份并在副本里试，新地形请在新世界体验。
-
-4. 《设定对照.html》按层列出资料来源、待核项和模组改编。封面和首页长图是示意插画。
-   正文使用游戏画面，部分展示机位使用夜视和测试摆位。
-   要看更新和下载最新版，请打开 https://github.com/powchan/Made-in-Abyss/releases/latest
-
-本版覆盖 {games} 个游戏版本，Fabric {counts['fabric']} 份，Forge {counts['forge']} 份。
-32 个成品逐个实测客户端与本机独立服，独立服每组启动两轮。保存并退出后另核对测试存档。
-1.20.4 Fabric 开发环境通过 {len(tests['unit'])} 项单元测试和 {len(tests['gameTest'])} 项 GameTest。
-测试有预设物资、受控移动和模拟玩家，详细范围见《实测记录.json》和发布页说明。
-""",'utf-8-sig',newline='\n')
+    readme(rows, tests)
     print('Verified',len(clients),'clients,',len(servers),'dedicated servers,',len(tests['gameTest']),'GameTests')
     subprocess.run([sys.executable,'-X','utf8',str(ROOT/'tools/landmark_guide.py'),'--packages','--web'],check=True)
 

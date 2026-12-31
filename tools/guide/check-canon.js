@@ -87,6 +87,14 @@ window.addEventListener('load', () => {
       test(el('list').firstElementChild.querySelector('dd a'),'no provenance '+fragment);
       layout(fragment);
     }
+    for(const fragment of ['#items/echo_flake','#items/brush','#items/star_compass','#blocks/sea_landmark',
+                           '#blocks/appraisal_bench','#blocks/rim_ward','#blocks/gate','#blocks/last_dive']) {
+      test(openEntry(fragment) && el('return').getAttribute('href')===homeURL+fragment,'item link '+fragment);
+      test(el('list').firstElementChild.querySelector('code')?.textContent==='deepwell:'+fragment.split('/')[1],
+           'matches ID '+fragment);
+      layout(fragment);
+    }
+    test(!openEntry('#items/appraisal_bench') && !openEntry('#blocks/brush'),'wrong category');
     test(!openEntry('#life/not_in_the_book')&&!openEntry('#finds/city_mist'),'unknown ID');
     result.sourceLinks=subjects.length;
   } catch(e) {

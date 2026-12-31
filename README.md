@@ -1,31 +1,33 @@
 # Made in Abyss · 来自深渊
 
-**[下载最新版 · 2.2.0-beta.6「风车与石灯」](https://github.com/powchan/Made-in-Abyss/releases/latest)**　[看实拍，跟着走一趟](https://powchan.github.io/made-in-abyss/wiki/)　[更新日志](https://powchan.github.io/made-in-abyss/wiki/#changelog)　[逐格看大穴剖面](https://powchan.github.io/made-in-abyss/wiki/#cutaway)　[下载 32 页手册](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.pdf)　[查设定出处](docs/canon-review.md)　[安装与升级](#安装与升级)
+**[下载最新版 · 2.2.0-beta.6「风车与石灯」](https://github.com/powchan/Made-in-Abyss/releases/latest)**　[中文 Wiki](https://powchan.github.io/made-in-abyss/wiki/)　[教程](https://powchan.github.io/made-in-abyss/wiki/#tutorial)　[版本记录](https://powchan.github.io/made-in-abyss/wiki/#changelog)　[图解手册（PDF）](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.pdf)　[原作与改编](https://powchan.github.io/made-in-abyss/wiki/canon.html)　[安装与升级](#安装与升级)
 
-一个给 Minecraft Java 版做的非官方同人模组，支持 Fabric 和 Forge。主世界照常玩，攒到一颗钻石就能动手做星之罗盘。站在家门口用它，落脚处是奥斯的吊架。往井里看，你脚下有整整七层。
+《来自深渊》是 Minecraft Java 版的非官方同人模组，支持 Fabric 和 Forge。玩家在主世界取得钻石后，可以合成星之罗盘进入深渊。深渊是一个独立维度，七层上下相连，跨层时不会传送。玩家可以在层界两侧修建同一座建筑，或沿井壁铺设通往深层的绳路。
 
-头一回去，不妨只走到吊篮底。顺着小桥找到月纹土，刷出一件遗物，回家鉴定成太阳玉。下次进井，拿它右键，趁着 22 秒的夜视看看吊篮另一头的树冠。想走得更远，可以自己挂绳，把二层的树屋、三层的横穴和四层的小屋连成一条回家的路。
+多人游戏中，从主世界不同地点出发的玩家会抵达奥斯的同一座吊架。返程时，每人回到自己使用罗盘的位置。
 
-**一座大穴，一张连续的地图。** 你从村庄出发，同伴从海边出发，能在同一扇门前碰头。回去时，各自回到原来的地方。这里是独立的维度，七层上下相连，跨层不传送。可以在层界上盖房、修桥、凿出一条竖井。没人派发任务，也没有必须打倒的层主。
+- [首次探窟](https://powchan.github.io/made-in-abyss/wiki/#kit)介绍合成罗盘、在吊篮旁发掘遗物和返回主世界鉴定太阳玉的步骤。
+- [从井口到观测崖](https://powchan.github.io/made-in-abyss/wiki/#progress)以取得七处拓片、合成七层立体地图为目标。模组没有强制任务。
+- [七层剖面图](https://powchan.github.io/made-in-abyss/wiki/#cutaway)取自同一个测试世界。可以按高度查地层、方块及对应地标。
 
-> **下六层前，先把回程的东西留好。** 从七层回五层，每人至少两件一级或特级遗物。只放在包里没有用，要在上升前自己消耗。五层的白笛能开下潜舱，救不了忘记献遗物的人。[具体操作和补救办法](#六七层怎么回来)
+> **深层返程**　从第七层回到第五层，每人至少需要2件一级或特级遗物。上升前在第七层使用第1件，到第六层后再使用第2件。白笛只能启动下潜舱，不能免除上升负荷。[返程规则与用量计算](https://powchan.github.io/made-in-abyss/wiki/#climb/protection)
 
-[完整离线包](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.zip)里有 32 个安装包、32 页图解手册、可搜索的离线 Wiki 和校验表。解压后先打开《入门手册.html》，只把你选中的那个 JAR 放进游戏。也可以单独[看实测数据](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Verification.json)。
+[离线 Wiki 和安装包](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.zip)包含32个JAR、图解手册、离线网页和校验表。完整解压后打开《七层探窟手记.html》查阅，按游戏版本和加载器选择1个JAR安装。[实测记录](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Verification.json)
 
 ![奥斯的吊架与井口，游戏内实拍](docs/field/orth.png)
 
 ## 从风车下走到瀑布边
 
-带一颗金粒、一把小麦种子和一个碗。进井后面朝大穴，往左沿铜线走到升降机，先别下去。继续过桥，等你看见整座风车，就到星见之丘了。沿石阶下到瀑布，看看亭子旁边那棵矮树上住着谁。
+在奥斯面朝大穴，向左沿铜线走到缆车站。过桥前往星见之丘，风车塔底有门，沿梯子上楼可操作转轴。顺石阶下到瀑布休息所，附近的矮树上有锤嘴鸟巢。
 
 | 在星见之丘回头看 | 一层的缆车 | 在瀑布边煮汤 |
 | --- | --- | --- |
 | [![风车](docs/field/quay-windmill.jpg)](https://powchan.github.io/made-in-abyss/wiki/#rim/wind) | [![回到栈道](docs/field/quay-ascent.jpg)](https://powchan.github.io/made-in-abyss/wiki/#rim/wind) | [![汤滚了，下味噌](docs/field/pot-miso.jpg)](https://powchan.github.io/made-in-abyss/wiki/#rim/kitchen) |
 
-- **想先找亮晶晶的东西**，递一颗普通金粒给[锤嘴鸟](https://powchan.github.io/made-in-abyss/wiki/#rim/nest)。循着金光找到巢，空手取回金粒，留意草底下的碎片。喂小麦种子得绒羽，带到亭子里引火。
-- **想请同伴喝一碗热汤**，去[石之方舟下钓岸木鳟](https://powchan.github.io/made-in-abyss/wiki/#rim/water)。把鱼和永恒香果一起下锅，化开棒味噌，关火再加赛诺娜香草。[盛出莉可汤](https://powchan.github.io/made-in-abyss/wiki/#rim/kitchen)，鱼肝记得熏好带走。
-- **想留一本生物志**，带镜片去[二层的监视基地](https://powchan.github.io/made-in-abyss/wiki/#forest/lens)。在[三层的果洞](https://powchan.github.io/made-in-abyss/wiki/#fault/roots)留意毯毯鼠，穿过四层小屋的药圃，等[温泉里的小鱼](https://powchan.github.io/made-in-abyss/wiki/#goblets/spring)靠近。
-- **约好一起下深层**，到[五层玻璃廊](https://powchan.github.io/made-in-abyss/wiki/#sea/crystal)收结晶，进[六层的生骸村](https://powchan.github.io/made-in-abyss/wiki/#city/map)拿纸换地图。出村面朝井心，往左找[两座钟塔](https://powchan.github.io/made-in-abyss/wiki/#city/towers)。顺着铜线绕过花田，就能走到营地。七层走散了，留意光带旁的鸟影。[准备清水和敷料](https://powchan.github.io/made-in-abyss/wiki/#vortex/care)，约在岩棚下碰头。上升前各自检查回程遗物。
+- [锤嘴鸟巢](https://powchan.github.io/made-in-abyss/wiki/#rim/nest)可以用金粒定位。空手搜查天然巢能取得1片鸣纹碎片。
+- [莉可汤](https://powchan.github.io/made-in-abyss/wiki/#rim/kitchen)需要岸木鳟、永恒香果、棒味噌和赛诺娜香草。盛汤时还可取得岸木鳟肝。
+- [远距离观察](https://powchan.github.io/made-in-abyss/wiki/#forest/lens)介绍如何用调节镜片、望远镜和探窟生物志登记所见生物。
+- [生骸村手绘图](https://powchan.github.io/made-in-abyss/wiki/#city/map)可用于寻找市场、工房和眼底。在第七层与队友失散时，可以沿光带观察[鸟群和伤员](https://powchan.github.io/made-in-abyss/wiki/#vortex/care)的位置。
 
 ## 安装与升级
 

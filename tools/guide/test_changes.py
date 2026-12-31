@@ -22,6 +22,8 @@ class ReleaseNotesTests(unittest.TestCase):
             (a, c, b),
             (a._replace(day='2000-01-01'),) + rows[1:],
             (a._replace(details=()),) + rows[1:],
+            (a._replace(details=(changes.Section('更改', ()),)),) + rows[1:],
+            (a._replace(details=(changes.Section(' ', ('内容',)),)),) + rows[1:],
             (a._replace(upgrade='  '),) + rows[1:],
         ):
             with self.subTest(first=sample[0].version), patch.object(changes, 'HISTORY', sample):
@@ -30,10 +32,10 @@ class ReleaseNotesTests(unittest.TestCase):
 
     def test_primer_links_and_body(self):
         row = changes.Change('3.0.0-beta.1', '2026-12-30', '绳井', '三层',
-                             '从这里走。', ('沿[[fault/roots|旧路]]下井。',), '先备份。')
+                             '从这里走。', (changes.Section('新增', ('沿[[fault/roots|旧路]]下井。',)),), '先备份。')
         markup = """<article data-page="changelog">
 <h3 data-release="3.0.0-beta.1">绳井<time datetime="2026-12-30"></time></h3>
-<div class="changes">从这里走。沿<a href="index.html#fault/roots">旧路</a>下井。先备份。</div>
+<div class="changes">从这里走。<h4>新增</h4>沿<a href="index.html#fault/roots">旧路</a>下井。先备份。</div>
 </article>"""
         with patch.object(changes, 'HISTORY', (row,)):
             check_history(markup, row.version, 'index.html', {'fault/roots'})

@@ -1,5 +1,6 @@
 """Generate a self-contained Chinese field index. Use --check for a read-only comparison."""
 import argparse
+import base64
 import csv
 from html import escape
 import json
@@ -132,26 +133,33 @@ PAGE = r"""<!doctype html>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>设定对照 · 来自深渊</title>
 <style>
-:root{--ink:#243b48;--grey:#48606a;--mist:#d7e4e8;--red:#933f38;--paper:#fffcf5;--edge:#c5d0d0;--serif:Georgia,"Songti SC",SimSun,serif}
+:root{--ink:#243b48;--grey:#48606a;--mist:#d7e4e8;--red:#933f38;--paper:#fffefa;--edge:#c5d0d0;--serif:Georgia,"Songti SC",SimSun,serif}
 *{box-sizing:border-box}
-body{margin:0;background:#f5f3ec;color:var(--ink);font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
+body{margin:0;background:#fdfcf9;color:var(--ink);font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}
 main,header,footer{width:min(1100px,92%);margin:auto}
-a{color:var(--red);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
-button,select,input{font:inherit;color:inherit;background:var(--paper);border:1px solid #afbec1;border-radius:7px;min-height:44px;padding:7px 12px;max-width:100%;min-width:0}
+a{color:#1d568a;text-decoration:none}a:hover{color:#8a2e29;text-decoration:underline;text-underline-offset:3px}
+button,select,input{font:inherit;color:inherit;background:var(--paper);border:1px solid #afbec1;border-radius:2px;min-height:44px;padding:7px 12px;max-width:100%;min-width:0}
 button,select,summary{cursor:pointer;touch-action:manipulation}
 button:hover,summary:hover{background:#e8efef}
 button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
 button:disabled{opacity:.46;cursor:default}
 :focus-visible{outline:3px solid #a74139;outline-offset:3px}
-.morning{position:relative;background:linear-gradient(#b9d1dd 0%,#deeaec 62%,#fff4da 97%);border-bottom:1px solid #b8cace;isolation:isolate}
-.sky{position:absolute;inset:auto 0 0;width:100%;height:93%;z-index:-1}
-header{padding:21px 0 45px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.92rem;letter-spacing:.06em}
-.top a{background:var(--paper);padding:8px 13px;border-radius:30px;text-decoration:none;border:1px solid #b5c1c2}
-h1,h2,h3{font-family:var(--serif);line-height:1.25;margin:0}
-h1{margin:33px 0 12px;font-size:clamp(2.2rem,4.3vw,3.35rem);letter-spacing:.11em}
-h1:before{content:"";display:inline-block;width:.15em;height:.86em;background:var(--red);margin-right:.35em}
-p{margin:.5em 0}header p{max-width:63%;text-wrap:pretty}
+.morning{background:linear-gradient(90deg,#102839da,transparent 80%),url("data:image/jpeg;base64,__RIM__") center 45% / cover}
+header{padding:26px 0}
+.top,.tabs>div{display:flex;align-items:center}
+.top{justify-content:space-between;gap:10px}
+.top a{color:white;text-decoration:none}
+.top a:hover{text-decoration:underline}
+.wordmark{font:700 clamp(1.43rem,3vw,2rem) var(--serif);letter-spacing:.04em;text-shadow:0 1px 2px #213848}
+#return{background:#ad3e38;font-size:.9rem;padding:.36rem .78rem;border:1px solid #913330}
+.tabs{background:#ecf3f6;border-bottom:1px solid #a6b9c0}
+.tabs>div{width:min(1100px,92%);margin:auto;flex-wrap:wrap}
+.tabs a{font-size:.92rem;line-height:1.5;padding:.7rem .86rem;border-top:3px solid transparent}
+.tabs a[aria-current]{color:var(--ink);border-color:#ad3e38;background:var(--paper)}
+h1,h2,h3{font-family:var(--serif);line-height:1.33;margin:0}
+h1,h2{border-bottom:1px solid #94acb8;padding-bottom:.24rem}
+h1{margin:1.3rem 0 .8rem;font-size:clamp(1.65rem,2.4vw,2rem)}
+p{margin:.51em 0}
 small,.small,label{font-size:.89rem;color:var(--grey)}
 h2{font-size:1.38rem;margin-bottom:14px}
 section{margin:29px 0}
@@ -160,7 +168,7 @@ section{margin:29px 0}
 #choose b{font:600 1rem var(--serif);color:var(--red)}
 #choose button[aria-pressed=true] b{color:#ffcfb4}
 #summary{margin-top:13px}
-.note{background:#e7eff0;border-left:4px solid #6d8893;padding:14px 19px;border-radius:0 10px 10px 0}
+.note{background:#e7eff0;border-left:4px solid #6d8893;padding:14px 19px;border-radius:2px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:8px}
 .note h3{font-size:1.13rem}.note strong{color:var(--red)}
 #inputs{display:grid;gap:12px;grid-template-columns:minmax(220px,1.8fr) 1fr 1fr 1fr auto;align-items:end}
@@ -174,7 +182,7 @@ dd a:last-child{margin-right:0}
 .bar,.pager{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:18px 0 9px}
 .bar strong{font-size:1.08rem}
 .pager{justify-content:center;gap:16px}
-#list{background:var(--paper);border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+#list{background:var(--paper);border:1px solid var(--edge);border-radius:2px;overflow:hidden}
 details+details{border-top:1px solid var(--edge)}
 summary{list-style:none;display:grid;align-items:center;grid-template-columns:minmax(0,1.65fr) minmax(0,.85fr) minmax(0,.74fr) minmax(0,.64fr) 20px;gap:12px;padding:14px 17px}
 summary::-webkit-details-marker{display:none}
@@ -184,7 +192,7 @@ details[open] summary{background:#e5edef}
 summary span,dd,code,.ref{overflow-wrap:anywhere;min-width:0}
 summary strong{display:block;line-height:1.4}
 code{font-size:.85rem;color:var(--grey)}
-.badge{background:#edf0ec;color:#40565b;font-size:.84rem;font-weight:600;padding:3px 9px;border-radius:6px;width:fit-content}
+.badge{background:#edf0ec;color:#40565b;font-size:.84rem;font-weight:600;padding:3px 9px;border-radius:2px;width:fit-content}
 .basis{background:#dcebf1;color:#234b60}
 .todo{color:#843931;background:#f5e2d8}
 .old{background:#e7e2df;color:#684c49}
@@ -192,12 +200,12 @@ dl{padding:15px 19px 20px;display:grid;grid-template-columns:9rem minmax(0,1fr);
 dd{margin:0}dt{color:var(--grey);font-size:.92rem}dt:last-of-type,dd:last-child{padding-bottom:2px}
 .ref{border-left:3px solid #afbec1;padding:3px 17px;margin:18px 0}
 .ref h3{font-size:1.05rem}.ref p{margin:.2em 0}
-#refs{margin-top:18px}#refs summary{display:flex;justify-content:space-between;background:#dfe9eb;font-weight:bold;border-radius:7px}
+#refs{margin-top:18px}#refs summary{display:flex;justify-content:space-between;background:#dfe9eb;font-weight:bold;border-radius:2px}
 footer{border-top:1px solid var(--edge);margin-top:36px;padding:21px 0 35px;display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
 [hidden]{display:none!important}
 @media(max-width:900px){#inputs{grid-template-columns:1fr 1fr 1fr auto}#inputs label:first-child{grid-column:1/-1}
-#choose{grid-template-columns:repeat(4,1fr)}#choose button{flex-direction:row;align-items:center;gap:8px}header p{max-width:73%}}
-@media(max-width:620px){header{padding:14px 0 28px}header p{max-width:94%}.sky{opacity:.32}.top{font-size:.81rem;letter-spacing:0}
+#choose{grid-template-columns:repeat(4,1fr)}#choose button{flex-direction:row;align-items:center;gap:8px}}
+@media(max-width:620px){header{padding:17px 0}.tabs a{padding:.7rem .43rem;font-size:.82rem}#return{font-size:.84rem}
 h1{margin-top:22px}h2{font-size:1.23rem}#choose{grid-template-columns:1fr 1fr}#choose button{padding:8px 10px}
 #inputs{grid-template-columns:1fr 1fr;gap:8px}select{padding:5px}section{margin-top:23px}
 .pair{display:block}.pair>div+div{margin-top:10px}
@@ -207,20 +215,18 @@ summary .badge{grid-column:2/4}summary .area{grid-column:1/-1;grid-row:2}
 dl{grid-template-columns:1fr;padding:12px;gap:0}dt{font-weight:600}dd{margin-bottom:9px}
 .pager{gap:7px}.pager button{padding:6px 9px}}
 </style></head>
-<body id="top"><div class="morning">
-<svg class="sky" aria-hidden="true" viewBox="0 0 1200 310" preserveAspectRatio="xMaxYMax slice">
-<circle cx="996" cy="156" r="82" fill="#fdf9e8" opacity=".78"/>
-<path fill="#b4cbd1" d="M580 310L668 272 741 274 762 247 825 239 854 176 878 183 890 219 935 220 952 302 1020 310 1068 173 1096 180 1107 124 1141 127 1167 112 1200 119V310Z"/>
-<path fill="#839fa9" d="M702 310L746 290 801 282 820 241 849 247 853 214 885 222 913 287 965 310 1032 310 1071 264 1082 230 1103 231 1119 165 1144 171 1170 135 1200 138V310Z"/>
-<path d="M705 262Q884 180 1190 229M782 275Q955 205 1180 244" stroke="#eff2e8" opacity=".65" fill="none" stroke-width="5"/>
-<path fill="#536f7b" d="M788 310L837 284 885 279 889 297 909 310M1052 310L1089 288 1091 264 1143 261 1158 206 1191 198 1200 170V310Z"/>
-</svg>
-<header><div class="top"><strong>来自深渊　/　探窟资料</strong><a id="return" href="七层探窟手记.html">返回七层探窟手记</a></div>
-<h1>设定对照</h1>
-<p>从一层或一个名字查起，看看原作写到了哪里，游戏又改了哪些地方。</p>
-<small>含后续情节。正文可离线看，打开出处需要联网。</small></header></div>
+<body id="top">
+<div class="morning"><header><div class="top">
+<a class="wordmark" href="七层探窟手记.html">来自深渊 Wiki</a>
+<a id="return" href="七层探窟手记.html">返回 Wiki</a></div></header></div>
+<nav class="tabs" aria-label="常用页面"><div><a href="七层探窟手记.html">首页</a>
+<a href="七层探窟手记.html#tutorial">教程</a><a href="七层探窟手记.html#recipes">配方</a>
+<a href="七层探窟手记.html#changelog">更新日志</a><a aria-current="page" href="#top">设定对照</a></div></nav>
 <main>
-<section aria-labelledby="layerTitle"><h2 id="layerTitle">按深界查阅</h2>
+<h1>设定对照</h1>
+<p>本页按地层和名称对照《来自深渊》的原作资料与模组设定。引用范围包括出版方资料、动画官网、访谈及读者整理。未能直接核实的细节标为“细节待核”。</p>
+<p class="small">涉及原作后续情节。资料摘要可离线查阅，访问外部来源需要联网。</p>
+<section aria-labelledby="layerTitle"><h2 id="layerTitle">七层地理</h2>
 <div id="choose"></div><div id="summary"></div></section>
 <section id="index"><h2>查找条目</h2>
 <div id="inputs">
@@ -229,15 +235,15 @@ dl{grid-template-columns:1fr;padding:12px;gap:0}dt{font-weight:600}dd{margin-bot
 <label>资源种类<select id="kind"><option value="">全部种类</option></select></label>
 <label>核对结论<select id="state"><option value="">全部结论</option><option value="basis">原作有据</option><option value="game">游戏设计</option><option value="todo">细节待核</option><option value="old">旧档兼容</option><option value="rare">取得受限</option></select></label>
 <button id="clear">清空条件</button></div>
-<p class="small">“原作有据”只说明题材能找到出处。点开条目可看具体改编。未查到依据的部分仍有待核实。</p>
-<div id="hits" class="bar"><a id="backToEntry" hidden href="七层探窟手记.html">回到手记</a><strong id="count" role="status"></strong><a id="jump" href="#refs">阅读核对笔记</a></div>
+<p class="small">“原作有据”表示该题材有可查的出处。分布、数值与操作方法可能经过改编，详见各条目的“与原作的差别”。</p>
+<div id="hits" class="bar"><a id="backToEntry" hidden href="七层探窟手记.html">返回条目</a><strong id="count" role="status"></strong><a id="jump" href="#refs">阅读核对笔记</a></div>
 <div id="list"></div>
 <div class="pager" id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
 <details id="refs"><summary id="refTitle">核对笔记与出处</summary><div id="notes"></div></details>
 <p class="small" id="scope"></p>
 <noscript>请在浏览器中允许本地脚本，以便查看随页面保存的资料。</noscript>
 </section></main>
-<footer><a href="七层探窟手记.html">七层探窟手记</a><small>来自深渊 · 非官方同人模组</small><a href="#top">回到页首 ↑</a></footer>
+<footer><a href="七层探窟手记.html">Wiki 首页</a><small>来自深渊 · 非官方同人模组</small><a href="#top">回到页首 ↑</a></footer>
 <script id="data" type="application/json">__PAYLOAD__</script>
 <script>
 'use strict';
@@ -316,10 +322,10 @@ function record(i){
   const [type,id,name,en,zone,disabled,rule,source,confidence,refs,delta,file,version,,verdict]=r;
   const label = labels[verdict];
   const findings = {
-    '模组设计':'这项内容是为游戏设计的，暂未找到直接依据。',
-    '旧版兼容':'为读取老存档保留。查当前玩法时可以跳过。',
+    '模组设计':'模组原创设定，尚未找到直接对应的原作记载。',
+    '旧版兼容':'仅为兼容旧存档保留。',
     '题材对应，机制改编':'原作有相关记载。游戏里的操作和数值经过改编。',
-    '二手资料，机制改编':'目前能查到的是读者整理。细节还待原文核对。',
+    '二手资料，机制改编':'依据读者整理，尚待原文核对。',
     '仅有检索线索':'目前只找到一条检索线索，物种和栖息地还有待核实。'
   };
   const usage = version==='基础数据' ? stateText[disabled] : stateText[disabled]+' · '+version;
@@ -341,8 +347,8 @@ function draw(){
   el('count').textContent = '资源记录 '+matches.length.toLocaleString('zh-CN')+' 条';
   el('list').innerHTML = subset.length ? subset.map(record).join('') :
     '<div style="padding:16px">'+(matchesNotes.length ?
-       '登记表里没有匹配条目。下方核对笔记中有相关内容。' :
-       '没有匹配的记录。试试只输入名称的一部分，或清空筛选条件。')+'</div>';
+       '仅在下方的核对笔记中找到匹配内容。' :
+       '未找到匹配项。可缩短检索词或清空筛选条件。')+'</div>';
   el('pager').hidden = pages<=1;
   el('prev').disabled = page===0;
   el('next').disabled = page+1>=pages;
@@ -356,14 +362,14 @@ function locationInfo(z){
   el('summary').innerHTML = layer ?
     '<div class="note"><h3>'+esc(layer[0])+' · '+esc(layer[1])+
     '</h3><div class="pair"><div><strong>原作资料</strong><p>'+layer[2]+
-    '</p></div><div><strong>游戏里的取舍</strong><p>'+layer[3]+'</p></div></div></div>' :
-    '<div class="small">点一个深界看原作环境和模组差别，再点一次返回全部。原作深度以米计，游戏每层高 96 格。</div>';
+    '</p></div><div><strong>模组设定</strong><p>'+layer[3]+'</p></div></div></div>' :
+    '<div class="small">选择一层可查看原作环境和游戏内的对应设定，再次选择则显示全部。原作深度以米计，游戏中每层高96格。</div>';
 }
 function refresh(pin=null){
   const z=el('zone').value;
   if(!Array.isArray(pin)) {
     el('backToEntry').hidden=true;
-    el('return').textContent='返回七层探窟手记';
+    el('return').textContent='返回 Wiki';
     el('return').setAttribute('href',homeURL);
   }
   [matches,matchesNotes] = collect(el('term').value,z,el('kind').value,el('state').value);
@@ -402,8 +408,8 @@ el('zone').add(new Option('通用或未分层','*'));
 const categories=Array.from(new Set(rows.map(r=>r[0])));
 for(const kind of categories)el('kind').add(new Option(kind,kind));
 el('count').tabIndex=-1;
-el('scope').textContent='这份清单有 '+rows.length.toLocaleString('zh-CN')+
-  ' 条登记记录。方块、同名物品、配方、解锁和掉落分别列出，表内总数不能用来衡量玩法数量。';
+el('scope').textContent='本表共 '+rows.length.toLocaleString('zh-CN')+
+  ' 条记录。方块、对应的物品、配方、解锁条件及掉落物分项统计。';
 el('prev').onclick=()=>turn(-1);
 el('next').onclick=()=>turn(1);
 el('jump').onclick=()=>{el('refs').open=true;};
@@ -419,18 +425,20 @@ el('term').oninput=refresh;
 // works from the extracted offline pack as well as on GitHub Pages.
 const homeURL = el('return').getAttribute('href');
 function openEntry(fragment){
-  const path = /^#(life|finds)\/([a-z0-9_]+)$/.exec(fragment);
+  const path = /^#(life|finds|blocks|items)\/([a-z0-9_]+)$/.exec(fragment);
   if(!path || (path[1]==='finds' && !relics.includes(path[2])))return false;
-  const kind = path[1]==='life' ? '生物' : '物品';
-  const item = rows.find(r=>r[0]===kind && r[1]==='deepwell:'+path[2] && r[5]==='否');
-  if(!item)return false;
+  const name={life:'生物', finds:'遗物', blocks:'方块', items:'物品'}[path[1]];
+  const kind=path[1]==='finds'?'物品':path[1]==='items' && path[2]==='brush'?'旧版附加物品':name;
+  const item=rows.find(r=>r[0]===kind && r[1]==='deepwell:'+path[2] &&
+      (r[5]==='否' || (kind!=='生物' && r[5]==='限制取得')));
+  if(!item || (path[1]==='items' && rows.some(r=>r[0]==='方块' && r[1]===item[1])))return false;
   el('term').value=item[2];
   el('kind').value=kind;
   el('state').value=el('zone').value='';
   el('return').setAttribute('href',homeURL+fragment);
-  el('return').textContent='回到七层探窟手记';
+  el('return').textContent='返回 Wiki';
   el('backToEntry').setAttribute('href',homeURL+fragment);
-  el('backToEntry').textContent='← 回到'+(path[1]==='life'?'生物志':'遗物图鉴')+' · '+item[2];
+  el('backToEntry').textContent='← '+name+' · '+item[2];
   el('backToEntry').hidden=false;
   refresh(item);
   if(rows[matches[0]]!==item)return false;
@@ -456,7 +464,8 @@ def build():
         r"\[第 (\d+) 卷\]\((https://www\.takeshobo\.co\.jp/book/[^)]+)\)",REVIEW.read_text("utf8"))}
     payload = json.dumps(dict(levels=levels,notes=notes,rows=rows,roman=ROMAN,terms=TERMS,relics=RELICS,volumes=volumes),
                          ensure_ascii=False,separators=(",",":")).replace("<",r"\u003c")
-    page = PAGE.replace("__PAYLOAD__",payload)
+    cover = base64.b64encode((ROOT/"wiki-src/art/rim.jpg").read_bytes()).decode("ascii")
+    page = PAGE.replace("__RIM__",cover).replace("__PAYLOAD__",payload)
     if page.count("</script>") != 2 or len(notes) < 7:
         raise ValueError("Malformed offline index")
     print(f"{len(levels)} layers, {len(notes)} notes, {len(rows)} resource records")

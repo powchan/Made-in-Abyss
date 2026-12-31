@@ -1,11 +1,11 @@
 <details id="provisions">
-  <summary>照着拿材料　·　一个人的行前单</summary>
+  <summary>材料清单（单人）</summary>
   <div class="packing">
-    <label for="tripTarget">这趟想做什么</label>
+    <label for="tripTarget">制作目标</label>
     <select id="tripTarget">
-      <option value="0">第一次下井，回家鉴定太阳玉</option>
-      <option value="1">再多做一个探窟测线盘</option>
-      <option value="2">一直备到五层，做自己的白笛</option>
+      <option value="0">首次探窟并鉴定太阳玉</option>
+      <option value="1">增加探窟测线盘</option>
+      <option value="2">包括测线盘和白笛</option>
     </select>
     <div class="have">
       <label><input id="ownBrush" type="checkbox">自带刷子</label>
@@ -13,13 +13,13 @@
       <label><input id="makeCompasses" type="checkbox">用铁锭做指南针</label>
     </div>
     <div id="packNote" aria-live="polite" aria-atomic="true">
-      <h4>从家里拿</h4>
+      <h4>主世界材料</h4>
       <ul id="rawPack"></ul>
       <p id="tableBill"></p>
-      <h4>在井下找</h4>
+      <h4>深渊材料</h4>
       <ul id="localPack"></ul>
       <p id="whyPack"></p>
     </div>
-    <p class="packFine">清单按单人算。另带铁镐、照明、食物和铺路的方块。绳子看地形带，家里要有能用的工作台。</p>
+    <p class="packFine">仅统计所选工具的配方材料。另需工作台、铁镐、食物、照明、探窟绳和搭桥用的方块。</p>
   </div>
 </details>

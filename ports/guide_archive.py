@@ -120,7 +120,19 @@ def check_bundle():
         if revision_ids is None:revision_ids=versions
         checked(versions==revision_ids,name+' inconsistent change history')
         links = {v['file']:v['sha'] for group in nav['catalog'].values() for v in group.values()}
-        checked(links==expected and indexed[name].links.count('入门手册.pdf')==2,name+' downloads')
+        checked(links==expected and indexed[name].links.count('入门手册.pdf')==3,name+' downloads')
+        # Hash routes are resolved by the reader. Validate the category as well as the ID.
+        for group, key in re.findall(r'<section class="(animal|find)" id="entry-([a-z0-9_]+)"', pages[name]):
+            indexed[name].ids.add(('life/' if group=='animal' else 'finds/')+key)
+        registry=nav.get('register',{})
+        if name==PAGES[1]:
+            checked(len(registry)==708,'Incomplete item and block index')
+        for key, record in registry.items():
+            checked(record[0] in ('items','blocks') and re.fullmatch(r'[a-z0-9_]+',key),'Bad index entry')
+            indexed[name].ids.add(record[0]+'/'+key)
+        for key, record in registry.items():
+            for target in record[6]+nav['loot'].get(key,[]):
+                checked(target in indexed[name].ids, 'Unknown article '+target+' for '+key)
     links = {k:v.links for k,v in indexed.items()}
     for name in DOCS:
         if name.endswith('.md'):

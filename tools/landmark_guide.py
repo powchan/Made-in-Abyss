@@ -14,7 +14,8 @@ from html import escape
 from pathlib import Path
 
 import canon_index
-from guide import packing
+from guide import packing, layout, reference
+from guide.catalogue import catalogue
 from guide.sightings import LOOKOUTS
 from guide.names import RELICS, TERMS
 from guide.changes import history_for
@@ -223,6 +224,7 @@ class Book:
         self.recipes = recipe_data()
         self.photos = set()
         self.assets = set()
+        self.registry, self.drops = ({}, {}) if short else catalogue(canon_index.read_rows(), self.asset)
         self.sections = SHORT if short else tuple(BOOK)
         self.home = "index.html" if web else "七层探窟手记.html"
         self.primer = "primer.html" if web else "入门手册.html"
@@ -240,7 +242,7 @@ class Book:
         hint = " · ".join(display)
         hint = f'<span>{escape(hint)}</span>' if hint and hint != label else ""
         return (f'<div class="noteLink">{hint}<a href="{self.canon}#{anchor}" '
-                f'aria-label="查看{escape(label)}的出处与改编">出处与改编 →</a></div>')
+                f'aria-label="查看{escape(label)}的出处与改编">出处与改编</a></div>')
 
     @staticmethod
     def aliases(key):
@@ -274,7 +276,7 @@ class Book:
 
     def inline(self,text):
         body=re.sub(r"\*\*(.+?)\*\*",r"<strong>\1</strong>",escape(text))
-        return re.sub(r"\[\[(\w+(?:/\w+)?)\|(.+?)\]\]",lambda m:f'<a href="{self.url(m[1])}">{m[2]}</a>',body)
+        return re.sub(r"\[\[(\w+(?:/[\w.-]+)?)\|(.+?)\]\]",lambda m:f'<a href="{self.url(m[1])}">{m[2]}</a>',body)
 
     def strip(self,text):
         photos=[]
@@ -308,7 +310,7 @@ class Book:
         return f"""<div class="recordBar" data-ledger="{chapter}">
 <label><input type="checkbox" data-pending="{chapter}"> {label}</label>
 <span role="status" aria-live="polite"></span></div>
-<p class="allMarked" id="{chapter}-complete" hidden>这一页都记下了。取消上面的筛选，就能翻看之前的记录。</p>"""
+<p class="allMarked" id="{chapter}-complete" hidden>本组已全部记录。取消筛选可查看全部条目。</p>"""
 
     @staticmethod
     def mark(chapter, key, label, name):
@@ -321,18 +323,23 @@ class Book:
         sequence=code.split("JOURNAL=List.of(")[1].split(");")[0]
         if tuple(re.sub(r"\s+","",sequence).lower().split(","))!=RELICS:
             raise ValueError("Appraisal order changed")
-        blocks=[self.record_bar('finds','只看还没鉴定的')]
+        blocks=[self.record_bar('finds','只显示未鉴定的遗物')]
         for i,key in enumerate(RELICS):
             grade=GRADES[i]
-            if not re.search(r"\b"+key.upper()+r"\(\d+,\s*"+str(grade)+",",code):
+            match=re.search(r"\b"+key.upper()+r"\(\d+,\s*"+str(grade)+r",\s*(\d+)\)",code)
+            if not match:
                 raise ValueError("Relic grade changed for "+key)
+            cooldown=f'　基础冷却时间{match[1]}秒' if int(match[1]) else ""
             if i%2==0:
                 blocks.append('<h3 data-relic-pair><a href="#'+LAYERS[i//2]+'">'+ROMAN[i//2]+'　'+NAMES[i//2]+'</a></h3>')
             crest="日纹" if i%2==0 else "月纹"
-            price=" · 可献" if grade<=1 else ""
-            blocks.append(f"""<div class="find" id="entry-{key}" data-terms="{self.aliases(key)}">{self.icon(key)}<div><h4>{LANG['item.deepwell.'+key]}</h4>
-<span>{crest} · {LANG['deepwell.grade.'+str(grade)]}{price}</span>
-<p>{escape(LANG['item.deepwell.'+key+'.tip'])}</p><div class="recordLine">{self.source_link('finds',key,LANG['item.deepwell.'+key])}{self.mark('finds',key,'已鉴定',LANG['item.deepwell.'+key])}</div></div></div>""")
+            price='　<a href="#climb/offerings">可用于返程</a>' if grade<=1 else ""
+            label=LANG['item.deepwell.'+key]
+            blocks.append(f"""<section class="find" id="entry-{key}" data-terms="{self.aliases(key)}">{self.icon(key)}
+<div><h4><a href="#finds/{key}">{label}</a></h4>
+<span>{crest}　{LANG['deepwell.grade.'+str(grade)]}{cooldown}{price}</span>
+<p>{self.inline(reference.EFFECTS[key])}</p><div class="recordLine"><a href="#items/{key}">物品资料</a>
+{self.source_link('finds',key,label)}{self.mark('finds',key,'已鉴定',label)}</div></div></section>""")
         return "".join(blocks)
 
     def specimen(self,key,label):
@@ -355,12 +362,13 @@ class Book:
             raise ValueError("Review active encounters")
         buttons='<button data-zone="" aria-pressed="true">全部</button>'+"".join(
             f'<button type="button" data-zone="{i+1}" aria-pressed="false">{x}</button>' for i,x in enumerate(ROMAN))
-        out=['<div class="filter" id="zones" aria-label="按出没层筛选">'+buttons+'</div>']
-        out.append(self.record_bar('life','只看还没见过的'))
-        out.append('<nav class="plateGrid" aria-label="看外形找生物" data-portraits></nav>')
+        out=['<h3 id="life/entries" data-stop="entries" data-terms="图鉴 生物列表" tabindex="-1"><a href="#life/entries">生物列表</a></h3>',
+             '<div class="filter" id="zones" aria-label="按出没层筛选">'+buttons+'</div>']
+        out.append(self.record_bar('life','只显示未观察的生物'))
+        out.append('<nav class="plateGrid" aria-label="生物图鉴" data-portraits></nav>')
         for row in sorted(rows,key=lambda r:(r[-2],r[1])):
             key=row[1].split(":")[1]
-            verified="资料待核" if row[-1]=="todo" else "题材有据"
+            verified="原作资料待核" if row[-1]=="todo" else ""
             if key=="sea_edusan":
                 verified="俗称有据，分布待核"
             if key=="fault_neritantan":
@@ -369,67 +377,36 @@ class Book:
                 verified="吃法有据，分布待核"
             if key in ("goblets_springfish","vortex_tidebird"):
                 verified="种名待核，外形改编"
-            note=row[6].split(" · ")[-1]
-            destination,place,how=LOOKOUTS[key]
+            destination,place,where,how=LOOKOUTS[key]
             layer=destination.partition("/")[0]
             if str(LAYERS.index(layer)+1) not in row[-2]:
                 raise ValueError("Observation route differs from habitat "+key)
-            route=f'<a href="#{destination}" title="打开{NAMES[LAYERS.index(layer)]}的路线">{escape(place)} ↗</a>'
-            if key=="goblets_kuongatari":
-                route+='<span>　</span><a href="#city/towers">六层的尽头大草原 ↗</a>'
+            route=f'<a href="#{destination}">{escape(place)}</a>'
+            areas="、".join(f'<a href="#{k}">{NAMES[i]}</a>' for i,k in enumerate(LAYERS) if str(i+1) in row[-2])
+            if verified:
+                areas+="　"+verified
             out.append(f"""<section class="animal" id="entry-{key}" data-layers="{row[-2]}" data-terms="{self.aliases(key)}">
-{self.specimen(key,row[2])}<span>{escape(row[4])}　·　{verified}</span>
-<h3>{escape(row[2])}<small lang="en">{escape(row[3])}</small></h3>
-<p class="onTrail">{route}　{escape(how)}</p>
-<p>{escape(note)}</p><div class="recordLine">{self.source_link('life',key,row[2])}
-{self.mark('life',key,'已观察',row[2])}</div></section>""")
-        return "".join(out)+f'<p><a href="{self.canon}">对照原作出处和旧图鉴位 →</a></p>'
-
-    def changelog(self):
-        rows=history_for(VERSION)
-        headings=[]
-        updates=[]
-        for i,row in enumerate(rows):
-            version=row.version
-            key="changelog/"+version
-            number=version.partition("-beta.")[2]
-            short="Beta "+number if number else version
-            terms=escape(f"v{version} {short.replace(' ', '')} {row.topic} {row.title}")
-            title=escape(row.title)
-            headings.append(f'<a href="#{key}"><b>{short}</b><span>{escape(row.topic)}</span></a>')
-            details="".join(f"<li>{self.inline(detail)}</li>" for detail in row.details)
-            label='<span class="latestNote">本版</span>' if not i else ""
-            updates.append(f"""<h3 class="revision" id="{key}" data-release="{version}" data-terms="{terms}" tabindex="-1">
-<a href="#{key}"><span class="issue">v{version}</span> {title}</a>{label}
-<time datetime="{row.day}">{row.day.replace("-", ".")}</time></h3>
-<div class="changes"><p>{self.inline(row.opening)}</p>
-<ul>{details}</ul>
-<p class="migration"><strong>接着玩旧档</strong>　{self.inline(row.upgrade)}</p>
-<a class="backList" href="#changelog">回到版本目录 ↑</a></div>""")
-        return ('<nav class="revisionMap" aria-label="按版本查看更新">'+"".join(headings)+
-                '</nav><p class="dateNote">按北京时间列出发布日期，玩法链接都通往当前版。</p>'+
-                "".join(updates))
+{self.specimen(key,row[2])}
+<h3><a href="#life/{key}">{escape(row[2])}</a><small lang="en">{escape(row[3])}</small></h3>
+<p class="habitat">{areas}</p><p><b>分布</b>　{self.inline(where)}</p>
+<p><b>行为</b>　{self.inline(how)}</p><div class="recordLine"><span class="onTrail">地点　{route}</span>
+{self.source_link('life',key,row[2])}{self.mark('life',key,'已观察',row[2])}</div></section>""")
+        return "".join(out)+f'<p><a href="{self.canon}">原作资料与旧版生物</a></p>'
 
     def special(self,word):
         if word=="changes":
-            return self.changelog()
+            return layout.release_notes(self, history_for(VERSION))
         if word=="finds":
             return self.list_finds()
         if word=="life":
             return self.list_life()
         if word=="packages":
             return self.selector()
-        if word=="flight":
-            return """<table><caption>每次放飞前，看看头顶够不够高</caption>
-<thead><tr><th>出发层</th><th>上方空气</th><th>最多寄出</th><th>约需</th></tr></thead>
-<tbody>"""+''.join(f'<tr><th>{ROMAN[i]}</th><td>{h} 格</td><td>{c} 件</td><td>{10*(i+1)} 秒</td></tr>'
-                for i,(h,c) in enumerate(zip([6,6,9,12,15,24,24],[16,16,8,4,2,1,1])))+'</tbody></table>'
-        if word=="symptoms":
-            return '<div class="strains">'+"".join(f'<a href="{self.url(layer)}"><b>{ROMAN[i]}　{NAMES[i]}</b>'
-                f'<span>{LANG["deepwell.curse."+layer].split(" · ")[-1]}</span></a>' for i,layer in enumerate(LAYERS))+'</div>'
+        if word in ("items","blocks"):
+            return layout.register(word)
         if word in ("recipes","estimate","cutaway","packing"):
             return read_asset(word+".html")
-        raise KeyError(word)
+        return reference.render(self, word, LANG, GRADES)
 
     def chapter(self,key):
         tag,title,words=BOOK[key]
@@ -464,10 +441,6 @@ class Book:
             elif mark=="? ":
                 body.append('<div class="formulae">'+"".join(self.recipe(x) for x in text.split())+'</div>')
             elif mark=="~ ":
-                if text=="life":
-                    intro=body[0]
-                    how='<summary>怎么做生物志，在游戏里记一笔？</summary>'
-                    body=[intro,'<details class="fieldSteps">'+how+''.join(body[1:])+'</details>']
                 body.append(self.special(text))
             elif mark in ("> ","! "):
                 body.append('<div class="'+('danger' if mark=="! " else 'aside')+'">'+self.inline(text)+'</div>')
@@ -478,81 +451,27 @@ class Book:
             elif line:
                 body.append("<p>"+self.inline(line)+"</p>")
         if listing:body.append("</ol>")
-        intro=tag
-        if key in LAYERS:
-            i=LAYERS.index(key)
-            intro=f'{ROMAN[i]}　{tag}　/　Y {287-96*i} 至 {192-96*i}'
-            body.insert(1,f'<div class="pair" title="测线盘，副手留空"><span>站直用盘<b>{LANG["deepwell.land."+key]}</b></span>'
-                          f'<span>潜行用盘<b>{LANG["deepwell.route."+key]}</b></span></div>')
-        if stops:
-            body.insert(2,'<nav class="detours" aria-label="本层可以做的事">' + "".join(
-                f'<a href="#{dest}">{escape(label)} <span>↓</span></a>' for dest,label in stops)+'</nav>')
-        after={"kit":"rim","rim":"forest","forest":"fault","fault":"goblets","goblets":"sea","sea":"city","city":"vortex",
-               "vortex":"climb","cutaway":"rim","finds":"climb","post":"city","climb":"post","life":"finds","recipes":"finds","install":"kit","changelog":"install"}[key]
-        if self.short and key=="rim":after="climb"
-        if self.short and key=="climb":after="forest"
-        following=BOOK[after][0]
-        return f"""<article class="leaf" id="{key}" data-page="{key}" tabindex="-1">
-<div class="eyebrow">{intro}</div><h2>{title}</h2>{''.join(body)}
-<div class="pager"><a href="#home">↑ 回到目录</a><a href="{self.url(after)}">接着看 · {following} →</a></div>
-</article>"""
+        return layout.chapter(self, key, title, body, stops, LANG)
 
     def selector(self):
         if not self.matrix:
             return f'<p><a href="{TAG}">下载最新版</a></p>'
-        note=('这里的链接直接下载本次发布的 JAR。' if self.web else
+        note=('选择版本与加载器后可下载对应的JAR文件。' if self.web else
               '请先完整解压。按钮会打开同一目录下「安装包」里的本地文件。')
-        extra=(f'<a href="{DOWNLOAD}Made-in-Abyss-{VERSION}-Guide.zip">下载完整离线包 ↗</a>' if self.web else
-               f'<a href="{TAG}">到发布页核对版本 ↗</a>')
+        extra=(f'<a href="{DOWNLOAD}Made-in-Abyss-{VERSION}-Guide.zip">下载离线 Wiki 和安装包</a>' if self.web else
+               f'<a href="{TAG}">查看最新发布页</a>')
         return f"""<div class="tools" id="picker"><div class="line">
-<label>游戏小版本<select id="game"><option value="">选 Minecraft Java 版</option></select></label>
-<label>加载器<select id="loader" disabled><option>先选游戏版本</option></select></label>
+<label>游戏小版本<select id="game"><option value="">选择 Minecraft 版本</option></select></label>
+<label>加载器<select id="loader" disabled><option>请选择游戏版本</option></select></label>
 </div><p class="muted" id="note" aria-live="polite">{note}</p>
 <div id="artifact" hidden><h3 id="selection"></h3><p id="depends"></p>
-<a class="action" id="jar">下载这一个 JAR</a><p><code id="filename"></code></p>
+<a class="action" id="jar">下载模组</a><p><code id="filename"></code></p>
 <label>SHA-256 <input id="digest" readonly spellcheck="false"></label>
 <button class="low" type="button" id="copy">复制校验值</button><span role="status" id="copied"></span></div>
 <noscript>按文件名选与你的游戏小版本和加载器相同的 JAR。</noscript></div>
-<p>同一实例只选一个 JAR。比如 1.21 和 1.21.1 要分开选。1.20.5 和 1.21.2 只提供 Fabric 包。{extra}</p>
-<p>想边玩边翻，可以把<a href="{self.printable}">32 页图解手册（PDF）</a>存到手机上。</p>
-<p class="muted">本页对应 v{VERSION}。升级前可以先看<a href="#changelog">更新日志</a>，校验表在<a href="{TAG}">最新发布页 ↗</a>。</p>"""
-
-    def menu(self):
-        def entry(key):
-            return f'<a href="#{key}" data-nav="{key}">'+BOOK[key][0]+'</a>'
-        tools=['climb','post','finds','life','recipes']
-        lead=entry("install")+entry("changelog")+entry("kit")+(entry("cutaway") if not self.short else "")
-        return (f'<a class="cap" href="#home" data-nav="home">探窟目录</a>{lead}<span>下潜</span>'+
-                "".join(f'<a href="#{k}" data-nav="{k}"><i>{ROMAN[i]}</i>{NAMES[i]}<b data-done="{k}"></b></a>'
-                        for i,k in enumerate(LAYERS) if k in self.sections)+
-                '<span>随手查</span>'+"".join(entry(k) for k in tools if k in self.sections)+
-                f'<a href="{self.canon}">设定对照 ↗</a><a href="{self.url("handbook")}">'+
-                ('七层完整 Wiki' if self.short else '入门手册')+' ↗</a>')
-
-    def pick_walk(self):
-        trips = [
-            ("rim/wind","stone_lamp_hat","去风车下坐缆车","从星纹门出发"),
-            ("rim/nest","hammerbeak_quill","跟锤嘴鸟找巢","带一粒金子"),
-            ("rim/kitchen","riko_soup","亲手煮莉可汤","瀑布边有口锅"),
-            ("sea/fish","kelp_bait","冰钓泥草鲳","拿好钓竿和饵"),
-            ("city/map","village_map","画出生骸村","把纸递给村民"),
-            ("vortex/care","field_dressing","去岩棚接同伴","循着鸟影走"),
-        ]
-        links="".join(f'<a href="{self.url(step)}">{self.icon(icon)}<span><b>{name}</b><small>{tip}</small></span></a>'
-                      for step,icon,name,tip in trips[:3 if self.short else 6])
-        return '<nav class="daybook wrap" aria-label="选一趟短途探窟"><h2>今天想做什么？</h2><div>'+links+'</div></nav>'
-
-    def home_links(self):
-        cards = []
-        for i,key in enumerate(LAYERS):
-            if self.short and i>0:
-                break
-            cards.append(f"""<a class="depth" data-layer="{i}" href="{self.url(key)}">
-<b>{ROMAN[i]}</b><div><strong>{NAMES[i]}</strong><small>{SUBJECT[key]}</small></div>
-<span>Y {287-96*i} ～ {192-96*i}</span><em>↗</em></a>""")
-        if self.short:
-            cards.append(f'<a class="all" href="{self.url("forest")}">下一趟去倒悬林，打开七层完整 Wiki →</a>')
-        return "".join(cards)
+<p>一个实例只安装1个JAR文件。1.21与1.21.1分别提供安装包。1.20.5和1.21.2仅支持Fabric。{extra}</p>
+<p>另有<a href="{self.printable}">32 页图解手册（PDF）</a>可供下载。</p>
+<p class="muted">本页对应 v{VERSION}。各版本的改动见<a href="#changelog">更新日志</a>，文件校验值可在<a href="{TAG}">最新发布页</a>下载。</p>"""
 
     def build(self):
         directory=WEB if self.web else DEST
@@ -565,27 +484,23 @@ class Book:
                "names":NAMES,"ids":LAYERS,"roman":ROMAN,"packing":packing.build(self.recipes)}
         if not self.short:
             modes["cutaway"]=cutaway_data(self.matrix)
-        tab=("入门手册" if self.short else "探窟 Wiki")
+            modes["register"]=self.registry
+            modes["loot"]=self.drops
+        tab=("入门手册" if self.short else "Wiki")
         values={
           "title":tab, "version":VERSION, "tag":TAG,
-          "caption":"探窟入门手册" if self.short else "七层探窟手记",
-          "subtitle":"先走到吊篮底，带一颗太阳玉回家。" if self.short else "从奥斯的第一根绳，到尽头之漩的回程路。",
           "cover":self.asset(ROOT/"wiki-src/art/rim.jpg"),
-          "map":self.asset(ROOT/"wiki-src/art/descent.jpg"),
-          "brand":self.icon("red_whistle"),"compass":self.icon("star_compass"),
-          "note":self.icon("field_journal"),"recorder":self.icon("ghost_seek"),
-          "other":self.url("handbook"),"pdf":self.printable,"canon":self.canon,
-          "othername":"七层完整 Wiki" if self.short else "入门手册",
+          "brand":self.icon("red_whistle"),"other":self.url("handbook"),"pdf":self.printable,"canon":self.canon,
+          "othername":"完整 Wiki" if self.short else "入门手册",
           "download":TAG if self.web else "#install",
-          "button":"下载<span>最新版</span>" if self.web else "选包<span>与安装</span>",
-          "quick":self.url("recipes"),"life":self.url("life"),
-          "daybook":self.pick_walk(),"steps":self.home_links(),"toc":self.menu(),
-          "findroute":("从街道尽头的木桥下去，到了吊篮往左拐。另一头的水车和树洞，等手里有了太阳玉再慢慢逛。"
-                       if self.short else "第一次下井，先从木桥尽头的绳子下去。有了测线盘，再把副手腾空，站直找主地标，潜行找另一条路。"),
-          "form":"先下到吊篮" if self.short else "七层怎么走",
-          "intro":"" if self.short else read_asset("depth.html"),
+          "button":"下载最新版" if self.web else "安装包",
+          "tutorial":self.url("tutorial"),"quick":self.url("recipes"),"life":self.url("life"),
+          "toc":layout.sidebar(self),
+          "front":layout.front(self, history_for(VERSION), MEDIA, "" if self.short else read_asset("depth.html"), TAG),
           "all":"".join(self.chapter(k) for k in self.sections),
-          "data":js_data(modes),"styles":read_asset("journal.css"),"script":read_asset("read.js")+("" if self.short else "\n"+read_asset("cutaway.js")),
+          "data":js_data(modes),
+          "styles":':root{--tile:url("'+self.asset(ART/"textures/block/rim_bricks.png")+'")}\n'+':root{--rock:url("'+self.asset(ART/"textures/block/fault_crag.png")+'")}\n'+read_asset("journal.css"),
+          "script":read_asset("read.js")+("" if self.short else "\n"+read_asset("cutaway.js")),
         }
         if not self.short and set(CAPTURES["captures"])!=self.photos:
             raise ValueError("Photo selection and guide have diverged")

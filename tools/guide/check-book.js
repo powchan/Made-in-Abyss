@@ -44,13 +44,15 @@ window.addEventListener('load', () => {
     }
     const allIds = a('[id]').map(n=>n.id);
     test(allIds.length === new Set(allIds).size,'duplicate id');
+    for (const el of a('.animal,.find')) allIds.push(el.closest('article').id+'/'+el.id.slice(6));
+    for (const [key,row] of Object.entries(data.register || {})) allIds.push(row[0]+'/'+key);
     for (const el of a('a[href^="#"]')) test(allIds.includes(el.hash.slice(1)),'missing local '+el.hash);
     for (const id of ['home',...data.chapters]) {
       show(id);
       width(id);
       if (id !== 'home') {
         test(q('.toc [aria-current]')?.dataset.nav===id,'nav '+id);
-        test(q('.crumbs').getBoundingClientRect().top>=q('.head').offsetHeight,'crumbs '+id);
+        test(q('.crumbs').getBoundingClientRect().top>=q('.bar').offsetHeight,'crumbs '+id);
       }
     }
     const historyItems=a('#changelog h3[data-release]');
@@ -60,9 +62,9 @@ window.addEventListener('load', () => {
     test(active===data.version && q('.latestNote')?.parentElement===historyItems[0] &&
          a('.latestNote').length===1 && new Set(versions).size===versions.length,'current release');
     test(dates.every((s,i)=>!Number.isNaN(Date.parse(s)) && (!i || s<=dates[i-1])),'release dates');
-    test(q('.stamp').hash==='#changelog' && q('.tabs a[href="#changelog"]') &&
+    test(q('.edition a').hash==='#changelog/'+active && q('.notices a').hash==='#changelog/'+active && q('.tabs a[href="#changelog"]') &&
          q('#install a[href="#changelog"]') && q('.toc [data-nav="changelog"]'),'release links');
-    test(a('.revisionMap a').length===versions.length,'release index');
+    test(a('.revisionMap tbody tr').length===versions.length && a('.notices li').length===versions.length,'release index');
     for (const heading of historyItems) {
       const id=heading.id, version=heading.dataset.release;
       const nav=q('.revisionMap a[href="#'+id+'"]');
@@ -73,9 +75,9 @@ window.addEventListener('load', () => {
       show(id);
       const pos=heading.getBoundingClientRect();
       test(document.activeElement===heading && document.title.includes(version) &&
-           pos.top>=q('.head').offsetHeight-1 && pos.bottom<innerHeight,'history jump '+id);
+           pos.top>=q('.bar').offsetHeight-1 && pos.bottom<innerHeight,'history jump '+id);
       width(id);
-      for (const alias of [version,nav.querySelector('b').textContent]) {
+      for (const alias of [version,nav.textContent]) {
         q('.searchBtn').click();
         change('query',alias);
         const result=q('#results a[href="#'+id+'"]');
@@ -86,24 +88,69 @@ window.addEventListener('load', () => {
     }
     stats.releases=versions.length;
     stats.chapters = data.chapters.length;
-    const starts=a('.daybook a');
-    const choices=['rim/wind','rim/nest','rim/kitchen','sea/fish','city/map','vortex/care'];
-    test(starts.map(n=>n.hash.slice(1)).join(',')===choices.slice(0,stats.short?3:6).join(','),'six day trips');
+    test(a('.icons a').length===(stats.short?6:15),'portal entries');
+    test(a('.features img').length===2 && q('.lessons a[href="#rim/kitchen"]'),'linked articles and tutorials');
+    test(a('.depth').length===(stats.short?0:7),'layer shortcuts');
+    test(a('.shortcuts a').length===4,'new player shortcuts');
+    if (!stats.short) {
+      test(a('.infobox').length===7,'seven layer boxes');
+      test(a('#atlas .wikitable')[1].tBodies[0].rows.length===7,'rubbing chart');
+      test(a('#excavation .wikitable tbody tr').length===7,'appraisal chart');
+      test(a('#climb .wikitable')[0].tBodies[0].rows.length===7,'eligible relics');
+      for (const [chapter, expected, key] of [['items',227,'star_compass'],['blocks',481,'appraisal_bench']]) {
+        show(chapter);
+        const field=q('#'+chapter+' [data-term]');
+        const layer=q('#'+chapter+' [data-inlayer]');
+        const boxes=()=>a('#'+chapter+' .registerList a');
+        test(boxes().length===48,'first batch '+chapter);
+        const more=q('#'+chapter+' [data-nextset]');
+        for (let i=0; i<11 && !more.hidden;i++) more.click();
+        test(boxes().length===expected && more.hidden,'all '+chapter);
+        width('long list '+chapter);
+        layer.value='7'; layer.dispatchEvent(new Event('change'));
+        for (const el of boxes()) test(/[7*]/.test(data.register[el.hash.split('/')[1]][4]),'layer '+el.hash);
+        q('#'+chapter+' [data-reset]').click();
+        for (const keyword of [data.register[key][1],data.register[key][2],'deepwell:'+key]) {
+          field.value=keyword; field.dispatchEvent(new Event('input'));
+          test(boxes().some(el=>el.hash==='#'+chapter+'/'+key),'find '+keyword);
+        }
+        show(chapter+'/'+key);
+        test(q('#'+chapter+' .focusItem code').textContent==='deepwell:'+key &&
+             q('#'+chapter+' .focusItem [data-recipe="'+key+'"]'),'direct article '+key);
+        width('grid '+chapter);
+      }
+      show('items/echo_flake');
+      test(q('#items .focusItem a[href="#blocks/echo_ore"]'),'ore source');
+      test(q('#items .focusItem a[href$="#items/echo_flake"]').getAttribute('href')===document.body.dataset.canon+'#items/echo_flake',
+           'item to evidence');
+      test(q('#items .focusItem a[href="#excavation/bench"]'),'method');
+      show('blocks/gate');
+      test(q('#blocks .focusItem a[href="#climb/meter"]'),'gate');
+      show('items/brush');
+      test(q('#items .focusItem .itemMeta').textContent.includes('仅1.19系列'),'version-specific brush');
+      q('.searchBtn').click();
+      change('query','deepwell:prism');
+      test(q('#results a[href="#items/prism"]'),'global ID lookup');
+      q('#results a[href="#items/prism"]').click();
+      test(!q('#search').open && location.hash==='#items/prism','go to item');
+      test(q('#items .focusItem [data-recipe="black_whistle"] a[href="#items/black_whistle"]'),'ingredient to result');
+      test(q('#sea [data-recipe="black_whistle"] a[href="#items/prism"]'),'recipe to ingredient');
+    }
     const detours=a('.detours a'), stops=a('h3[data-stop]');
-    test(stops.length===(stats.short?5:14) && detours.length===stops.length,'detour count');
+    test(stops.length===(stats.short?27:93) && detours.length===stops.length,'detour count');
     for(const stop of stops) {
       const address=stop.id;
       test(detours.some(n=>n.hash==='#'+address) && stop.querySelector('a')?.hash==='#'+address,'link '+address);
       show(address);
       const rect=stop.getBoundingClientRect();
-      test(document.activeElement===stop && rect.top>=q('.head').offsetHeight-1 && rect.bottom<innerHeight,
+      test(document.activeElement===stop && rect.top>=q('.bar').offsetHeight-1 && rect.bottom<innerHeight,
            'stop focus or position '+address+' '+rect.top);
       test(document.title.startsWith(stop.textContent.trim()),'stop title '+address);
-      test(rect.top<=q('.head').offsetHeight+34,'previous section exposed '+address+' '+rect.top);
+      test(rect.top<=q('.bar').offsetHeight+34 || Math.ceil(scrollY+innerHeight)>=document.documentElement.scrollHeight,'previous section exposed '+address+' '+rect.top);
       if (innerWidth<=940) {
         const b=q('#openMenu');
         const before=window.scrollY;
-        test(!b.hidden && b.getBoundingClientRect().top>=0 && b.getBoundingClientRect().bottom<=q('.head').offsetHeight,
+        test(!b.hidden && b.getBoundingClientRect().top>=0 && b.getBoundingClientRect().bottom<=q('.bar').offsetHeight,
              'menu available at '+address);
         b.click();
         const selected=q('.toc [aria-current]');
@@ -189,26 +236,26 @@ window.addEventListener('load', () => {
     q('#picture .close').click();
     show('climb');
     const need=part=>test(q('#need').textContent.includes(part),'estimate '+part+' / '+q('#need').textContent);
-    need('还要用 2 件');
+    need('全队还需 2 件');
     change('people',3);
     change('paid',1);
-    need('还差 3 件');
+    need('缺少 3 件');
     change('from',6);
-    need('刚好够');
+    need('正好满足需求');
     change('from',5);
-    need('刚好够');
+    need('正好满足需求');
     change('paid',4);
     need('不能超过');
     change('paid',-1);
     need('整数');
     change('paid',0);
     change('supply',0);
-    need('还差 3 件');
+    need('缺少 3 件');
     change('people',1.25);
     need('整数');
     change('people',1);
     change('from',0);
-    need('不用献');
+    need('无需消耗');
     show('install');
     const info=data.catalog;
     const got=new Set();
@@ -236,8 +283,8 @@ window.addEventListener('load', () => {
     document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'/',bubbles:true}));
     test(q('#search').open,'search');
     change('query','人性');
-    test(q('#results a[href="#climb"]'),'search hollow');
-    q('#results a[href="#climb"]').click();
+    test(q('#results a[href="#climb/hollow"]'),'search hollow');
+    q('#results a[href="#climb/hollow"]').click();
     test(!q('#search').open && !q('#climb').hidden,'click result');
     if (!data.short) {
       show('home');
@@ -312,11 +359,10 @@ window.addEventListener('load', () => {
         test(tile && tile.querySelector('img').src===card.querySelector('.specimen img').src &&
              card.querySelector('h3').textContent.startsWith(tile.textContent),'portrait links to correct page');
       }
-      const how=q('#life .fieldSteps');
-      how.open=true;
+      test(q('#life .detours a[href="#life/journal"]'),'linked journal instructions');
       test(q('#life [data-recipe="field_journal"]').getBoundingClientRect().height>95,'how to observe');
       width('record recipe');
-      how.open=false;
+
       width('30 images');
       for (const img of a('.plateTile img,.specimen img')) {
         const clip = img.parentElement.getBoundingClientRect();
@@ -350,7 +396,7 @@ window.addEventListener('load', () => {
       q('#picture .close').click();
       q('[data-zone=""]').click();
       const logEntries = a('.animal .mark input,.find .mark input');
-      test(logEntries.length===44 && a('.animal .onTrail a').length===31,'directions and checkboxes');
+      test(logEntries.length===44 && a('.animal .onTrail a').length===30 && q('#entry-goblets_kuongatari a[href="#city/towers"]'),'directions and checkboxes');
       test(new Set(logEntries.map(item => item.dataset.check)).size===44,'duplicate record key');
       for (const el of a('.animal')) {
         const routes=el.querySelectorAll('.onTrail a');
@@ -369,9 +415,9 @@ window.addEventListener('load', () => {
         goblets_springfish: 'goblets/spring',
         sea_hamashirama: 'sea/fish',
         city_local: 'city/map',
-        city_cook: 'city/map',
-        city_weaver: 'city/map',
-        city_yadone: 'city/towers',
+        city_cook: 'city/market',
+        city_weaver: 'city/market',
+        city_yadone: 'city/recorder',
         vortex_tidebird: 'vortex/current'
       })) {
         test(q('#entry-'+key+' .onTrail a').hash==='#'+stop,'no direct trail to '+stop);
@@ -418,6 +464,8 @@ window.addEventListener('load', () => {
       test(!pending('life').checked && a(cards).length===30 && dragon.checked && last.checked,'reveal checked animal');
       dragon.click();last.click();flock.click();
       show('finds');
+      const links=a('#finds .wikitable a[href^="#finds/"]');
+      test(links.length===14 && new Set(links.map(n=>n.hash)).size===14,'identification index');
       pending('finds').click();
       const sun=checked('sun_sphere'), compass=checked('star_compass');
       sun.click();
@@ -464,8 +512,8 @@ window.addEventListener('load', () => {
         const title=card.querySelector('h3,h4');
         test(document.activeElement===title && !card.hidden && !q('#'+section).hidden,'back to '+id);
         const rect=title.getBoundingClientRect();
-        test(rect.top>=q('.head').offsetHeight-1 && rect.top<innerHeight,'scrolled behind header '+id+' '+rect.top);
-        test(card.getBoundingClientRect().top>=q('.head').offsetHeight-1,'habitat below header '+id);
+        test(rect.top>=q('.bar').offsetHeight-1 && rect.top<innerHeight,'scrolled behind header '+id+' '+rect.top);
+        test(card.getBoundingClientRect().top>=q('.bar').offsetHeight-1,'habitat below header '+id);
         width('reference '+id);
       }
       stats.sourceLinks=anchors.length;
@@ -498,8 +546,8 @@ window.addEventListener('load', () => {
       test(a('.find').length===14,'14 finds');
     }
     show('home');
-    test(q('#openMenu').hidden,'do not open the reading menu behind the home page');
-    const photos = a('img[src]');
+    test(!q('.toc').classList.contains('open') && q('#openMenu').getAttribute('aria-expanded')==='false','navigation closed on home');
+    const photos = a('img[src]:not(.register img)');
     stats.images=photos.length;
     for (const im of photos) im.loading='eager';
     photos.forEach((im,i)=>test(im.complete && im.naturalWidth>0,'image '+i+' '+im.alt));
