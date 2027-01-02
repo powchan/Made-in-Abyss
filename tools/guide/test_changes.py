@@ -7,10 +7,10 @@ from .check import check_history
 
 
 class ReleaseNotesTests(unittest.TestCase):
-    def test_first_six_still_available(self):
+    def test_first_seven_still_available(self):
         records = changes.history_for(changes.HISTORY[0].version)
         versions = {record.version for record in records}
-        for number in range(1, 7):
+        for number in range(1, 8):
             self.assertIn(f'2.2.0-beta.{number}', versions)
 
     def test_missing_or_invalid_notes_block_export(self):

@@ -16,7 +16,7 @@ from fetch import CACHE, digest
 DEST=ROOT/'review'/'探窟纪行'
 PACK=DEST/'安装包'
 SITES=('rim','forest','fault','goblets','sea','city','vortex')
-VER='2.2.0-beta.6'
+VER=MOD_VERSION
 
 def save(name,obj):
     (DEST/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2)+'\n','utf8')
@@ -33,6 +33,10 @@ def package(rows):
                          'wild/ShellLizard','wild/Swoop','explore/MemoryItem','field/ExpeditionWeather',
                          'world/RimWalk','world/BeakRoost','world/RootShaft','world/RefugeSpring','world/LightTide',
                          'wild/Bait','wild/BeakFlight','wild/NestGuard','wild/SpringSchool','wild/TideFlock',
+                         'world/UnderMarket','explore/ItemTrail','explore/VillageBook','explore/VillageWork','explore/VillageLives',
+                         'explore/ChoiceBoard','explore/Reparation','explore/Errands','wild/Town','wild/LowerStreet','wild/Gallery','wild/Market',
+                         'wild/Footwork','wild/FieldPractice','wild/PressureBout','wild/WhitePost','wild/Observation',
+                         'client/HollowForm','client/LedgerScreen','client/LedgerScreen$ReadingCopy',
                          'explore/BeakNest','explore/BeakSkull','explore/Dressing','explore/OldPaving','explore/VibrationLamp',
                          'explore/VillageMap','client/VillageSheet','client/SpringColour'):
                 assert f'dev/deepwell/{file}.class' in keys
@@ -78,7 +82,7 @@ def suites():
     import xml.etree.ElementTree as ET
     checked={}
     tests=sorted((ROOT/'build/test-results/test').glob('TEST-*.xml'))
-    for kind,files,minimum in [('unit',tests,46),('gameTest',[ROOT/'build/gametest.xml'],111)]:
+    for kind,files,minimum in [('unit',tests,46),('gameTest',[ROOT/'build/gametest.xml'],129)]:
         checked[kind]=[]
         for xml in files:
             doc=ET.parse(xml)
@@ -97,7 +101,7 @@ def result(row,record):
     assert all(row[k]==record[k] for k in row) and not record['diagnostics']
     keep=('MATRIX blocks=', 'MATRIX recipes=', 'MATRIX compass round=', 'MATRIX ascent round=',
           'MATRIX rooms round=', 'MATRIX village round=', 'MATRIX PASS round=', 'MATRIX notes=',
-          'MATRIX journal round=', 'MATRIX brush=', '[PLAYTEST] all six boundaries crossed',
+          'MATRIX journal round=', 'MATRIX temptation ', 'MATRIX Rohana ', 'MATRIX keepsake ', 'MATRIX brush=', '[PLAYTEST] all six boundaries crossed',
           '[PLAYTEST] landing and departure persisted', '[PLAYTEST] survival drop ', '[PLAYTEST] PASS. Returned')
     events=[s for s in record['events'] if s.startswith(keep)]
     if record['kind']=='server':
@@ -131,14 +135,22 @@ Made in Abyss　v{VER}　Minecraft Java 版非官方同人模组
 “从井口到观测崖”以取得七处拓片、合成七层立体地图为目标。游戏本身没有强制任务。
 “方块”和“物品”列出配方及相关教程。打开“版本记录”可查各个Beta版的改动。
 《设定对照.html》区分原作资料、模组改编和待核内容。正文和插图可离线查阅，外部来源需要联网。
-《入门手册.pdf》共32页。第2页是七层路线目录，第17页讲深层返程，第18页列出遗物，第20页是专题目录。
+《入门手册.pdf》共40页。第2页是七层路线目录，第17页讲深层返程，第20页是专题目录。第32至39页介绍遗物试验、两处驻站和留在村里的生活。
 
 第六、七层返程
 
 在深层开始上升前，主手拿1件一级或特级遗物，潜行对空右键。出现本层的保护提示后再攀爬。
 从第七层到第六层、从第六层到第五层各消耗1件。每人单独使用，保护不会延续到下一层。
 未受保护时，触发上升诅咒或向上越层会导致第六层成骸、第七层死亡。
-成骸后回到主世界，须再消耗1件一级或特级遗物恢复人性。
+因六层上升成骸，回到主世界后另耗1件一级或特级遗物即可恢复人性。
+
+在村里留下的人
+
+自愿向眼底献身与上升成骸不同。献身后永久不能离村。每项身体交易都要在第二页等2秒，再右键确认。
+想让下一代出发，先到旅舍卧茧取货或撤单，再收好背包。给前代的帽子和纪念品也可以都不留。
+交接后，前代永远由村子照料。下一代空手从主世界出发，仍能沿原来的路回村见他。
+在 Wiki 里搜“一支苍笛”，可以改动笛子上的刻记，试试谁愿意收下它。试选不会影响你的存档。
+出售的成书能从陈列架翻阅，交出去的影像和坐标也会公开。在多人存档里，请先检查内容。
 
 版本与测试
 
@@ -154,7 +166,7 @@ Made in Abyss　v{VER}　Minecraft Java 版非官方同人模组
 """,'utf-8-sig',newline='\n')
 
 
-def report(rows,cases=None,link_test=False,photos=False):
+def report(rows,cases=None,link_test=False,photos=False,street_test=False):
     previous=json.loads((DEST/'安装包校验.json').read_bytes())
     assert [r['sha256'] for r in rows]==[r['sha256'] for r in previous['checked']]
     for row in rows:
@@ -175,10 +187,12 @@ def report(rows,cases=None,link_test=False,photos=False):
         from field_cases import checks, published_frames
         from field_bench import results as timings
         from section_probe import verification as section_check
+        from village_route import verification as street_check
         out['additional_play']=checks(cases)
         if photos:
             out['field_photos']=published_frames(cases,out['additional_play'])
         out['terrain_sample']=section_check(cases)
+        out['village_plan']=street_check(cases)
         out['timings']=timings()
         out['scope']=[
             'Profiles were created for testing. Some routes used staged positions, equipment and controlled spawns.',
@@ -190,9 +204,24 @@ def report(rows,cases=None,link_test=False,photos=False):
     if link_test:
         if not cases:raise ValueError('Loopback report requires the field test profiles')
         from loopback import results as link_results
+        from households import results as household_results
         out['dedicated_pairs']=link_results()
+        out['village_pairs']=household_results()
+        from continuity import results as continuity_results
+        out['village_respawns']=continuity_results()
+        out['village_sight']=continuity_results(sight=True)
+        out['scope'].extend([
+            'village_sight separately checks a nonresident selling the left eye. The fixture skips the climb, then interacts with the real landing, drinks milk at the departure point and restarts the save.',
+            'village_respawns uses survival clients with an integrated server, deliberate deaths and real respawn packets. The test removes the lodge cocoon, moves the player across dimensions and stores the sale price in an ender chest. It verifies normal handoff controls, separate health limits and the number of payment items.',
+            'village_pairs tests the village handoff on 1.20.4 Fabric and 1.20.1 Forge. Three full boots per server, two separate clients each time. The depositor disconnects before the courier pays compensation in two instalments and makes a delivery. Village ledger and both player files checked after each shutdown.',
+            'Practice tests advance the survival clock under controlled conditions. Posts use client keys and the visible combat warnings. The six body portraits use staged choices.',
+            'The 1152-block height experiment is a test-only comparison of bare terrain in two isolated worlds. The shipping dimension remains 672 blocks high.'
+        ])
         out['scope'].append('dedicated_pairs uses separate clients and a loopback server. Each side has its own process. '
                             'Results cover three Fabric builds and one Forge build and include a check of the closed worlds.')
+    if street_test:
+        from town_bench import results as street_results
+        out['street_benchmark']=street_results()
     save('实测记录.json',out)
     readme(rows, tests)
     print('Verified',len(clients),'clients,',len(servers),'dedicated servers,',len(tests['gameTest']),'GameTests')
@@ -205,8 +234,10 @@ if __name__=='__main__':
     parser.add_argument('step',choices=['package','report'])
     parser.add_argument('--field-cases',type=Path,help='Check extra play profiles and attach both timing runs')
     parser.add_argument('--photos',action='store_true',help='Check release photographs against the original client PNGs')
-    parser.add_argument('--link-test',action='store_true',help='Attach all four local multiplayer profiles after --field-cases')
+    parser.add_argument('--link-test',action='store_true',help='Attach four trips, two village pairs and two survival respawn checks after --field-cases')
+    parser.add_argument('--street-test',action='store_true',help='Attach the 4096-record 1.20.4 Fabric stress test')
     option=parser.parse_args()
+    if option.street_test and option.step!='report':parser.error('--street-test is for report only')
     if option.photos and not option.field_cases:parser.error('--photos requires --field-cases')
     if option.link_test and not option.field_cases:parser.error('--link-test also requires --field-cases')
     if option.field_cases and option.step!='report':parser.error('Extra verification is for report only')
@@ -215,4 +246,4 @@ if __name__=='__main__':
         assert len(rows)==32
         package(rows)
     else:
-        report(catalog(),option.field_cases,option.link_test,option.photos)
+        report(catalog(),option.field_cases,option.link_test,option.photos,option.street_test)

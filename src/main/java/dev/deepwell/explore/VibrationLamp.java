@@ -26,12 +26,16 @@ public final class VibrationLamp extends Block {
     }
     @Override public MapCodec<VibrationLamp> getCodec(){return CODEC;}
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){builder.add(ON);}
+    /** The comparator reads the same latch as the light. Block updates
+     * on the two edges suffice, including after a save and reload. */
+    @Override public boolean hasComparatorOutput(BlockState state){return true;}
+    @Override public int getComparatorOutput(BlockState state,World world,BlockPos pos){return state.get(ON)?15:0;}
     /** A short whistle note starts a stationary lamp. Only inspect nearby
      * loaded blocks when somebody actually plays a note. No area timer. */
     public static void ring(ServerWorld w,ServerPlayerEntity p){
         if(!p.canModifyBlocks())return;
         var center=p.getBlockPos();
-        for(var pos:BlockPos.iterateOutwards(center,4,3,4)){
+        for(var pos:BlockPos.iterateOutwards(center,4,4,4)){
             if(pos.getSquaredDistance(center)>16||!w.isChunkLoaded(pos))continue;
             var state=w.getBlockState(pos);
             if(state.isOf(Catalog.STONE_LIGHT)&&!state.get(ON)&&w.canPlayerModifyAt(p,pos))

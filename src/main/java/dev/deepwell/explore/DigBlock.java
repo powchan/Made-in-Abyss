@@ -28,6 +28,8 @@ import net.minecraft.world.World;
 /** Both brush progress and the vein's phase survive chunk unload without a block entity. */
 public final class DigBlock extends Block {
     public static final IntProperty DUST = IntProperty.of("dust", 0, 2);
+    // Zero is also the fallback when upgrading block states saved without this property.
+    public static final IntProperty DEPOSIT = IntProperty.of("deposit", 0, 3);
     public static final BooleanProperty MOON = BooleanProperty.of("moon");
     private final Stratum layer;
     public DigBlock(Stratum layer) {
@@ -37,10 +39,10 @@ public final class DigBlock extends Block {
     private DigBlock(Settings settings, Stratum layer) {
         super(settings);
         this.layer = layer;
-        setDefaultState(getDefaultState().with(DUST, 0).with(MOON, false));
+        setDefaultState(getDefaultState().with(DUST, 0).with(MOON, false).with(DEPOSIT,0));
     }
     @Override public MapCodec<DigBlock> getCodec() { return createCodec(s -> new DigBlock(s, layer)); }
-    @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder) { builder.add(DUST, MOON); }
+    @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder) { builder.add(DUST, MOON, DEPOSIT); }
 
     public static Item byproduct(Stratum layer) {
         return switch (layer) {
@@ -73,7 +75,7 @@ public final class DigBlock extends Block {
                 SoundCategory.BLOCKS, 1, .8f + step * .16f);
         if (step == 3) {
             tool.damage(1, player, who -> who.sendToolBreakStatus(hand));
-            player.getInventory().offerOrDrop(FindItem.seal(layer, state.get(MOON)));
+            player.getInventory().offerOrDrop(ItemTrail.dug((net.minecraft.server.network.ServerPlayerEntity)player,FindItem.seal(layer, state.get(MOON), state.get(DEPOSIT)),pos,layer));
             player.getInventory().offerOrDrop(new ItemStack(byproduct(layer), layer == Stratum.VORTEX ? 1 : 2));
             server.spawnParticles(ParticleTypes.END_ROD, p.x, p.y+.2,p.z, 15,.25,.25,.25,.03);
         }

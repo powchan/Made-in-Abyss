@@ -36,7 +36,7 @@ final class SurveyOverlay {
         dev.deepwell.explore.FieldBlock.vapour=BasinMist::emit;
         dev.deepwell.explore.FieldBlock.drift=CurrentHaze::emit;
         dev.deepwell.explore.RelicItem.immerse=()->MinecraftClient.getInstance().setScreen(new CompassView());
-        dev.deepwell.explore.VillageMap.open=site->MinecraftClient.getInstance().setScreen(new VillageSheet(site));
+        dev.deepwell.explore.VillageMap.open=(site,lower)->MinecraftClient.getInstance().setScreen(new VillageSheet(site,lower));
         for (int i=0;i<COLORS.length;i++) {
             int col=COLORS[i];
             DUST[i]=new DustParticleEffect(new Vector3f((col>>16&255)/255f,(col>>8&255)/255f,(col&255)/255f),1.05f);
@@ -54,6 +54,7 @@ final class SurveyOverlay {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->active=null);
         ClientTickEvents.END_CLIENT_TICK.register(FaultVision::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(LedgerScreen::observe);
         ClientTickEvents.END_CLIENT_TICK.register(HeadLight::tick);
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             if (active==null || mc.isPaused()) return;

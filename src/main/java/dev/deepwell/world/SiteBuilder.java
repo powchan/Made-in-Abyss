@@ -47,6 +47,14 @@ final class SiteBuilder {
         raw(u,h,v,state);
         chunk.setBlockEntity(be);
     }
+    void gallery(int u,int h,int v,int role){
+        if(!intersects(u,v,u,v))return;
+        var state=dev.deepwell.explore.Catalog.STAND.getDefaultState();
+        var stand=new dev.deepwell.explore.StandEntity(site.point(u,h,v),state);
+        stand.assign(role);
+        raw(u,h,v,state);
+        chunk.setBlockEntity(stand);
+    }
     void mill(int u,int h,int v){
         if(!intersects(u,v,u,v))return;
         var axle=dev.deepwell.explore.Catalog.MILL;

@@ -42,7 +42,21 @@ public enum Relic {
     public int worth() { return 5 - grade; }
     public int signal() { return worth() * 3; }
     public static int counted(int previouslyKnown){return Integer.bitCount(previouslyKnown&COLLECTION);}
+    // Each pair belongs to the same object. Reopening the inventory, handing
+    // it to a friend, or using another bench cannot roll new candidates.
+    private static final Relic[][] LENSES={
+        JOURNAL.toArray(Relic[]::new),
+        {SUN_SPHERE,SCALE_UMBRELLA, WEATHER_VANE,SUN_SPHERE, WEATHER_VANE,FROST_WEAVE,
+         IRON_SHEARS,WATER_CUP, IRON_SHEARS,LIFE_STONE, BLAZE_REAP,IRON_SHEARS, UNHEARD_BELL,THOUSAND_WEDGE},
+        {SCALE_UMBRELLA,STAR_COMPASS, FROST_WEAVE,SCALE_UMBRELLA, GOLD_SHAKER,SCALE_UMBRELLA,
+         WATER_CUP,GHOST_SEEK, GHOST_SEEK,LIFE_STONE, THOUSAND_WEDGE,WATER_CUP, BLAZE_REAP,STAR_THREAD},
+        {FROST_WEAVE,SUN_SPHERE, STAR_COMPASS,GOLD_SHAKER, FROST_WEAVE,WEATHER_VANE,
+         IRON_SHEARS,GHOST_SEEK, WATER_CUP,LIFE_STONE, BLAZE_REAP,THOUSAND_WEDGE, UNHEARD_BELL,STAR_THREAD}
+    };
+    public static Relic find(Stratum layer,boolean second,int profile){
+        return LENSES[profile>=0&&profile<LENSES.length?profile:0][2*layer.ordinal()+(second?1:0)];
+    }
     public static Relic find(Stratum layer, boolean second) {
-        return JOURNAL.get(2*layer.ordinal()+(second?1:0));
+        return find(layer,second,0);
     }
 }

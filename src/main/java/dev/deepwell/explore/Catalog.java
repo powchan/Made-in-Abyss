@@ -168,6 +168,7 @@ public final class Catalog {
     public static final StatusEffect VISION = effect("fault_vision", StatusEffectCategory.HARMFUL, 0xbb87d4);
     public static final StatusEffect NUMB = effect("deprivation", StatusEffectCategory.HARMFUL, 0x64788d);
     public static final StatusEffect HOLLOW = effect("hollowing", StatusEffectCategory.HARMFUL, 0xc25479);
+    public static final StatusEffect PLEDGE = effect("village_oath", StatusEffectCategory.NEUTRAL, 0xbc9164);
     public static final StatusEffect BLESSING = effect("blessing", StatusEffectCategory.BENEFICIAL, 0xffce6b);
 
     public static void init() {

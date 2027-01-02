@@ -8,7 +8,7 @@ import dev.deepwell.world.HollowVillage;
 import dev.deepwell.world.Landform;
 import dev.deepwell.world.Landmark;
 import dev.deepwell.world.Stratum;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -35,7 +35,18 @@ public final class VillageMap extends ExplorerItem {
         new Stop("loom",-18,4,12),
         new Stop("eye",8,-9,9)
     );
-    public static Consumer<Landmark> open=site->{};
+    public static final java.util.List<Stop> LOWER=java.util.List.of(
+        new Stop("stepsNear",-5,0,-16),
+        new Stop("stepsFar",5,0,-16),
+        new Stop("windows",-12,-15,-10),
+        new Stop("pages",0,-15,-10),
+        new Stop("pipes",12,-15,-10),
+        new Stop("bowls",-12,-15,-2),
+        new Stop("seeds",0,-15,-2),
+        new Stop("balance",12,-15,-2),
+        new Stop("yard",-12,-15,7)
+    );
+    public static BiConsumer<Landmark,Boolean> open=(site,lower)->{};
     private static final String KEY="DeepwellVillage";
     public VillageMap(){super(new Settings().maxCount(1));}
 
@@ -50,9 +61,11 @@ public final class VillageMap extends ExplorerItem {
         return new Landmark(Stratum.CITY,c.getX(),c.getY(),c.getZ(),dx,dz,true);
     }
 
-    public static ItemStack sketch(Landmark site){
+    public static ItemStack sketch(Landmark site){return sketch(site,false);}
+    public static ItemStack sketch(Landmark site,boolean market){
         var paper=new ItemStack(Catalog.PLAN);
         var mark=new NbtCompound();
+        if(market)mark.putBoolean("Lower",true);
         mark.putLong("Origin",site.point(0,0,0).asLong());
         mark.putByte("DX",(byte)site.dx());
         mark.putByte("DZ",(byte)site.dz());
@@ -67,13 +80,15 @@ public final class VillageMap extends ExplorerItem {
         long seed=Surveyor.seed(w);
         var site=Landmark.at(seed,new Landform(seed),pos.getX(),pos.getZ(),Stratum.CITY);
         boolean here=stall?pos.equals(site.point(7,1,-2))&&w.getBlockState(pos).isOf(Catalog.SCALE):
-                HollowVillage.indoors(site,pos.getX(),pos.getY(),pos.getZ());
+                HollowVillage.indoors(site,pos.getX(),pos.getY(),pos.getZ(),dev.deepwell.world.UnderMarket.exists(w,site));
         if(!Deepwell.inside(w)||!here||!site.present()||!SiteUse.intact(w,site.marker(),Stratum.CITY)){
             p.sendMessage(Text.translatable("deepwell.plan.where"),true);
             return false;
         }
+        var plan=sketch(site,dev.deepwell.world.UnderMarket.exists(w,site));
+        if(!VillageLives.room(p,plan,1))return true;
         if(!p.isCreative())paper.decrement(1);
-        p.getInventory().offerOrDrop(sketch(site));
+        p.getInventory().offerOrDrop(plan);
         p.sendMessage(Text.translatable("deepwell.plan.drawn"),true);
         return true;
     }
@@ -82,7 +97,7 @@ public final class VillageMap extends ExplorerItem {
         var stack=user.getStackInHand(hand);
         var place=read(stack);
         if(world.isClient){
-            if(place!=null)open.accept(place);
+            if(place!=null)open.accept(place,stack.getNbt().getCompound(KEY).getBoolean("Lower"));
         }else if(place==null)user.sendMessage(Text.translatable("deepwell.plan.where"),true);
         return TypedActionResult.success(stack,world.isClient);
     }

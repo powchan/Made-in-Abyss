@@ -153,7 +153,7 @@ def episode(n, season=1):
 # attached to the recipes or loot tables for items sharing the same name.
 origin = {
     "star_compass": ("https://miabyss.com/2nd_chara05.html", "曾指引探窟队来到大穴。主世界直达、精确定位井心和返程规则是改编"),
-    "recollection": ("https://bookwalker.jp/de0afa75a4-0391-4db4-815f-c054f89c7b2f/", "第七十二话标出三级至二级，能听到声音、闻到气味。游戏从行囊领取，只存一幅近景和位置，不能用来抵消六、七层的上升代价。"),
+    "recollection": ("https://bookwalker.jp/de0afa75a4-0391-4db4-815f-c054f89c7b2f/", "第七十二话标出三级至二级，能听到声音、闻到气味。游戏可从行囊、前线基地或磨镜匠取得，只存一幅近景和位置，不能用来抵消六、七层的上升代价。"),
     "diving_bell": (vol[6], "白笛、同行下潜及祭坛有依据。形状、人数、动画和速度均为改编"),
     "bell_hatch": (vol[6], "通往下一层的祭坛有依据，登舱规则与开闭判定由模组实现"),
     "life_stone": ("https://miabyss.com/movie_part1/chara.html", "与白笛的诞生有关。五层鉴定和持有者绑定是改编，个人用石不可售卖"),
@@ -226,7 +226,7 @@ tips = {
     "gate": "记录深渊侧落点，按人返回主世界",
     "bedrock_drill": "旧 ID 继续当星之罗盘使用，已无钻孔能力",
     "mail_box": "主世界空手领取自己的到货",
-    "appraisal_bench": "鉴定日月纹，命响之石配副手黑笛刻名",
+    "appraisal_bench": "查看出土地点后鉴定日月纹。命响之石配副手黑笛刻名。拿普通工具站着点台面可留下转赠和修补记录",
     "value_scale": "六层交易，回收遗物或用价值珠换货",
     "relic_stand": "放置遗物，比较器读取品级强度",
     "expedition_pot": "置于热石板或燃着的营火上方，放入材料后用空碗盛取",
@@ -234,11 +234,11 @@ tips = {
     "cave_rope": "从支撑底面逐段向下延伸，可攀爬",
     "glow_spore": "临时光源，供遗物照明",
     "ruin_chart": "主手使用定位本层地标，副手空着潜行使用可指向野外路线",
-    "sealed_relic": "遗物土刷取，副手鸣纹碎片反转鉴定结果",
+    "sealed_relic": "刷遗物土取得。出土地点影响结果，用水、热和声音试验，鉴定时可在副手拿鸣纹碎片",
     "flying_spine": "甲兽远程攻击的飞刺，非生物",
     "balloon": "寄信时的升空表现",
     "diving_bell":"在五层绝界行祭坛正中用自己的白笛。六秒内，同行者站在周围的舱盖上空手点脚下，自愿登舱。全舱最多四人",
-    "recollection":"在六层温泉对侧的探窟队营地旁空手翻行囊，每人一次。记录眼前的地形，物品能交给他人回放",
+    "recollection":"在六层温泉对侧的探窟队营地旁空手翻行囊，每人一次。也可请磨镜匠制作，或在前线基地取得。交给窗砂会公开影像和坐标",
     "praying_skeleton":"一层墓坡和埋葬塔。刷开浮土后，其他人也能空手查看。没有掉落",
     "curse_vessel":"二层监视基地上层里屋。箱顶留空，拿一块生肉点箱子。没有免咒效果",
     "remnant":"从除咒之笼爬向大穴中心，几秒后停下消失。不可回收",
@@ -247,6 +247,10 @@ tips = {
     "diving":"本人在五层祭坛上持白笛获得，限时穿过踏板垂直下降",
     "fault_vision": "三层上升负荷。受影响的人会看见传报船似的光点下沉，转头能避开。不会生成实体、落物或邮件",
     "deprivation": "五层诅咒暂时干扰测绘读数",
+    "village_oath": "在眼底主动献身时决定身体，村里用卧茧改行。走出边界会被带回，交接后前代成为村里的居民。",
+    "honey_cot": "入住蜂巢旅舍。献身后在这里开工、换住处、委托同伴或交接给下一代。交接不可撤销。",
+    "balancing_eye": "空手查账、领赔款。结清村债后可换掉身体的一部分，或许愿永久留村。最后一步须右键确认。",
+    "village_map": "用纸请摊主绘制。选地名查看路线，带下街的村图按 Tab 换层。",
     "hollowing": "六层无保护上升触发后持续减速，第三人称可见。回主世界主动献一件一级或特级遗物可复原",
     "geburo_tuft":"生骸村织匠收四份断崖丝。副手放原版剪刀，主手用毛束",
     "masked_trail":"降低穿弹兽与龙鬃螺鸩从远处发现你的机会。攻击它们、靠近或走进别人的受击范围依然危险",
@@ -283,9 +287,9 @@ for k, (i, g, cooldown) in relics.items():
         continue
     i=journal.index(k)
     areas.setdefault(k, places[order[i//2]] + "出土，深渊使用")
-    tips[k] = ("月纹" if i % 2 else "日纹") + f" · {zh['deepwell.grade.'+str(g)]}。" + zh["item.deepwell."+k+".tip"]
+    tips[k] = ("原生矿层月纹" if i % 2 else "原生矿层日纹") + f" · {zh['deepwell.grade.'+str(g)]}。" + zh["item.deepwell."+k+".tip"]
     if g <= 1:
-        tips[k] += "可消耗换取单层上升保护或在主世界复原。"
+        tips[k] += "可换取单层上升保护，或在主世界治好六层上升所致的成骸。"
     if cooldown:
         tips[k] += f" 基础冷却{cooldown}秒。"
     custom.setdefault(k, "日月纹、品级和主动能力按游戏设计，具体原型待核")
@@ -371,9 +375,9 @@ evidence("skyfall inverted_log inverted_planks", guide, "二层",
          "出版方明确提到倒悬森林、暴风与向上的瀑布。木材、浮力与潜行规则为改编", primary=True)
 evidence("seeker_winch seeker_gondola", guide, "二层监视基地",
          "指南确认监视基地。绞盘踏板、吊笼路线与速度为游戏设计，原作机械细节待核", primary=True)
-evidence("forest_inbyo", forest_notes, "二层逆林", "领地与投石有二手记载。目标选择、距离和伤害为改编")
+evidence("forest_inbyo", forest_notes, "二层逆林", "领地与投石见读者整理。《Fami通》座谈能佐证另一款游戏里的称呼和行为。目标选择、距离和伤害为本模组设计。")
 evidence("forest_rohana rohana_tail", forest_notes, "二层水源",
-         "水源与发光的尾部见二手整理，取得方式与发光时长为改编")
+         "读者笔记记载落花黾会在清水边发光，发光部位待核。喂糖得到尾光、做绑件和找织匠换珠都是改编。尾光不能照明。")
 evidence("forest_ottobasu ottobasu_meat ottobasu_roast ottobasu_pot", forest_notes, "二层水边",
          "二手资料提及外来种与危险性。水线、冲刺预警、烹饪步骤与产量为改编")
 evidence("amagiri_bud", "https://anicobin.ldblog.jp/archives/51826675.html", "二层",
@@ -404,14 +408,15 @@ evidence("sea_edusan", "https://tsubuchan.blog.jp/archives/29667211.html", "五�
 evidence("hanging_ice", guide, "五层骸海", "出版方确认悬空的地下湖。冰带支撑、水深和边界密封为游戏实现", primary=True)
 evidence("last_dive", vol[6], "五层前线基地", "白笛与绝界行有依据。对准祭坛启动与返回办法为游戏规则", primary=True)
 evidence("city_mizoujack mizoujack_egg spring_egg baked_spring_egg hot_egg_nest hot_sinter", village_notes, "六层温泉",
-         "温泉及先煮再烤的蛋见二手整理，蛋巢、泉眼、加热与补充时间为改编")
+         "地热和先煮再烤的蛋见读者笔记，具体做法仍待核。蛋巢、泉眼与补充时间为改编。")
 evidence("city_yadone", letter_notes, "六层营地", "寄宿习性、渡界鸟捕食它有二手依据。送碗换窝、庇护规则与营地坐标为改编")
 evidence("city_daiokaburi iron_slag", letter_notes, "六层温泉等",
          "卵壳中继续长大、有攻击性与耐铁雨见书信整理。大王卵蜥为暂译，生长上限、避雨、喂食及铁渣为改编")
-evidence("city_local", vol[7], "六层生骸村", "村民及其价值观有依据。问路、出售烤蛋和街巷活动范围为改编", primary=True)
-evidence("honey_cot", village_notes, "六层旅舍", "村内旅舍见二手资料，卧茧造型、收费和恢复生命为游戏规则")
+evidence("city_local", vol[7], "六层生骸村，二、五层驻站", "同一注册名复用于多种角色。六位摊主、下街四人、教官和观测主任是模组原创人物。前代探窟者由此实体承载。", primary=True)
+evidence("village_oath", episode(6, 2), "六层生骸村", "身体作为代价有情节依据。六副身体、住民手艺和永久交接均属游戏改编。", primary=True)
+evidence("honey_cot", village_notes, "六层旅舍", "村内旅舍见二手资料。卧茧造型、休息、开工、委托及交接为游戏规则")
 evidence("village_lap", village_notes, "六层工房", "将生命回响石加工成乐器见二手资料。磨轮、支付价值珠和刻名是改编")
-evidence("balancing_eye", "https://bookwalker.jp/de6c543330-4953-4cab-81ae-3b02efcdf58f/", "六层生骸村", "原作的眼底是关押人的地方。在那里用清算之瞳查账、分次还款是游戏改编。", primary=True)
+evidence("balancing_eye", "https://bookwalker.jp/de6c543330-4953-4cab-81ae-3b02efcdf58f/", "六层生骸村", "原作的眼底是关押人的地方。把清算、身体交易和主动留村放在这里是模组设计。", primary=True)
 evidence("village_lure", episode(6, 2), "六层村口", "狩猎与大霞入村有依据。吹号、等待范围和冷却为游戏规则", primary=True)
 evidence("vortex_abductor", "https://miabyss.com/comics.html", "七层涡道",
          "官网第十四卷介绍提到超巨大生物袭击。种名、外形及与感觉反相的关系待核，抓取、遮蔽和脱身方式为改编", primary=True)
@@ -465,6 +470,8 @@ columns = ["分类","ID","中文名","英文名","适用层或来源层","是否
 regional = "https://hamivideo.hinet.net/product/194403.do"
 name_sources = {
     "city_turbinid": regional, "city_mist": regional,
+    "forest_inbyo": "https://www.famitsu.com/news/202210/21279986.html",
+    "city_mizoujack": "https://event.amnibus.com/miabyss-0101/",
     "fault_neritantan": fault_notes, "forest_carrion": bestiary,
     "goblets_orbpiercer": "https://www.myvideo.net.tw/details/0/313265",
     "rim_sakawatari": bestiary, "rim_gankimasu": bestiary, "sea_hamashirama": bestiary,
@@ -558,6 +565,8 @@ def add(group, key, labels, area, status, action, file, ref=None, diff=None, ver
         extra = name_sources.get(ref)
         if extra and extra not in reference.split():
             reference += " " + extra
+        if ref == "city_mizoujack":
+            gap = "联名菜单也用这个日文名。" + gap
         where = "日文名" if ref in PUBLISHED else "日文检索词来自二手资料"
         gap = f"{where}「{TERMS[ref][0]}」。" + gap
     row = [group, key if ":" in key else "deepwell:"+key, *labels, area, status, action, source,
@@ -646,13 +655,15 @@ def catalog_rows():
         else:
             if key in specials:
                 route = "旧世界、指令或历史刷怪蛋" if key in restricted else (
-                    "村里来往的生骸" if key=="city_local" else
+                    "住民与驻站人物共用一个登记项" if key=="city_local" else
                     "市集摊主" if key in ("city_weaver","city_cook") else "按栖息地出现")
             else:
                 route="旧存档生物，已退出自然刷新"
             if key in restricted:
                 note="在图鉴的旧档页查看。游戏中不再按旧版规则自然出现。"
                 gap="该条仅供旧存档查询，不能计入当前生态"
+            if key=="city_local":
+                note="上街拿纸问路，空手看委托和村民名册。下街有共锅和藏品。二层教官可切磋，五层主任可检查样品。"
             method = route + " · " + note
         add("生物" if key in living else "其他实体",key,label(key,"entity"),area(key),state(key),method,src,key,gap)
 
@@ -785,7 +796,7 @@ def build():
     counts = Counter(r[0] for r in rows)
     require(len({tuple(r[:2]) for r in rows})==len(rows), "duplicate resource key")
     for k,n in {"方块":539,"物品":944,"生物":98,"其他实体":5,"配方":845,"配方解锁":845,
-                "方块实体":4,"战利品":635,"群系":7,"药效":6,"标签扩展":48}.items():
+                "方块实体":4,"战利品":635,"群系":7,"药效":7,"标签扩展":48}.items():
         require(counts[k]==n,f"{k}: {counts[k]} != {n}")
     output = io.StringIO()
     writer = csv.writer(output,delimiter="\t",lineterminator="\n")

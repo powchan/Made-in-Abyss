@@ -2,6 +2,11 @@ package dev.deepwell.wild;
 
 import dev.deepwell.Deepwell;
 import dev.deepwell.explore.Catalog;
+import dev.deepwell.explore.VillageBook;
+import dev.deepwell.explore.VillageLives;
+import dev.deepwell.explore.ChoiceBoard;
+import dev.deepwell.explore.StandEntity;
+import dev.deepwell.world.UnderMarket;
 import dev.deepwell.explore.Folio;
 import dev.deepwell.explore.VillageMap;
 import net.minecraft.item.Items;
@@ -53,6 +58,61 @@ public final class VillageTests implements FabricGameTest {
         return path;
     }
 
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="village-lower",tickLimit=1500)
+    public void marketStreetAndCabinets(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);var s=village(w);
+        Explorer.whenReady(t,w,()->{
+            t.assertTrue(UnderMarket.exists(w,s),"Missing lower joint");
+            for(int side:new int[]{-1,1}){
+                for(int i=3;i<=20;i++)open(t,w,s.point(i*side,Math.min(1,5-i),-16));
+                for(int z=-15;z<=-6;z++)open(t,w,s.point(20*side,-15,z));
+            }
+            for(int u=-20;u<=20;u++)open(t,w,s.point(u,-15,-6));
+            for(int z=-6;z<=2;z++)open(t,w,s.point(-6,-15,z));
+            for(int x=-6;x>=-12;x--)open(t,w,s.point(x,-15,2));
+            for(int z=3;z<=9;z++)open(t,w,s.point(-12,-15,z));
+            for(int role=1;role<=6;role++){
+                var pos=UnderMarket.rack(s,role);
+                t.assertTrue(w.getBlockEntity(pos) instanceof StandEntity box&&box.house()==role,"Wrong booth at "+pos);
+                open(t,w,pos.add(s.dx()*(role<4?2:-2),0,s.dz()*(role<4?2:-2)));
+            }
+            // Exact beta.6 boundary probe. An old village must not create a
+            // field-free mine underneath its foundations after upgrade.
+            var joint=s.point(0,-18,3);var state=w.getBlockState(joint);
+            var test=s.point(0,-14,0);
+            try{
+                w.setBlockState(joint,Blocks.STONE.getDefaultState());
+                t.assertTrue(!VillageLives.inside(w,test)&&!new Survey(w,test,0).read(test).clear(),"Protected old mine");
+            }finally{w.setBlockState(joint,state);}
+            t.assertTrue(VillageLives.inside(w,test)&&new Survey(w,test,0).read(test).clear(),"No cover in new street");
+            try(var a=new Explorer(t,"Curator");var b=new Explorer(t,"Appraiser")){
+                var ledger=VillageBook.get(w);var at=UnderMarket.rack(s,5);
+                var offer=new ItemStack(Catalog.FRUIT);offer.setCustomName(net.minecraft.text.Text.literal("Basket no. 5"));
+                var before=ledger.shelf(5).size();
+                t.assertTrue(ledger.exchange(a.player.getUuid(),5,null,offer),"Fixture could not trade");
+                Gallery.refresh(w,5);
+                var stand=(StandEntity)w.getBlockEntity(at);
+                t.assertTrue(stand.display().isOf(Catalog.FRUIT)&&!stand.display().hasCustomName()
+                        &&stand.createNbt().contains("Preview")&&!stand.createNbt().contains("Relic"),"Case saved a transferable item");
+                a.visit(w,s.point(0,-15,-4));b.visit(w,s.point(-1,-15,-4));
+                a.hands(null,null);a.click(at);
+                t.assertTrue(a.player.currentScreenHandler instanceof ChoiceBoard&&a.count(Catalog.FRUIT)==0,"Withdrew a gift");
+                var open=a.player.currentScreenHandler;
+                b.hands(Items.DIAMOND_PICKAXE,null);
+                t.assertTrue(b.player.interactionManager.tryBreakBlock(at),"Couldn't dismantle a display");
+                t.assertTrue(!open.canUse(a.player)&&SiteUse.balance(b.player)>=2,"Broken case stayed open or incurred no debt");
+                t.assertTrue(w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,new Box(at).expand(2),
+                    e->e.getStack().isOf(Catalog.FRUIT)).isEmpty()&&ledger.shelf(5).size()==before+1,"Gift dropped");
+                w.setBlockState(at,Catalog.STAND.getDefaultState());
+                a.player.closeHandledScreen();
+                a.player.setSneaking(true);a.click(at);a.player.setSneaking(false);
+                t.assertTrue(w.getBlockEntity(at) instanceof StandEntity fixed&&fixed.house()==5&&fixed.display().isOf(Catalog.FRUIT),
+                    "Repair lost a gift");
+            }
+            t.complete();
+        },streets(s));
+    }
+
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="village-street",tickLimit=1200)
     public void eyeAndStairs(TestContext t){
         var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
@@ -66,7 +126,7 @@ public final class VillageTests implements FabricGameTest {
                     "Missing village fittings");
             var path=stairs(s);
             for(var pos:path)open(t,w,pos);
-            for(var pos:List.of(s.point(0,1,-32),s.point(0,-14,0),s.point(19,23,13),s.point(29,1,0),s.point(8,-12,9)))
+            for(var pos:List.of(s.point(0,1,-32),s.point(0,-19,0),s.point(19,23,13),s.point(29,1,0),s.point(8,-12,9)))
                 t.assertTrue(!new Survey(w,pos,0).read(pos).clear(),"Village extends outside its skin "+pos);
             for(int x=0;x<=16;x++) {
                 open(t,w,s.point(-x,1,-10));
@@ -255,6 +315,115 @@ public final class VillageTests implements FabricGameTest {
         },streets(s));
     }
 
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="lower-loan",tickLimit=1300)
+    public void whenMenderDamagesMyShears(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);var s=village(w);
+        Explorer.whenReady(t,w,()->{
+            var spawn=w.getGameRules().get(GameRules.DO_MOB_SPAWNING);boolean original=spawn.get();
+            try(var a=new Explorer(t,"Seam");var b=new Explorer(t,"Needle")){
+                var p=a.player;var id=p.getUuid();var book=VillageBook.get(w);
+                var zone=new Box(s.marker()).expand(40,27,40);
+                spawn.set(true,w.getServer());LowerStreet.visit(w,s);
+                var tailor=w.getEntitiesByClass(Resident.class,zone,e->e.shape()==11&&e.isAlive()).get(0);
+                var ledger=book.accounts;int stock=ledger.purse();
+                a.visit(w,tailor.getBlockPos());a.hands(Items.SHEARS,null);
+                var shears=p.getMainHandStack();int max=shears.getMaxDamage();
+                var tooOld=shears.copy();tooOld.setDamage(max-6);p.setStackInHand(Hand.MAIN_HAND,tooOld);
+                t.assertTrue(!ledger.lend(p,tailor,tooOld.copy())&&tooOld.getDamage()==max-6&&ledger.purse()==stock,
+                    "Used up last durability");
+                p.setStackInHand(Hand.MAIN_HAND,shears);
+                t.assertTrue(ledger.lend(p,tailor,shears.copy())&&shears.getDamage()==2&&ledger.credit(id)==0
+                    &&a.count(Catalog.SILK)==1,"New shears mishandled");
+                b.visit(w,tailor.getBlockPos());b.hands(Items.SHEARS,null);
+                var loan=b.player.getMainHandStack();
+                loan.setDamage(max-14);
+                t.assertTrue(dev.deepwell.explore.ItemTrail.inscribe(b.player,loan),"No mark");
+                loan.setDamage(max-30);dev.deepwell.explore.ItemTrail.touch(b.player,loan);
+                b.player.setStackInHand(Hand.MAIN_HAND,ItemStack.EMPTY);p.setStackInHand(Hand.MAIN_HAND,loan);
+                dev.deepwell.explore.ItemTrail.touch(p,loan);
+                t.assertTrue(dev.deepwell.explore.Reparation.snag(loan)==4,"Repair and gift missing from valuation");
+                tailor.interact(p,Hand.MAIN_HAND);
+                var board=p.currentScreenHandler;
+                board.onButtonClick(p,20);
+                t.assertTrue(loan.getDamage()==max-30&&ledger.credit(id)==0,"Preview harmed item");
+                p.age+=41;board.onButtonClick(p,60);
+                t.assertTrue(loan.getDamage()==max-24&&a.count(Catalog.SILK)==2&&ledger.purse()==stock-4&&ledger.credit(id)==4
+                    &&tailor.special()&&ledger.bound(w),"No consequences for the mender");
+                t.assertTrue(!ledger.lend(p,tailor,loan.copy())&&ledger.credit(b.player.getUuid())==0
+                    &&dev.deepwell.explore.Reparation.snag(loan)==0,"Duplicate mender charge, or wrong claimant");
+                var saved=Folio.read(Folio.get(w).writeNbt(new net.minecraft.nbt.NbtCompound())).village.accounts;
+                t.assertTrue(saved.purse()==stock-4&&saved.bound(w)&&saved.credit(id)==4,"Lost stock after save");
+                t.assertTrue(ledger.collect(p)==4&&ledger.collect(p)==0&&a.count(Catalog.PEARL)==4,"Double collect");
+                var other=b.player.getUuid();
+                ledger.add(other,null,2);ledger.settle(other,2);
+                t.assertTrue(ledger.purse()==stock-4,"Apology minted pearls");
+                ledger.add(other,null,1);ledger.settle(other,1,true);
+                t.assertTrue(ledger.purse()==stock-3,"Real settlement failed to replenish reserve");
+            }finally{spawn.set(original,w.getServer());}
+            t.complete();
+        },streets(s));
+    }
+
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="lower-market-traffic",tickLimit=1300)
+    public void cookingTogether(TestContext t){
+        var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);var s=village(w);
+        Explorer.whenHeld(t,w,release->{
+            var rule=w.getGameRules().get(GameRules.DO_MOB_SPAWNING);
+            boolean original=rule.get();
+            var zone=new Box(s.marker()).expand(42,26,42);
+            var observed=new HashMap<UUID,Vec3d>();
+            try(var a=new Explorer(t,"Cook");var b=new Explorer(t,"Taster")){
+                for(var local:w.getEntitiesByClass(Resident.class,zone,e->e.shape()>=9&&e.isAlive()))local.discard();
+                rule.set(false,w.getServer());
+                t.assertTrue(!LowerStreet.visit(w,s),"Lower market ignored spawning rule");
+                rule.set(true,w.getServer());
+                for(int i=0;i<11;i++)LowerStreet.visit(w,s);
+                var cast=w.getEntitiesByClass(Resident.class,zone,e->e.shape()>=9&&e.isAlive());
+                t.assertTrue(cast.size()==4&&cast.stream().map(Resident::shape).distinct().count()==4,
+                    "Lower market population "+cast.size());
+                for(var local:cast)observed.put(local.getUuid(),local.getPos());
+                var cook=cast.stream().filter(e->e.shape()==10).findFirst().orElseThrow();
+                var book=VillageBook.get(w);
+                a.visit(w,cook.getBlockPos());b.visit(w,cook.getBlockPos());
+                a.hands(Catalog.MUSHROOM,null);a.player.getMainHandStack().setCount(5);b.hands(null,null);
+                b.player.getHungerManager().setFoodLevel(5);
+                t.assertTrue(!book.cook(b.player,true),"Served from empty pot");
+                cook.interact(a.player,Hand.MAIN_HAND);
+                var choice=a.player.currentScreenHandler;
+                t.assertTrue(choice instanceof ChoiceBoard&&choice.onButtonClick(a.player,16)&&book.kettle()==1,
+                    "Could not put a cap in through the menu");
+                for(int i=0;i<3;i++)t.assertTrue(book.cook(a.player,false),"Stew not accepted");
+                t.assertTrue(!book.cook(a.player,false)&&book.kettle()==-4&&a.count(Catalog.MUSHROOM)==1,"Overfilled pot");
+                cook.interact(b.player,Hand.MAIN_HAND);
+                t.assertTrue(b.player.currentScreenHandler.onButtonClick(b.player,16)&&book.kettle()==-3&&
+                    b.player.getHungerManager().getFoodLevel()==12,"Taster couldn't share");
+                b.player.getHungerManager().setFoodLevel(20);
+                t.assertTrue(!book.cook(b.player,true),"Wasted food");
+                b.player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(net.minecraft.entity.effect.StatusEffects.POISON,120));
+                t.assertTrue(book.cook(b.player,true)&&!b.player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.POISON),
+                    "Could not treat poison at full hunger");
+                for(int i=0;i<2;i++){b.player.getHungerManager().setFoodLevel(3);book.cook(b.player,true);}
+                t.assertTrue(book.kettle()==0&&!book.cook(b.player,true),"Extra helping");
+            }finally{rule.set(original,w.getServer());}
+            t.waitAndRun(215,()->{
+                try{
+                    int moved=0;
+                    var cast=w.getEntitiesByClass(Resident.class,zone,e->e.shape()>=9&&e.isAlive());
+                    t.assertTrue(cast.size()==4,"Population changed "+cast.size());
+                    for(var local:cast){
+                        var from=observed.get(local.getUuid());
+                        t.assertTrue(from!=null&&w.isSpaceEmpty(local.getBoundingBox())&&local.age>190&&
+                            VillageLives.inside(w,local.getBlockPos()),"Missing, stuck or motionless "+local.shape());
+                        if(local.getPos().distanceTo(from)>1)moved++;
+                        local.discard();
+                    }
+                    t.assertTrue(moved>=2,"Lower street stood still "+moved);
+                    t.complete();
+                }finally{release.run();}
+            });
+        },streets(s));
+    }
+
     @GameTest(templateName=EMPTY_STRUCTURE,batchId="village-traffic",tickLimit=1200)
     public void aMarketForTwo(TestContext t){
         var w=t.getWorld().getServer().getWorld(Deepwell.ABYSS);
@@ -274,7 +443,7 @@ public final class VillageTests implements FabricGameTest {
                 t.assertTrue(!VillageWalk.populate(w,zone,s),"Disabled spawning ignored");
                 rule.set(true,w.getServer());
                 for(int i=0;i<12;i++)VillageWalk.populate(w,zone,s);
-                var all=w.getEntitiesByType(type,zone,Entity::isAlive);
+                var all=w.getEntitiesByType(type,zone,e->e.isAlive()&&e instanceof Resident a1&&a1.former()==null&&a1.shape()<=6);
                 t.assertTrue(all.size()==VillageWalk.LIMIT,"Market population "+all.size());
                 for(var entity:all)observed.put(entity.getUuid(),entity.getPos());
                 var local=(Resident)all.get(0);
@@ -289,7 +458,7 @@ public final class VillageTests implements FabricGameTest {
             finally{rule.set(original,w.getServer());}
             t.waitAndRun(110,()->{
                 try(a;b){
-                    var locals=w.getEntitiesByType(type,zone,Entity::isAlive);
+                    var locals=w.getEntitiesByType(type,zone,e->e.isAlive()&&e instanceof Resident a1&&a1.former()==null&&a1.shape()<=6);
                     int walking=0,ticking=0;
                     var report=new StringBuilder();
                     t.assertTrue(locals.size()==VillageWalk.LIMIT,"Population changed during trade");

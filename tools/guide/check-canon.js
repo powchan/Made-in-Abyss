@@ -3,7 +3,7 @@ window.addEventListener('load', () => {
   const test=(ok,msg)=>{ result.checks++; if(!ok)result.errors.push(String(msg).slice(0,120)); };
   const layout=msg=>test(document.documentElement.scrollWidth<=document.documentElement.clientWidth,msg);
   try {
-    test(rows.length===3989 && notes.length>=68 && levels.length===7,'missing records');
+    test(rows.length===3990 && notes.length>=68 && levels.length===7,'missing records');
     test(el('list').children.length===20 && el('prev').disabled,'initial');
     layout('resource list');
     let seen=0, active=0;
@@ -19,7 +19,7 @@ window.addEventListener('load', () => {
       if(el('next').disabled) break;
       el('next').click();
     }
-    test(seen===3989 && active===rows.reduce((n,r)=>n+r[9].split('https://').length-1,0),'paging '+seen+' links '+active);
+    test(seen===3990 && active===rows.reduce((n,r)=>n+r[9].split('https://').length-1,0),'paging '+seen+' links '+active);
     result.records=seen;
     result.references=active;
     el('prev').click();
@@ -60,6 +60,40 @@ window.addEventListener('load', () => {
     el('clear').click();
     el('refs').open=true;
     layout('notes');
+  const scopedNote=(zone,term,proof,visible=true)=>{
+    el('zone').value=zone;
+    el('term').value=term;
+    el('term').dispatchEvent(new Event('input'));
+    test(el('notes').textContent.includes(proof)===visible,'scope '+zone+' / '+term);
+  };
+  scopedNote('6','交接','永久交接');
+    scopedNote('6','左眼','特定交换对象');
+    test(el('notes').querySelector('a[href*="/story/story06.html"]'),'confirmed exchange vs in-game price');
+    scopedNote('6','村语','ハディマエ');
+    test(el('notes').querySelector('a[href*="/article_214.html"]'),'official invitation');
+    scopedNote('6','清算','失主');
+    scopedNote('6','托付','前人的记忆');
+    scopedNote('5','左眼','特定交换对象',false);
+  scopedNote('6','狩猎','猎物引进来');
+  scopedNote('6','愿望','身体');
+  scopedNote('6','村庄人口','190 个');
+  test(el('notes').querySelector('a[href*="animatetimes.com"]') &&
+       el('notes').querySelector('a[href*="/85917"]'),'village interviews');
+  scopedNote('5','村庄人口','190 个',false);
+  scopedNote('2','栈铃','训练为期十天');
+  scopedNote('5','潜尺','装具挑战');
+  for(const z of ['1','4','5']) scopedNote(z,'泥草鲳','岸木鳟');
+  scopedNote('2','ロオハナ','光从哪里发出来还待核');
+  scopedNote('1','ロオハナ','光从哪里发出来还待核',false);
+  scopedNote('2','インビョウ','游戏座谈');
+  scopedNote('3','アマカガメ','果香');
+  scopedNote('4','タケグマ','没写鱼名');
+  scopedNote('5','カッショウガシラ','信件原页仍待核');
+  scopedNote('6','ミゾウジャク','联名活动菜单');
+  scopedNote('3','连续下落','桥梁视距');
+  test(el('notes').querySelector('a')?.getAttribute('href')===homeURL+'#cutaway/bridge','height photo route');
+  test(notes.every(n=>/^[0-7*]+$/.test(n[2]) && !n[1].includes('<!--')),'layer tags');
+  el('clear').click();
     for (const [key,names] of Object.entries(terms)) {
       for(const word of names) {
         el('term').value=word;

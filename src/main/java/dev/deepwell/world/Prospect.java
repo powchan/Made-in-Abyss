@@ -44,6 +44,12 @@ public record Prospect(int x, int y, int z, Stratum layer, int turn) {
 
     public int px(int dx,int dz) { return x + switch(turn) { case 1 -> -dz; case 2 -> -dx; case 3 -> dz; default -> dx; }; }
     public int pz(int dx,int dz) { return z + switch(turn) { case 1 -> dx; case 2 -> -dz; case 3 -> -dx; default -> dz; }; }
+    /** Weathered profiles. Only choose these when generating a new bed. The
+     * block state, never a later change of seed or terrain, decides the find. */
+    public int deposit(long seed) {
+        int roll=(int)hash(seed ^ 0x5e25bfe1L,x,y,z)&7;
+        return roll<2 ? 0 : roll/2;
+    }
     public int bedX(boolean moon) { return px(moon ? 2 : -2,1); }
     public int bedZ(boolean moon) { return pz(moon ? 2 : -2,1); }
 }

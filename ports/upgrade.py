@@ -55,8 +55,8 @@ def exercise(which,old=None):
         with zipfile.ZipFile(old) as z:
             m=json.loads(z.read('fabric.mod.json'))
         previous=m['version']
-        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1','2.2.0-beta.4','2.2.0-beta.5'):raise ValueError(str(old))
-        preview=previous in ('2.2.0-beta.4','2.2.0-beta.5')
+        if m['id']!='deepwell' or previous not in ('1.0.0','1.1.0','2.0.0','2.1.0','2.2.0-beta.1','2.2.0-beta.4','2.2.0-beta.5','2.2.0-beta.6'):raise ValueError(str(old))
+        preview=previous in ('2.2.0-beta.4','2.2.0-beta.5','2.2.0-beta.6')
         # Both launches need the same entry mechanic. Only the old jar seeds a world.
         flags+=['previous='+previous,'current='+MOD_VERSION]
         if preview:flags.append('previewMigration=true')
@@ -104,7 +104,8 @@ def exercise(which,old=None):
                       else ('00-bedrock','before','after','return','sealed'))
             if preview:
                 markers=['preview retained personal arrival, paid VII','crossed staged VII and VI with two payments']
-                if previous=='2.2.0-beta.5':markers.append('retained village study 95')
+                if previous in ('2.2.0-beta.5','2.2.0-beta.6'):markers.append('retained village study 95')
+                if previous=='2.2.0-beta.6':markers.append('old village foundations, five pearls of debt once, fresh explorer')
                 for marker in markers:
                     if not any(marker in event for event in report['events']):raise AssertionError(marker)
         for shot in required:

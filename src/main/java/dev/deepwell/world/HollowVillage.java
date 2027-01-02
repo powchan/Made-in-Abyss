@@ -44,12 +44,17 @@ public final class HollowVillage {
         square();
         rooms();
         underEye();
+        UnderMarket.build(b);
     }
 
     /** Only the skin and stair of the actual settlement interrupt the field.
      * A mineshaft below its floor or above its shell is still in layer VI. */
     public static boolean indoors(Landmark site,int px,int py,int pz) {
+        return indoors(site,px,py,pz,false);
+    }
+    public static boolean indoors(Landmark site,int px,int py,int pz,boolean market) {
         int u=site.u(px,pz),v=site.v(px,pz),h=py-site.y();
+        if(market&&UnderMarket.contains(u,h,v))return true;
         int d=u*u+v*v;
         if(d>812 || h>23 || h< -9)return false;
         if(h>=floorAt(v))return h<ceiling(u,v,d);

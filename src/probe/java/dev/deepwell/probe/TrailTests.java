@@ -31,6 +31,43 @@ public final class TrailTests implements FabricGameTest {
                     label+" obstructed "+p+" "+w.getBlockState(p));
         }
     }
+    @GameTest(templateName=EMPTY_STRUCTURE,batchId="sound-relay",tickLimit=1300)
+    public void aWhistleCanOperateABuiltCircuit(TestContext t){
+        var w=abyss(t);var lamp=new BlockPos(151,255,138);
+        var reader=lamp.east();var bulb=reader.east();
+        Explorer.whenHeld(t,w,release->{
+            try(var e=new Explorer(t,"Luthier")){
+                for(var at:BlockPos.iterate(lamp.add(-2,-1,-2),bulb.add(1,2,2)))
+                    w.setBlockState(at.toImmutable(),at.getY()<lamp.getY()?Blocks.STONE.getDefaultState():Blocks.AIR.getDefaultState());
+                e.visit(w,lamp.north(2));
+                w.setBlockState(lamp,Catalog.STONE_LIGHT.getDefaultState());
+                w.setBlockState(reader,Blocks.COMPARATOR.getDefaultState().with(
+                    net.minecraft.state.property.Properties.HORIZONTAL_FACING,Direction.WEST));
+                w.setBlockState(bulb,Blocks.REDSTONE_LAMP.getDefaultState());
+                t.assertTrue(!w.getBlockState(bulb).get(net.minecraft.state.property.Properties.LIT),"Dark stone energized circuit");
+                e.hands(null,Catalog.WHISTLES.get(1));
+                var find=FindItem.seal(Stratum.RIM,true);
+                e.player.setStackInHand(Hand.MAIN_HAND,find);
+                t.assertTrue(e.use()&&FindItem.tests(find)==4&&w.getBlockState(lamp).get(VibrationLamp.ON),"No resonance");
+            }
+            t.waitAndRun(8,()->{
+                try(var e=new Explorer(t,"Quiet")){
+                    t.assertTrue(w.getBlockState(bulb).get(net.minecraft.state.property.Properties.LIT)&&
+                        w.getEmittedRedstonePower(reader,Direction.WEST)==15,"No live comparator signal");
+                    e.visit(w,lamp.north(2));e.hands(null,null);e.click(lamp);
+                    t.assertTrue(!w.getBlockState(lamp).get(VibrationLamp.ON),"Hand did not reset stone");
+                }
+                t.waitAndRun(12,()->{
+                    try{
+                        t.assertTrue(!w.getBlockState(bulb).get(net.minecraft.state.property.Properties.LIT)&&
+                            w.getEmittedRedstonePower(reader,Direction.WEST)==0,"Signal stuck on");
+                        t.complete();
+                    }finally{release.run();}
+                });
+            });
+        },lamp,bulb);
+    }
+
     @GameTest(templateName=EMPTY_STRUCTURE,tickLimit=1500)
     public void orthHeatAndVibrations(TestContext t) {
         var w=abyss(t);var frame=frame(w,Stratum.RIM);

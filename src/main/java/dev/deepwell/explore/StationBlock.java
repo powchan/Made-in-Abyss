@@ -36,6 +36,10 @@ public final class StationBlock extends Block {
         if (hand != Hand.MAIN_HAND || !user.canModifyBlocks()) return ActionResult.PASS;
         if (!(user instanceof ServerPlayerEntity player)) return ActionResult.SUCCESS;
         boolean success;
+        if (this == Catalog.BENCH && player.getMainHandStack().isDamageable()){
+            examine(player,pos.toImmutable());
+            return ActionResult.CONSUME;
+        }
         if (this == Catalog.BENCH) success = appraise(player);
         else if (this == Catalog.SCALE) success = player.getMainHandStack().isOf(Items.PAPER)
                 ? VillageMap.copy(player,pos,true) : barter(player);
@@ -50,6 +54,33 @@ public final class StationBlock extends Block {
         return ActionResult.CONSUME;
     }
 
+    /** Sneak-using a held item skips the block in vanilla. Keep appraisal
+     * a regular use, then get consent before marking an ordinary tool. */
+    private static void examine(ServerPlayerEntity p,BlockPos at){
+        var held=p.getMainHandStack();
+        if(ItemTrail.seal(held)!=null){
+            ItemTrail.touch(p,held);
+            var lines=new java.util.ArrayList<Text>();
+            ItemTrail.tooltip(held,lines);
+            for(var line:lines)p.sendMessage(line,false);
+            return;
+        }
+        if(p.isCreative()||held.getCount()!=1){hint(p,"bench");return;}
+        var w=p.getServerWorld();var expected=held.copy();
+        ChoiceBoard.open(p,"engrave",()->p.getBlockPos().getSquaredDistance(at)<=36
+                &&w.getBlockState(at).isOf(Catalog.BENCH)&&p.canModifyBlocks()&&w.canPlayerModifyAt(p,at),b->{
+            b.put(4,expected);
+            b.hint(6,Items.PAPER,ChoiceBoard.label("ink.where"));
+            b.choose(11,Items.FEATHER,ChoiceBoard.label("ink.ask",expected.getName()),ChoiceBoard.label("ink.name"),()->{
+                if(!ItemStack.areEqual(expected,p.getMainHandStack())||!ItemTrail.inscribe(p,p.getMainHandStack())){
+                    VillageLives.say(p,"moved");return;
+                }
+                p.getInventory().markDirty();
+                VillageLives.say(p,"signed");
+                w.playSound(null,at,SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.BLOCKS,.7f,1.15f);
+            });
+        });
+    }
     private static boolean hint(ServerPlayerEntity player, String key, Object... args) {
         player.sendMessage(Text.translatable("deepwell.station." + key, args), true);
         return false;
@@ -64,31 +95,43 @@ public final class StationBlock extends Block {
         Relic relic;
         if (stack.isOf(Catalog.SEALED)) {
             boolean invert = off.isOf(Content.ECHO);
-            relic = Relic.find(FindItem.layer(stack), FindItem.reverse(stack) ^ invert);
-            if (invert) consume(player, off, 1);
+            relic = FindItem.result(stack,invert);
+
         } else if (stack.isOf(Catalog.relic(Relic.LIFE_STONE))) {
             if (!off.isOf(Catalog.WHISTLES.get(3))) return hint(player, "black");
             if(!WhistleItem.answers(stack,player))return hint(player,"owner");
+            var whistle=WhistleItem.attune(player);
+            if(!VillageLives.room(player,whistle,1))return false;
+            ItemTrail.carry(player,stack,whistle);
             Folio.get(player.getServerWorld()).identify(player.getUuid(),Relic.LIFE_STONE);
             consume(player, stack, 1);
-            player.getInventory().offerOrDrop(WhistleItem.attune(player));
+            player.getInventory().offerOrDrop(whistle);
             hint(player, "bound", player.getName());
             return true;
         } else if (stack.getItem() instanceof RelicItem found && found.relic != Relic.ABYSS_CROWN) {
+            if(VillageBook.of(player).lost(VillageBook.MEMORY)){
+                VillageLives.say(player,"result.16");return false;
+            }
             boolean fresh = Folio.get(player.getServerWorld()).identify(player.getUuid(), found.relic);
             hint(player, fresh ? "new" : "known", stack.getName());
             return fresh;
+
         } else return hint(player, "bench");
-        consume(player, stack, 1);
         ItemStack output = relic==Relic.LIFE_STONE ? WhistleItem.stone(player) : new ItemStack(Catalog.relic(relic));
+        if(!VillageLives.room(player,output,1))return false;
+        ItemTrail.carry(player,stack,output);
+        if(off.isOf(Content.ECHO))consume(player,off,1);
+        consume(player, stack, 1);
         boolean fresh = Folio.get(player.getServerWorld()).identify(player.getUuid(), relic);
-        hint(player, fresh ? "new" : "known", output.getName());
+        if(VillageBook.of(player).lost(VillageBook.MEMORY))VillageLives.say(player,"result.16");
+        else hint(player, fresh ? "new" : "known", output.getName());
         player.getInventory().offerOrDrop(output);
         return true;
     }
 
     public static boolean barter(ServerPlayerEntity player) {
         if (!Deepwell.inside(player.getWorld()) || Stratum.at(player.getBlockY()) != Stratum.CITY) return hint(player,"city");
+        if(!dev.deepwell.ruins.SiteUse.settled(player))return false;
         ItemStack stack = player.getMainHandStack();
         if(stack.isOf(Catalog.relic(Relic.LIFE_STONE)))return hint(player,"personal");
         if (stack.getItem() instanceof RelicItem relic && relic.relic != Relic.ABYSS_CROWN) {

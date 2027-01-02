@@ -149,7 +149,9 @@ public final class SupplyTests implements FabricGameTest {
             for(int ring=0;ring<=12;ring++)for(int x=-ring;x<=ring;x++)for(int z=-ring;z<=ring;z++){
                 if(Math.max(Math.abs(x),Math.abs(z))!=ring)continue;
                 Prospect site=Prospect.plan(seed,land,x,z,s);
-                if(site==null)continue;
+                // Target a bare seam for the complete, repeatable 14-relic route.
+                // Camps, roots and ruins have separate fieldwork coverage.
+                if(site==null||site.deposit(seed)!=0)continue;
                 BlockPos p=new BlockPos(site.bedX(moon),site.y(),site.bedZ(moon));
                 var state=w.getBlockState(p);
                 if(state.isOf(Catalog.bed(s))&&state.get(DigBlock.MOON)==moon&&w.isAir(p.up())&&w.isAir(p.up(2)))
@@ -186,7 +188,7 @@ public final class SupplyTests implements FabricGameTest {
             for(int n=count;n>0;n--){
                 equip(Catalog.SEALED,null);
                 var stack=e.player.getMainHandStack();
-                var key=Relic.find(FindItem.layer(stack),FindItem.reverse(stack));
+                var key=FindItem.result(stack,false);
                 var item=Catalog.relic(key);
                 int old=e.count(item);
                 t.assertTrue((book.known(id)&key.bit)==0,"Duplicate find "+key);

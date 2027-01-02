@@ -1,0 +1,38 @@
+<div class="tools whistleCase" id="whistleCase">
+  <div class="whistleStory">
+    {blue}
+    <label>笛子从哪儿来<select id="fluteOrigin">
+      <option value="own">一直在我手里</option>
+      <option value="given" selected>有同伴转赠的刻记</option>
+    </select></label>
+    <label>下过多深<select id="fluteJourney">
+      <option value="six">最深到六层</option>
+      <option value="seven">带到七层，没吹过</option>
+      <option value="sang" selected>在七层吹响过</option>
+    </select></label>
+  </div>
+  <div class="bids" role="group" aria-label="试选这支苍笛的去处">
+    <div class="bid" data-stall="pipe">
+      <b>空管</b>
+      <span data-why>惦记着井底的笛声</span>
+      <button type="button" data-deal="pipeMoney">{pearl}<span>20 颗</span></button>
+      <button type="button" data-deal="pipeItem">{shears}断铁剪</button>
+    </div>
+    <div class="bid" data-stall="bowl">
+      <b>豁碗</b>
+      <span data-why>想听上一位主人的事</span>
+      <button type="button" data-deal="bowlMoney">{pearl}<span>12 颗</span></button>
+      <button type="button" data-deal="bowlItem">{cup}生水杯</button>
+    </div>
+    <div class="bid" data-stall="former">
+      <b>前代</b>
+      <span data-why>还在等那支响过的笛</span>
+      <button type="button" data-deal="gift">送给他</button>
+    </div>
+    <div class="bid" data-stall="self">
+      <b>自己</b><span>路上还用得着</span>
+      <button type="button" data-deal="keep">带走</button>
+    </div>
+  </div>
+  <output id="fluteEnd" for="fluteOrigin fluteJourney" aria-live="polite">手里只有一支笛。点一项看看结果。</output>
+</div>

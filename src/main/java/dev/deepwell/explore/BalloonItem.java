@@ -51,6 +51,16 @@ public final class BalloonItem extends ExplorerItem {
         return TypedActionResult.fail(user.getMainHandStack());
     }
 
+    // Count the fixed framebuffer only for a valid exposure. Its provenance
+    // and any other data still have the same budget as ordinary items.
+    private static int budget(ItemStack cargo){
+        return 8192+(MemoryItem.read(cargo)==null?0:Pinhole.SIZE);
+    }
+    public static boolean small(ServerWorld world,ItemStack cargo){
+        if(cargo.isEmpty())return true;
+        return cargo.getItem().canBeNested()&&!cargo.isOf(Items.BUNDLE)
+                &&!(cargo.hasNbt() && (cargo.getNbt().contains("BlockEntityTag") || cargo.getNbt().getSizeInBytes() > budget(cargo)));
+    }
     private static boolean report(ItemStack item) {
         if(item.isOf(Items.PAPER)||item.isOf(Items.WRITTEN_BOOK)||item.isOf(Items.WRITABLE_BOOK)
                 ||item.isOf(Items.FILLED_MAP)||item.isOf(dev.deepwell.depth.Band.CHART))return true;
@@ -97,8 +107,7 @@ public final class BalloonItem extends ExplorerItem {
             world.playSound(null,player.getBlockPos(),SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,SoundCategory.PLAYERS,.68f,1.53f);
             return TypedActionResult.consume(boat);
         }
-        if (cargo.isEmpty() || !cargo.getItem().canBeNested() || cargo.isOf(Items.BUNDLE) || cargo.isOf(this)
-                || cargo.hasNbt() && (cargo.getNbt().contains("BlockEntityTag") || cargo.getNbt().getSizeInBytes() > 8192))
+        if (cargo.isEmpty() || cargo.isOf(this) || !small(world,cargo))
             return reject(player, "payload");
         var layer=Stratum.at(player.getBlockY());
         boolean deep=layer==Stratum.CITY||layer==Stratum.VORTEX;

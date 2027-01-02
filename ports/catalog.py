@@ -60,10 +60,14 @@ def proofs(row,kinds=BOTH):
         events=test.get('events',[])
         if kind in ('server','load'):
             if sum('MATRIX PASS round=' in s for s in events)!=2:continue
+            if kind=='server' and row['game']=='1.20.4' and row['loader']=='fabric':
+                if events.count('MATRIX Rohana sugar=2 lights=2 pearl=1 cooldown=checked')!=1:continue
+                if events.count('MATRIX keepsake blue_whistle VI=0/0+0/9 VII=0/0+0/12 sang=18/0+20/12')!=1:continue
             old=version(row['game'])<(1,20,0)
             if sum(f'MATRIX recipes={846 if old else 845} biomes=7' in s for s in events)!=2:continue
             if old and sum('MATRIX brush=feather+copper+stick' in s for s in events)!=2:continue
             if sum('MATRIX notes=98 sounds=8' in s for s in events)!=2:continue
+            if version(row['game'])>=(1,21,2) and events.count('MATRIX temptation types=44 range=10 goal=checked')!=2:continue
             counts=f'MATRIX blocks=539 items={945 if old else 944} eggs=90 mobs=98 other=5'
             if sum(counts in s for s in events)!=2:continue
             if not all(any(f'MATRIX journal round={n} profiles=98 eggs=90 slots=72+73+74+75..97 index=30+68' in s for s in events)
@@ -100,7 +104,12 @@ def inspect(row):
         assert ('dev/deepwell/RegistryPreparation.class' in keys)==warm,jar
         assert 'dev/deepwell/client/HollowForm.class' in keys and 'assets/deepwell/textures/entity/hollow.png' in keys
         assert 'dev/deepwell/client/BalloonRenderer.class' in keys and 'assets/deepwell/textures/entity/dispatch.png' in keys
-        for feature in ('client/CompassView','client/HeadLight','client/MillRenderer','client/VillageSheet',
+        for feature in ('client/LedgerScreen','client/MarketCast','client/HollowForm$Shroud',
+                        'explore/ChoiceBoard','explore/ItemTrail','explore/VillageBook','explore/Errands',
+                        'explore/VillageLives','explore/VillageWork','explore/Reparation','world/UnderMarket',
+                        'wild/Market','wild/Town','wild/LowerStreet','wild/Gallery','wild/WhitePost',
+                        'wild/PressureBout','wild/FieldPractice','wild/Footwork','wild/Observation',
+                        'client/CompassView','client/HeadLight','client/MillRenderer','client/VillageSheet',
                         'explore/BeakNest','explore/BeakSkull','explore/Dressing','explore/MillSpindle','explore/OldPaving',
                         'wild/Bait','wild/BeakFlight','wild/SpringSchool','wild/TideFlock',
                         'world/LightTide','world/RefugeSpring','world/RimWalk','world/RootShaft','world/StoneSteps',
@@ -109,7 +118,7 @@ def inspect(row):
             assert 'dev/deepwell/'+feature+'.class' in keys,(jar,feature)
         for tex in ('block/cave_rope','block/praying_skeleton','block/curse_vessel','entity/remnant','block/cup_vapour','block/dairakazura_fibre','item/geburo_tuft',
                     'mob_effect/blessing','mob_effect/deprivation',
-                    'mob_effect/diving','mob_effect/fault_vision','mob_effect/hollowing','mob_effect/masked_trail'):
+                    'mob_effect/village_oath','mob_effect/diving','mob_effect/fault_vision','mob_effect/hollowing','mob_effect/masked_trail'):
             assert z.read('assets/deepwell/textures/'+tex+'.png').startswith(b'\x89PNG\r\n\x1a\n'),(jar,tex)
         cues=json.loads(z.read('assets/deepwell/sounds.json'))
         assert set(cues)=={'peep','signal','resonance','talons','wings','shell','quills','bellow'}

@@ -24,10 +24,60 @@ window.addEventListener('load', () => {
       test(false,id+' width '+max+' / '+document.body.scrollWidth+' '+bad?.className+' '+bad?.id);
     } else test(true,id);
   }
+  function checkStops(){
+    const detours=a('.detours a'), stops=a('h3[data-stop]');
+    test(stops.length===(stats.short?27:117) && detours.length===stops.length,'detour count');
+    for(const stop of stops) {
+      const address=stop.id;
+      test(detours.some(n=>n.hash==='#'+address) && stop.querySelector('a')?.hash==='#'+address,'link '+address);
+      show(address);
+      const rect=stop.getBoundingClientRect();
+      test(document.activeElement===stop && rect.top>=q('.bar').offsetHeight-1 && rect.bottom<innerHeight,
+           'stop focus or position '+address+' '+rect.top);
+      test(document.title.startsWith(stop.textContent.trim()),'stop title '+address);
+      test(rect.top<=q('.bar').offsetHeight+34 || Math.ceil(scrollY+innerHeight)>=document.documentElement.scrollHeight,'previous section exposed '+address+' '+rect.top);
+      if (innerWidth<=940) {
+        const b=q('#openMenu');
+        const before=window.scrollY;
+        test(!b.hidden && b.getBoundingClientRect().top>=0 && b.getBoundingClientRect().bottom<=q('.bar').offsetHeight,
+             'menu available at '+address);
+        b.click();
+        const selected=q('.toc [aria-current]');
+        const section=selected.getBoundingClientRect(), list=q('.toc').getBoundingClientRect();
+        test(document.activeElement===selected && section.top>=list.top-1 && section.bottom<=list.bottom+1,
+             'visible chapter on open '+address);
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+        test(window.scrollY===before && document.activeElement===b && b.getAttribute('aria-expanded')==='false',
+             'resume same place '+address+' '+before+'->'+window.scrollY+' focus '+document.activeElement.id+' / '+b.getAttribute('aria-expanded'));
+      }
+      q('.searchBtn').click();
+      change('query',stop.dataset.terms.split(' ')[0]);
+      const link=q('#results a[href="#'+address+'"]');
+      test(!!link,'search '+address);
+      link?.click();
+      test(!q('#search').open && location.hash==='#'+address && document.activeElement===stop,'search jump '+address);
+      window.scrollTo(0,0);
+      stop.querySelector('a').click();
+      test(stop.getBoundingClientRect().top<innerHeight,'same link '+address);
+      width(address);
+    }
+    stats.detours=stops.length;
+  }
+  function finish(){
+    const report=document.createElement('pre');
+    report.id='qa-report';
+    report.textContent=JSON.stringify(stats).replace(/[<>&]/g,'?');
+    document.body.replaceChildren(report);
+    if (parent!==window) parent.postMessage(report.textContent,'*');
+  }
   try {
     const data = JSON.parse(q('#directory').textContent);
     stats.short=data.short;
     stats.offline=data.url.startsWith('安装包');
+    if(q('#sections-fixture')) {
+      checkStops();
+      return finish();
+    }
     const download=q('.head .get');
     const latest='https://github.com/powchan/Made-in-Abyss/releases/latest';
     test(download && download.getAttribute('href')===(stats.offline?'#install':latest),'header download');
@@ -88,14 +138,16 @@ window.addEventListener('load', () => {
     }
     stats.releases=versions.length;
     stats.chapters = data.chapters.length;
-    test(a('.icons a').length===(stats.short?6:15),'portal entries');
+    test(a('.icons a').length===(stats.short?6:18),'portal entries');
     test(a('.features img').length===2 && q('.lessons a[href="#rim/kitchen"]'),'linked articles and tutorials');
     test(a('.depth').length===(stats.short?0:7),'layer shortcuts');
     test(a('.shortcuts a').length===4,'new player shortcuts');
     if (!stats.short) {
       test(a('.infobox').length===7,'seven layer boxes');
       test(a('#atlas .wikitable')[1].tBodies[0].rows.length===7,'rubbing chart');
-      test(a('#excavation .wikitable tbody tr').length===7,'appraisal chart');
+      const charts=a('#excavation .wikitable');
+      test(charts.length===2 && charts[0].tBodies[0].rows.length===7 && charts[0].textContent.includes('日纹'),'appraisal chart');
+      test(charts[1]?.tBodies[0].rows.length===7 && charts[1].textContent.includes('盘根间'),'excavation chart');
       test(a('#climb .wikitable')[0].tBodies[0].rows.length===7,'eligible relics');
       for (const [chapter, expected, key] of [['items',227,'star_compass'],['blocks',481,'appraisal_bench']]) {
         show(chapter);
@@ -136,43 +188,7 @@ window.addEventListener('load', () => {
       test(q('#items .focusItem [data-recipe="black_whistle"] a[href="#items/black_whistle"]'),'ingredient to result');
       test(q('#sea [data-recipe="black_whistle"] a[href="#items/prism"]'),'recipe to ingredient');
     }
-    const detours=a('.detours a'), stops=a('h3[data-stop]');
-    test(stops.length===(stats.short?27:93) && detours.length===stops.length,'detour count');
-    for(const stop of stops) {
-      const address=stop.id;
-      test(detours.some(n=>n.hash==='#'+address) && stop.querySelector('a')?.hash==='#'+address,'link '+address);
-      show(address);
-      const rect=stop.getBoundingClientRect();
-      test(document.activeElement===stop && rect.top>=q('.bar').offsetHeight-1 && rect.bottom<innerHeight,
-           'stop focus or position '+address+' '+rect.top);
-      test(document.title.startsWith(stop.textContent.trim()),'stop title '+address);
-      test(rect.top<=q('.bar').offsetHeight+34 || Math.ceil(scrollY+innerHeight)>=document.documentElement.scrollHeight,'previous section exposed '+address+' '+rect.top);
-      if (innerWidth<=940) {
-        const b=q('#openMenu');
-        const before=window.scrollY;
-        test(!b.hidden && b.getBoundingClientRect().top>=0 && b.getBoundingClientRect().bottom<=q('.bar').offsetHeight,
-             'menu available at '+address);
-        b.click();
-        const selected=q('.toc [aria-current]');
-        const section=selected.getBoundingClientRect(), list=q('.toc').getBoundingClientRect();
-        test(document.activeElement===selected && section.top>=list.top-1 && section.bottom<=list.bottom+1,
-             'visible chapter on open '+address);
-        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
-        test(window.scrollY===before && document.activeElement===b && b.getAttribute('aria-expanded')==='false',
-             'resume same place '+address+' '+before+'->'+window.scrollY+' focus '+document.activeElement.id+' / '+b.getAttribute('aria-expanded'));
-      }
-      q('.searchBtn').click();
-      change('query',stop.dataset.terms.split(' ')[0]);
-      const link=q('#results a[href="#'+address+'"]');
-      test(!!link,'search '+address);
-      link?.click();
-      test(!q('#search').open && location.hash==='#'+address && document.activeElement===stop,'search jump '+address);
-      window.scrollTo(0,0);
-      stop.querySelector('a').click();
-      test(stop.getBoundingClientRect().top<innerHeight,'same link '+address);
-      width(address);
-    }
-    stats.detours=stops.length;
+    if(stats.short) checkStops();
     if(!stats.short && q('#progress-fixture')) {
       const check=name=>q('input[data-check="'+name+'"]');
       const carry=['life-city_turbinid','finds-sun_sphere'];
@@ -287,6 +303,37 @@ window.addEventListener('load', () => {
     q('#results a[href="#climb/hollow"]').click();
     test(!q('#search').open && !q('#climb').hidden,'click result');
     if (!data.short) {
+      show('city/map');
+      const streetData = data.streets;
+      const selectors = a('.streetTop button');
+      test(getComputedStyle(q('#lanes path')).stroke==='none' && getComputedStyle(q('#pins text')).stroke==='none','street colors');
+      test(streetData.stops.length===18 && q('#streetStop').options.length===18,'both sides of village sketch');
+      test(q('#streetStop').value==='8' && q('#streetName').textContent.includes('清算'),'open at the eye');
+      selectors[1].click();
+      test(q('#streetName').textContent==='半页的书架' && q('#streetSteps').textContent==='57 格','route to journal');
+      for(const [i,spot] of streetData.stops.entries()){
+        selectors[Math.floor(i/9)].click();
+        const pin=q('[data-pin="'+i+'"]');
+        test(pin && pin.querySelector('title').textContent===spot.name,'key on plan '+spot.key);
+        pin?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        test(q('#streetStop').value===String(i) && q('#streetName').textContent===spot.name &&
+          q('#streetTip').textContent===spot.tip && q('#streetHow').textContent.length>=12,'village direction '+spot.key);
+        test(q('#streetSteps').textContent===(spot.path.length-1)+' 格' &&
+          Math.abs(Number(q('#streetDot').getAttribute('cy'))-(28+(1-spot.path.at(-1)[1])*2.65))<.01,'elevation '+spot.key);
+        test(a('#turns polyline').length===(i>=8?4:2) && q('#streetPlan').getBoundingClientRect().width>=214,'floors '+spot.key);
+        test(allIds.includes(q('#streetMore').hash.slice(1)) && q('#streetMore').textContent.length>=4,'next reading '+spot.key);
+        width('village map '+spot.key);
+      }
+      change('streetStop',8,'change');
+      test(selectors[0].getAttribute('aria-pressed')==='true' && q('#streetSteps').textContent==='76 格' &&
+        q('#streetLevel').textContent.includes('下降 16'),'walk past last houses');
+      selectors[1].click();
+      test(q('#streetStop').value==='17','remember lower stop');
+      change('streetStop',12,'change');
+      q('#streetMore').click();
+      window.dispatchEvent(new Event('hashchange'));
+      test(document.activeElement.id==='market/first','open diary exchange from stall');
+      stats.villageRoutes=streetData.stops.length;
       show('home');
       for (let y=-384;y<=287;y++) {
         change('height',y);
@@ -301,6 +348,20 @@ window.addEventListener('load', () => {
       change('height',-154);
       q('#seeCuts').dispatchEvent(new MouseEvent('click',{cancelable:true}));
       show('cutaway');
+      const scaleRows=a('#cutaway .wikitable tbody tr');
+      test(scaleRows.length===7 && scaleRows[6].textContent.includes('深度未知'),'depths');
+      test(scaleRows.map(r=>r.cells[4].textContent).join(',')==='96,112,288,320,64,160,112','trial heights');
+      test(scaleRows.every(r=>r.cells[3].textContent==='96'),'release heights');
+      const trialShots=a('#cutaway .scaleTrial .zoom img');
+      test(trialShots.length===4 && new Set(trialShots.map(im=>im.src)).size===4,'four distinct field views');
+      for(const range of [10,5,10]){
+        q('label[for="trial'+range+'"]').click();
+        const gallery=q('#trialPhotos'+range);
+        const seen=a('#cutaway .scaleTrial .zoom img').filter(im=>im.getBoundingClientRect().width>0);
+        test(q('#trial'+range).checked && gallery.offsetWidth>0 && seen.length===2,'bridge pair '+range);
+        test(seen[0].alt.includes('96格') && seen[1].alt.includes('288格'),'depth labels '+range);
+        test(seen.every(im=>im.closest('button').dataset.credit.includes('视距'+range+'区块')),'trial labels '+range);
+      }
       const atlas=q('#profileMap'), target=q('#sampleCode');
       const level=n=>q('#cutHeight').valueAsNumber===n;
       const column=n=>q('#cutCoord').valueAsNumber===n;
@@ -465,7 +526,53 @@ window.addEventListener('load', () => {
       dragon.click();last.click();flock.click();
       show('finds');
       const links=a('#finds .wikitable a[href^="#finds/"]');
-      test(links.length===14 && new Set(links.map(n=>n.hash)).size===14,'identification index');
+      test(links.length===7*4*2 && new Set(links.map(n=>n.hash)).size===14,'four excavation sites per layer');
+      const finds=a('#finds .wikitable tbody tr');
+      test(finds.length===7 && finds.every(row=>row.querySelectorAll('a').length===8),'two outcomes per site');
+      test([...finds[4].querySelectorAll('a')].every((a,i)=>i%2===0 || a.hash==='#finds/life_stone'),'stable whistle route');
+      for (const page of ['market/dealers','vow/bodies','successor/again','stations/ido']) {
+        show(page);
+        test(document.getElementById(page)?.getBoundingClientRect().width>0,'resident tutorial '+page);
+        width(page);
+      }
+      test(a('#market .wikitable tbody tr').length===6,'six resident trades');
+      show('market/whistle');
+      const priceButton=what=>q('#whistleCase [data-deal="'+what+'"]');
+      // Expected bids use the same order as the dedicated survival probe.
+      for(const [trip,duo] of [['six',[[0,0],[0,9]]],['seven',[[0,0],[0,12]]],['sang',[[18,0],[20,12]]]]) {
+        for(const [i,via] of ['own','given'].entries()) {
+          change('fluteOrigin',via,'change');
+          change('fluteJourney',trip,'change');
+          test(!q('#whistleCase [aria-pressed=true]'),'other history resets preview');
+          const seen=duo[i];
+          for(const [k,stall] of ['pipe','bowl'].entries()){
+            const money=priceButton(stall+'Money'), relic=priceButton(stall+'Item');
+            const terms=via+' '+trip+' '+stall;
+            test(money.hidden===!seen[k] && relic.hidden===!seen[k],'offer visible '+terms);
+            if (!seen[k]) continue;
+            test(money.textContent.trim()===seen[k]+' 颗','price '+terms);
+            const rect=money.getBoundingClientRect(), other=relic.getBoundingClientRect();
+            test(rect.width>76 && rect.height>=32 && rect.right<=other.left,'two usable offers '+terms);
+            for(const [button,match] of [[money,seen[k]+'颗'],[relic,k?'生水杯':'断铁剪']]) {
+              button.click();
+              test(button.getAttribute('aria-pressed')==='true' &&
+                   q('#fluteEnd').textContent.includes(match),'trade preview '+terms);
+            }
+          }
+          test(priceButton('gift').hidden===(trip!=='sang'),'gift needs a call');
+          if(trip==='sang') {
+            priceButton('gift').click();
+            test(q('#fluteEnd').textContent.includes('没拿到珠子'),'no pay for gift');
+          }
+          priceButton('keep').click();
+          test(q('#fluteEnd').textContent.includes('背包') && a('#whistleCase [aria-pressed=true]').length===1,
+               'can keep the whistle');
+          width('flute '+via+' '+trip);
+        }
+      }
+      test(a('#vow .wikitable tbody tr').length===17,'five prices, six forms and six professions');
+      test(a('#stations .wikitable tbody tr').length===3,'three lab routes');
+      show('finds');
       pending('finds').click();
       const sun=checked('sun_sphere'), compass=checked('star_compass');
       sun.click();
@@ -554,9 +661,5 @@ window.addEventListener('load', () => {
   } catch (error) {
     stats.errors.push(String(error).slice(0,174)+' '+String(error.stack).split('\n')[1]?.split('/').pop());
   }
-  const report=document.createElement('pre');
-  report.id='qa-report';
-  report.textContent=JSON.stringify(stats).replace(/[<>&]/g,'?');
-  document.body.replaceChildren(report);
-  if (parent!==window) parent.postMessage(report.textContent,'*');
+  finish();
 });

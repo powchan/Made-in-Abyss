@@ -1,0 +1,49 @@
+<div class="streets" id="streets">
+  <div class="streetTop">
+    <label>从村门出发<select id="streetStop" aria-label="选择生骸村的目的地"></select></label>
+    <div role="group" aria-label="切换手绘图的页码">
+      <button type="button" aria-pressed="true">上街</button>
+      <button type="button" aria-pressed="false">下街</button>
+    </div>
+  </div>
+  <div class="streetPlan">
+    <svg id="streetPlan" viewBox="0 0 448 456" role="img" aria-labelledby="streetTitle streetDesc" xmlns="http://www.w3.org/2000/svg">
+      <title id="streetTitle">生骸村路线</title><desc id="streetDesc"></desc>
+      <defs>
+        <pattern id="streetPaper" patternUnits="userSpaceOnUse" width="35" height="35" x="14" y="15">
+          <path d="M0 35V0H35" stroke="#dfd7c6" stroke-width="1" fill="none"/>
+        </pattern>
+      </defs>
+      <rect width="448" height="456" fill="#f6f0df"/>
+      <rect width="448" height="456" fill="url(#streetPaper)"/>
+      <g id="lanes" shape-rendering="crispEdges"></g>
+      <g id="turns" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+      <g id="pins"></g>
+      <g fill="#324e5a" text-anchor="middle" font-size="16">
+        <text x="224" y="25">村内</text>
+        <text x="224" y="446">村门</text>
+      </g>
+      <path d="M24 420v7h70v-7M59 423v4" stroke="#476370" fill="none" stroke-width="2"/>
+      <text x="58" y="416" fill="#324e5a" font-size="15" text-anchor="middle">10 格</text>
+    </svg>
+    <div class="streetInfo" aria-live="polite" aria-atomic="true">
+      <span id="streetPage"></span>
+      <h4 id="streetName"></h4>
+      <p id="streetHow"></p>
+      <p id="streetTip"></p>
+      <a id="streetMore" href="#vow/eye">在眼底能做什么</a>
+      <div class="streetKey"><b>从村门算起</b><span id="streetSteps"></span></div>
+      <svg id="streetProfile" role="img" aria-label="沿路高低变化" viewBox="0 0 294 78" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6 28H288" fill="none" stroke="#687f89" stroke-dasharray="3 5"/>
+        <path id="streetHill" fill="#c8dcdf"/>
+        <path id="streetLine" fill="none" stroke="#21536a" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle id="streetDot" cx="288" cy="28" r="4" fill="#ad3e38"/>
+      </svg>
+      <span id="streetLevel"></span>
+    </div>
+  </div>
+  <div class="streetNote">
+    入口在图下方。选地名或点编号看路线，蓝线沿上街走，红线通往地下。折线图里的虚线是村门的高度。
+    根据测试存档里能落脚、能直起身的方块连线，台阶按水平一格计算。终点可能在设施旁一格。旧村和改建过的村子请以现场为准。
+  </div>
+</div>

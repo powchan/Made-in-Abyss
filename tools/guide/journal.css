@@ -667,3 +667,22 @@ html:not(.reading) :is(.searchBtn,#openMenu,.tools,.register,.filter,[data-check
   .photos { break-inside:auto }
   .leaf .animal[hidden] { display:block!important }
 }
+
+/* The same two camera positions at two render distances. */
+.trialRange { border:0; margin:1.1em 0; padding:0; min-inline-size:0 }
+.trialRange legend { padding:0; font-weight:bold; font-size:.94em }
+.trialRange input[type=radio] { display:inline-block; width:1em; height:1em; padding:0;
+  vertical-align:middle; margin:0 .35em 0 .12em; accent-color:var(--red); cursor:pointer }
+.trialRange label { display:inline-block; vertical-align:middle; padding:.6em 1.25em .6em 0;
+  cursor:pointer; font-size:.96em; line-height:1.25 }
+.trialRange input:checked + label { font-weight:bold }
+.trialRange .scaleTrial { margin:.25rem 0 .35rem }
+@media screen {
+  #trial10:checked ~ #trialPhotos5, #trial5:checked ~ #trialPhotos10 { display:none }
+}
+@media screen and (max-width:690px) {
+  .trialRange .photos:has(figure) { grid-template-columns:1fr }
+}
+@media print {
+  .trialRange input[type=radio], .trialRange label, .trialRange legend { display:none }
+}

@@ -120,6 +120,24 @@ public final class ServerProbe {
     if version(v)<(1,19,3):code=code.replace('net.minecraft.registry.Registries','net.minecraft.util.registry.Registry').replace('Registries.','Registry.')
     if version(v)>=(1,21,2):
         code=code.replace('ENTITY_TYPE.get(id).create(w)','ENTITY_TYPE.get(id).create(w,net.minecraft.entity.SpawnReason.LOAD)')
+        if target==MOD_VERSION:
+            # The ordinary health check cannot catch a missing TEMPT_RANGE.
+            # Exercise the vanilla goal's lookup even with no clients online.
+            code=code.replace('int items=0,eggs=0,mobs=0,other=0;', 'int items=0,eggs=0,mobs=0,other=0,lured=0;')
+            code=code.replace('                mobs++;','''                mobs++;
+                if (mob instanceof dev.deepwell.fauna.LeafearEntity ||
+                    mob instanceof dev.deepwell.wild.Resident animal && !animal.kind().trader &&
+                    !(animal instanceof dev.deepwell.wild.ShellLizard)) {
+                    var path=(net.minecraft.entity.mob.PathAwareEntity)mob;
+                    check(path.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.TEMPT_RANGE)==10.0,
+                        "Wrong temptation range "+id);
+                    new net.minecraft.entity.ai.goal.TemptGoal(path,1.0,
+                        net.minecraft.recipe.Ingredient.ofItems(net.minecraft.item.Items.GOLD_NUGGET),false).canStart();
+                    lured++;
+                }''')
+            code=code.replace('        for(String path:RECIPES)','''        check(lured>1,"No temptation coverage");
+        Deepwell.LOG.info("MATRIX temptation types={} range=10 goal=checked",lured);
+        for(String path:RECIPES)''')
         code=code.replace('getRecipeManager().get(Deepwell.id(path))',
              'getRecipeManager().get(net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.RECIPE, Deepwell.id(path)))')
     if not dense and v=='1.20.4' and loader=='fabric' and target==MOD_VERSION:

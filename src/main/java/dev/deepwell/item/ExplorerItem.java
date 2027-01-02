@@ -13,5 +13,6 @@ public class ExplorerItem extends Item {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable(getTranslationKey() + ".tip").formatted(Formatting.GRAY));
+        dev.deepwell.explore.ItemTrail.tooltip(stack,lines);
     }
 }

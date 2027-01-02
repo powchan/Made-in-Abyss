@@ -32,6 +32,9 @@
                     inv.setStack(3,new ItemStack(rope,64));
                     for(int i=9;i<18;i++)inv.setStack(i,new ItemStack(rope,64));
                     inv.setStack(4,new ItemStack(first));inv.setStack(5,new ItemStack(second));
+                    // A broken rail can tumble into the shaft. Take a spare
+                    // before we leave, never inject one on the way back.
+                    inv.setStack(35,new ItemStack(Blocks.SPRUCE_FENCE));
                     u.playerScreenHandler.sendContentUpdates();
                 });
                 next(12);
@@ -266,7 +269,9 @@
                 if(!approach(mc,fence.getX()+.5,fence.getZ()-.5,.085))return;
                 int n=0;
                 while(n<36&&!p.getInventory().getStack(n).isOf(Blocks.SPRUCE_FENCE.asItem()))n++;
-                require(n<36,"No old fence");
+                rails=p.getInventory().count(Blocks.SPRUCE_FENCE.asItem());
+                require(n<36 && (rails==1||rails==2),"Bad fence count "+rails);
+                Deepwell.LOG.info("[PLAYTEST] Rails before repair {} (1 packed, 0 or 1 salvaged)",rails);
                 if(n>=9){
                     mc.interactionManager.clickSlot(p.currentScreenHandler.syncId,n,6,
                             net.minecraft.screen.slot.SlotActionType.SWAP,p);n=6;
@@ -283,12 +288,13 @@
             case 35 -> {
                 safety(mc);
                 require(world.getBlockState(fence).isOf(Blocks.SPRUCE_FENCE),"Unrepaired fence");
+                require(p.getInventory().count(Blocks.SPRUCE_FENCE.asItem())==rails-1,"Fence consumption");
                 if(approach(mc,gate.getX()+.5,fence.getZ()-.5,.27))next(4);
             }
             case 36 -> {
                 safety(mc);
                 if(approach(mc,gate.getX()+.5,gate.getZ()+2.5,.32)){
-                    p.getInventory().selectedSlot=6;
+                    p.getInventory().selectedSlot=4;
                     sight(mc,Vec3d.ofCenter(gate));next(14);
                 }
             }
@@ -306,6 +312,7 @@
                             &&u.isAlive()&&!u.isCreative(),"Did not return");
                     require(!dev.deepwell.explore.Folio.get(u.getServerWorld()).hollow(u.getUuid()),"Hollow after paying");
                     var inv=u.getInventory();
+                    require(inv.count(Blocks.SPRUCE_FENCE.asItem())==rails-1,"Bad rail count at home");
                     require(inv.count(first)==0&&inv.count(second)==0&&inv.count(rope.asItem())==640-needed,"Bad return inventory");
                     Deepwell.LOG.info("[PLAYTEST] Home with {} HP, {} cobble, {} rope unused",u.getHealth(),
                             inv.count(Blocks.COBBLESTONE.asItem()),inv.count(rope.asItem()));
@@ -325,7 +332,7 @@
     private Block rope;
     private Item first,second;
     private BlockPos fence,tip,end,beam,ground;
-    private int hung,needed,refill=9,down,up,rest,pauses;
+    private int hung,needed,refill=9,down,up,rest,pauses,rails;
     private double last,fall,rise,from;
 
     // The shared launcher's older gate fixture references this helper.

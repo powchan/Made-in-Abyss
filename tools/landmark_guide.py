@@ -19,6 +19,7 @@ from guide.catalogue import catalogue
 from guide.sightings import LOOKOUTS
 from guide.names import RELICS, TERMS
 from guide.changes import history_for
+from guide.relic_sources import origin_lines
 from guide.routes import BOOK, LAYERS, NAMES, ROMAN, ICONS, STOPS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,6 +106,16 @@ def recipe_data():
 
 
 def proof_type(key):
+    if key in {"06-returned","10-free"}:
+        return "同一生存存档，测试程序造成死亡后由客户端重生"
+    if key in {"03-sold","07-empty"}:
+        return "生存模式实拍，测试程序跳过攀爬，客户端坐吊篮返回"
+    if re.fullmatch(r'0[1-6]-wish',key):
+        return "隔离存档中依次设定六种身体，第三人称实拍"
+    if re.match(r'^(foot|pressure)-',key):
+        return "测试角色按屏幕提示走位，客户端实战"
+    if re.match(r'^[0-9]{2}-',key):
+        return "隔离存档实机操作，预设站位与手持物品"
     if key.startswith("lamp-"):
         return "隔离存档自建暗室，实测客户端照明"
     if key.startswith("flock-"):
@@ -181,6 +192,44 @@ def installers(folder, *, partial=False):
         raise SystemExit(f"Unexpected package count: {count}")
     print(f"Inspected {count} JARs / {len(matrix)} Minecraft versions, {len(missing)} not yet built")
     return matrix
+
+
+def street_data(matrix):
+    board = json.loads(read_asset("market.json"))
+    if board["version"] != VERSION or len(board["stops"]) != 18 or len(board["floors"]) != 3:
+        raise ValueError("Re-export the matching village plan")
+    for game, loader in (("1.20.4","Fabric"),("1.20.1","Forge")):
+        if matrix:
+            entry = matrix.get(game,{}).get(loader)
+            if entry and entry["sha"] != board["profiles"][game+"-"+loader.lower()]:
+                raise ValueError("Village routes are for another build: "+game)
+    reading = {
+        "gate": ("city/market","大霞靠近了怎么办"),
+        "inn": ("vow/jobs","在旅舍安家和开工"),
+        "kitchen": ("trade/buy","食物和价目表"),
+        "cook": ("trade/scale","怎样用天平"),
+        "stall": ("trade/buy","拿绒换丝"),
+        "square": ("atlas/rubbing","取得拓片"),
+        "lap": ("city/workshop","打磨白笛"),
+        "loom": ("city/market","找织工换毛"),
+        "eye": ("vow/eye","在眼底能做什么"),
+        "stepsNear": ("market/street","去下街喝一碗汤"),
+        "stepsFar": ("market/debt","把剪刀借给绕线"),
+        "windows": ("market/sky","怎样记下地面的天空"),
+        "pages": ("market/first","用一本书换眼镜"),
+        "pipes": ("market/whistle","在七层吹过的笛子"),
+        "bowls": ("market/history","给旧镐刻记号"),
+        "seeds": ("market/dealers","籽袋能拿什么来换"),
+        "balance": ("market/dealers","看看秤尾的私藏"),
+        "yard": ("market/street","下街的共锅和摊位"),
+    }
+    for place in board["stops"]:
+        label = "deepwell.plan."+place["key"]
+        tip = LANG[label+".tip"]
+        if place["key"] in {"inn","kitchen","lap","stall","eye"}:
+            tip = tip.split("。",1)[-1]
+        place.update(name=LANG[label], tip=tip, more=reading[place["key"]])
+    return board
 
 
 def cutaway_data(matrix):
@@ -260,7 +309,7 @@ class Book:
 
     def asset(self, file):
         data=file.read_bytes()
-        if self.web and (file.suffix==".jpg" or file.parent==MEDIA/"journal"):
+        if self.web and (file.suffix==".jpg" or file.parent in (MEDIA/"journal",ROOT/"docs/scale")):
             name="assets/"+file.stem+"."+hashlib.sha256(data).hexdigest()[:12]+file.suffix
             out=WEB/name
             out.parent.mkdir(exist_ok=True,parents=True)
@@ -332,12 +381,12 @@ class Book:
             cooldown=f'　基础冷却时间{match[1]}秒' if int(match[1]) else ""
             if i%2==0:
                 blocks.append('<h3 data-relic-pair><a href="#'+LAYERS[i//2]+'">'+ROMAN[i//2]+'　'+NAMES[i//2]+'</a></h3>')
-            crest="日纹" if i%2==0 else "月纹"
+            sources=origin_lines(key,ROMAN,("原生矿层","残墙","盘根","旧营火"))
             price='　<a href="#climb/offerings">可用于返程</a>' if grade<=1 else ""
             label=LANG['item.deepwell.'+key]
             blocks.append(f"""<section class="find" id="entry-{key}" data-terms="{self.aliases(key)}">{self.icon(key)}
 <div><h4><a href="#finds/{key}">{label}</a></h4>
-<span>{crest}　{LANG['deepwell.grade.'+str(grade)]}{cooldown}{price}</span>
+<span>{LANG['deepwell.grade.'+str(grade)]}{cooldown}{price}</span><p>出土地点　{escape(sources)}</p>
 <p>{self.inline(reference.EFFECTS[key])}</p><div class="recordLine"><a href="#items/{key}">物品资料</a>
 {self.source_link('finds',key,label)}{self.mark('finds',key,'已鉴定',label)}</div></div></section>""")
         return "".join(blocks)
@@ -393,7 +442,35 @@ class Book:
 {self.source_link('life',key,row[2])}{self.mark('life',key,'已观察',row[2])}</div></section>""")
         return "".join(out)+f'<p><a href="{self.canon}">原作资料与旧版生物</a></p>'
 
+    def height_photos(self):
+        # The distance button changes the actual client captures, never a filter over a screenshot.
+        out = ['<fieldset class="trialRange"><legend>切换拍摄时的视距</legend>']
+        for distance in (10, 5):
+            checked = ' checked' if distance == 10 else ''
+            out.append(f'<input type="radio" name="trialView" id="trial{distance}" value="{distance}"'
+                       f' aria-controls="trialPhotos{distance}"{checked}>'
+                       f'<label for="trial{distance}">{distance} 区块</label>')
+        for distance, suffix, details in (
+                (10, '-2-up', ('铜柱尽头能看见横桥', '桥隐在雾里')),
+                (5, '-view5', ('连这边的桥也看不清了', '只能看见近处的灯和岩壁'))):
+            out.append(f'<div class="photos scaleTrial" id="trialPhotos{distance}">')
+            for i, (slug, depth) in enumerate((('control', 96), ('tall', 288))):
+                asset = self.asset(ROOT/"docs/scale"/(slug+suffix+".png"))
+                caption = f'大断层{depth}格，视距{distance}区块。{details[i]}。'
+                credit = f'开发试验 · Minecraft 1.20.4 Fabric · 视距{distance}区块 · 基础地形'
+                out.append(f'<figure><button class="zoom" type="button" aria-label="放大图片，{caption}" '
+                           f'data-credit="{credit}"><img width="1280" height="720" loading="lazy" '
+                           f'alt="{caption}" src="{asset}"></button><figcaption>{caption}</figcaption></figure>')
+            out.append('</div>')
+        return "".join(out)+'</fieldset>'
+
     def special(self,word):
+        if word=="height_photos":
+            return self.height_photos()
+        if word=="whistle":
+            return read_asset("whistle.html").format(
+                blue=self.icon("blue_whistle"), pearl=self.icon("value_pearl"),
+                shears=self.icon("iron_shears"), cup=self.icon("water_cup"))
         if word=="changes":
             return layout.release_notes(self, history_for(VERSION))
         if word=="finds":
@@ -404,7 +481,7 @@ class Book:
             return self.selector()
         if word in ("items","blocks"):
             return layout.register(word)
-        if word in ("recipes","estimate","cutaway","packing"):
+        if word in ("recipes","estimate","cutaway","packing","streets"):
             return read_asset(word+".html")
         return reference.render(self, word, LANG, GRADES)
 
@@ -470,7 +547,7 @@ class Book:
 <button class="low" type="button" id="copy">复制校验值</button><span role="status" id="copied"></span></div>
 <noscript>按文件名选与你的游戏小版本和加载器相同的 JAR。</noscript></div>
 <p>一个实例只安装1个JAR文件。1.21与1.21.1分别提供安装包。1.20.5和1.21.2仅支持Fabric。{extra}</p>
-<p>另有<a href="{self.printable}">32 页图解手册（PDF）</a>可供下载。</p>
+<p>另有<a href="{self.printable}">40 页图解手册（PDF）</a>可供下载。</p>
 <p class="muted">本页对应 v{VERSION}。各版本的改动见<a href="#changelog">更新日志</a>，文件校验值可在<a href="{TAG}">最新发布页</a>下载。</p>"""
 
     def build(self):
@@ -484,6 +561,7 @@ class Book:
                "names":NAMES,"ids":LAYERS,"roman":ROMAN,"packing":packing.build(self.recipes)}
         if not self.short:
             modes["cutaway"]=cutaway_data(self.matrix)
+            modes["streets"]=street_data(self.matrix)
             modes["register"]=self.registry
             modes["loot"]=self.drops
         tab=("入门手册" if self.short else "Wiki")
@@ -499,8 +577,8 @@ class Book:
           "front":layout.front(self, history_for(VERSION), MEDIA, "" if self.short else read_asset("depth.html"), TAG),
           "all":"".join(self.chapter(k) for k in self.sections),
           "data":js_data(modes),
-          "styles":':root{--tile:url("'+self.asset(ART/"textures/block/rim_bricks.png")+'")}\n'+':root{--rock:url("'+self.asset(ART/"textures/block/fault_crag.png")+'")}\n'+read_asset("journal.css"),
-          "script":read_asset("read.js")+("" if self.short else "\n"+read_asset("cutaway.js")),
+          "styles":':root{--tile:url("'+self.asset(ART/"textures/block/rim_bricks.png")+'")}\n'+':root{--rock:url("'+self.asset(ART/"textures/block/fault_crag.png")+'")}\n'+read_asset("journal.css")+("" if self.short else "\n"+read_asset("streets.css")+"\n"+read_asset("whistle.css")),
+          "script":read_asset("read.js")+("" if self.short else "\n"+read_asset("cutaway.js")+"\n"+read_asset("streets.js")+"\n"+read_asset("whistle.js")),
         }
         if not self.short and set(CAPTURES["captures"])!=self.photos:
             raise ValueError("Photo selection and guide have diverged")

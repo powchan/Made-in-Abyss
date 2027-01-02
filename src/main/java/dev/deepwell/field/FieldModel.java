@@ -27,7 +27,7 @@ public final class FieldModel {
         }
         boolean contains(int px,int py,int pz) {
             if(py-y>rise || y-py>fall)return false;
-            if(village!=null)return dev.deepwell.world.HollowVillage.indoors(village,px,py,pz);
+            if(village!=null)return dev.deepwell.world.HollowVillage.indoors(village,px,py,pz,fall>=15);
             int a=px-x,b=pz-z;
             return Math.abs(a)<=radius && Math.abs(b)<=radius && a*a+b*b<=radius*radius;
         }

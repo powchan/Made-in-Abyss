@@ -73,6 +73,14 @@ public final class DeepwellClient implements ClientModInitializer {
     private void render(DrawContext draw, float tickDelta) {
         var mc = MinecraftClient.getInstance();
         var player = mc.player;
+        if(player!=null && !player.isSpectator() && mc.currentScreen==null){
+            var vow=player.getStatusEffect(dev.deepwell.explore.Catalog.PLEDGE);
+            if(vow!=null&&(vow.getAmplifier()&1)!=0){
+                int edge=mc.getWindow().getScaledWidth()/5,h=mc.getWindow().getScaledHeight();
+                draw.fill(0,0,edge,h,0xEE150D16);
+                for(int i=0;i<12;i++)draw.fill(edge+i,0,edge+i+1,h,(185-i*15)<<24|0x150D16);
+            }
+        }
         var d = display;
         if (player == null || d == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud()
                 || !Survey.instrument(player) || player.isSpectator() || !Deepwell.inside(player.getWorld())

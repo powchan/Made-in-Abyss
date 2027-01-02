@@ -38,6 +38,9 @@ public final class Expeditions {
         tuning = cfg;
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             ACTIVE.keySet().removeIf(p -> p.isRemoved() || !p.isAlive() || !Deepwell.inside(p.getWorld()));
+            for(var p:server.getPlayerManager().getPlayerList()){
+                if(p.isAlive()&&!p.isRemoved()&&!p.isSpectator())dev.deepwell.explore.VillageLives.tick(p);
+            }
             if(server.getTicks()%10==0) {
                 for(var player:server.getPlayerManager().getPlayerList()) {
                     if (!player.isAlive() || player.isSpectator()) continue;
@@ -100,8 +103,14 @@ public final class Expeditions {
         p.sendMessage(Text.translatable("deepwell.dive."+key).formatted(Formatting.GOLD),false);
     }
     private static void syncForm(ServerPlayerEntity p) {
+        // A command teleport and the village's return trip both replace the
+        // local player. The pledge drives both the body and the missing eye.
+        // Tracking players receive a different packet in VillageLives.tick.
+        var current=p.getStatusEffect(Catalog.PLEDGE);
+        if(current!=null)p.networkHandler.sendPacket(
+                new net.minecraft.network.packet.s2c.play.EntityStatusEffectS2CPacket(p.getId(),current));
         if(!Folio.get(p.getServerWorld()).hollow(p.getUuid()))return;
-        var current=p.getStatusEffect(Catalog.HOLLOW);
+        current=p.getStatusEffect(Catalog.HOLLOW);
         if(current==null)sustain(p);
         else p.networkHandler.sendPacket(
                 new net.minecraft.network.packet.s2c.play.EntityStatusEffectS2CPacket(p.getId(),current));
@@ -127,6 +136,7 @@ public final class Expeditions {
                 || !(stack.getItem() instanceof dev.deepwell.explore.RelicItem item)
                 || !item.relic.offering()) return false;
         var world=p.getServerWorld();
+        if(dev.deepwell.explore.VillageLives.resident(p))return false;
         var book=Folio.get(world);
         var id=p.getUuid();
         if(world.getRegistryKey().equals(net.minecraft.world.World.OVERWORLD) && book.hollow(id)) {
@@ -179,12 +189,13 @@ public final class Expeditions {
         var world = player.getServerWorld();
         BlockPos pos = player.getBlockPos();
         Stratum band = Stratum.at(pos.getY());
+        boolean bound=dev.deepwell.explore.VillageLives.resident(player);
         boolean changed = band != t.band;
         if (player.isSpectator()) {
             // A spectator must not consume the next real visit or its first-entry warning.
             t.band = null;
         } else if (changed) {
-            if (!player.isCreative()) {
+            if (!player.isCreative()&&!bound) {
                 leave(player,t.band,band);
                 if(!player.isAlive())return;
             }
@@ -192,7 +203,7 @@ public final class Expeditions {
                 t.ascent.reset(player.getY());
             t.band = band;
             Folio.get(world).visit(player.getUuid(),band);
-            if (band.ordinal()>=Stratum.CITY.ordinal() && !player.isCreative()) {
+            if (!bound && band.ordinal()>=Stratum.CITY.ordinal() && !player.isCreative()) {
                 if(Folio.get(world).pass(player.getUuid())==band.ordinal()+1)
                     message(player,band==Stratum.CITY?"paid6":"paid7");
                 else player.sendMessage(Text.translatable("deepwell.strict.warning").formatted(Formatting.RED),false);
@@ -207,7 +218,7 @@ public final class Expeditions {
         if (due) t.lastRead = player.age;
         boolean send = due && ServerPlayNetworking.canSend(player,Deepwell.TELEMETRY);
         t.measuring = measuring;
-        boolean immune = player.isCreative() || player.isSpectator();
+        boolean immune = bound || player.isCreative() || player.isSpectator();
         if(!immune){
             if(t.book==null)t.book=Folio.get(world);
             t.book.recordTime(player.getUuid(),band);

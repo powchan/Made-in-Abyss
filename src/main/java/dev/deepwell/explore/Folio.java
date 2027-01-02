@@ -19,6 +19,23 @@ public final class Folio extends PersistentState {
     private static final Type<Folio> TYPE = new Type<>(Folio::new, Folio::read, null);
     private final HashMap<UUID, Record> records = new HashMap<>();
 
+    public final VillageBook village=new VillageBook(this);
+
+    // A letter is addressed to the player's surface mailbox like a chest in the world.
+    // Personal knowledge, ascent payments and the travel clock belong to one explorer.
+    void nextExplorer(UUID account){
+        var fresh=new Record();
+        fresh.mail.addAll(page(account).mail);
+        records.put(account,fresh);
+        markDirty();
+    }
+    void forgetResearch(UUID account){
+        var entry=page(account);
+        entry.studies.clear();
+        entry.known=0;
+        markDirty();
+    }
+
     private static final class Record {
         private int visited, known;
         private int ascentPass;
@@ -77,6 +94,7 @@ public final class Folio extends PersistentState {
     public int visited(UUID id) { return page(id).visited; }
     public boolean observe(UUID id,int position,boolean studied){
         if(position<0||position>=FieldJournal.COUNT)return false;
+        if(studied&&village.life(id).lost(VillageBook.MEMORY))studied=false;
         var entry=page(id);
         boolean fresh=!entry.sightings.get(position);
         if(fresh||studied&&!entry.studies.get(position)){
@@ -97,6 +115,7 @@ public final class Folio extends PersistentState {
     }
 
     public boolean identify(UUID id, Relic relic) {
+        if(village.life(id).lost(VillageBook.MEMORY))return false;
         Record entry = page(id);
         int old = entry.known;
         entry.known |= relic.bit;
@@ -167,6 +186,7 @@ public final class Folio extends PersistentState {
                 book.post(id, ItemStack.fromNbt(parcel.getCompound("Cargo")), parcel.getLong("Arrival"));
             }
         }
+        book.village.load(root, cargo -> ItemStack.fromNbt(cargo));
         book.setDirty(false);
         return book;
     }
@@ -196,6 +216,7 @@ public final class Folio extends PersistentState {
             tag.put("Mail", mail);
             pages.add(tag);
         });
+        village.save(root, item -> item.writeNbt(new NbtCompound()));
         root.put("Pages", pages);
         return root;
     }

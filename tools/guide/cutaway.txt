@@ -12,6 +12,7 @@ blue_terracotta 蓝色陶瓦
 bone_block 骨块
 bookshelf 书架
 brown_terracotta 棕色陶瓦
+brown_wool 棕色羊毛
 calcite 方解石
 cave_vines 洞穴藤蔓
 cave_vines_plant 洞穴藤蔓的茎
@@ -23,6 +24,7 @@ clay 黏土块
 coal_ore 煤矿石
 coarse_dirt 砂土
 copper_ore 铜矿石
+cracked_deepslate_bricks 裂纹深板岩砖
 cracked_stone_bricks 裂纹石砖
 crying_obsidian 哭泣的黑曜石
 cut_copper 切制铜块
@@ -51,7 +53,9 @@ glow_lichen 发光地衣
 gold_ore 金矿石
 granite 花岗岩
 grass_block 草方块
+gray_wool 灰色羊毛
 green_terracotta 绿色陶瓦
+green_wool 绿色羊毛
 hanging_roots 垂根
 iron_ore 铁矿石
 jungle_leaves 丛林树叶
@@ -76,6 +80,7 @@ podzol 灰化土
 polished_andesite 磨制安山岩
 polished_basalt 磨制玄武岩
 polished_blackstone 磨制黑石
+polished_blackstone_brick_slab 磨制黑石砖台阶
 polished_blackstone_bricks 磨制黑石砖
 polished_deepslate 磨制深板岩
 purple_terracotta 紫色陶瓦

@@ -4,6 +4,7 @@ import dev.deepwell.Deepwell;
 import dev.deepwell.depth.Band;
 import dev.deepwell.explore.Catalog;
 import dev.deepwell.explore.Relic;
+import dev.deepwell.explore.Reparation;
 import dev.deepwell.explore.StationBlock;
 import dev.deepwell.explore.WhistleItem;
 import dev.deepwell.field.FieldModel;
@@ -41,7 +42,7 @@ public final class SiteUse {
         boolean hut=layer==Stratum.GOBLETS;
         if(!hut && layer!=Stratum.CITY)return List.of();
         int y=center.getY();
-        if(hut?(y < -60 || y > -37):(y < -254 || y > -214))return List.of();
+        if(hut?(y < -60 || y > -37):(y < -260 || y > -214))return List.of();
         if(!Deepwell.inside(world))return List.of();
         long seed=Surveyor.seed(world);
         Landform land=new Landform(seed);
@@ -53,7 +54,7 @@ public final class SiteUse {
                 Landmark site=Landmark.historical(seed,land,i,j,layer);
                 if(!site.present() || Math.abs(site.cx()-x)>range || Math.abs(site.cz()-z)>range)continue;
                 if(intact(world,site.marker(),layer))
-                    list.add(new FieldModel.Shelter(site.cx(),site.y(),site.cz(),r,hut?12:23,hut?3:9,hut?null:site));
+                    list.add(new FieldModel.Shelter(site.cx(),site.y(),site.cz(),r,hut?12:23,hut?3:(dev.deepwell.world.UnderMarket.exists(world,site)?15:9),hut?null:site));
             }
         return list;
     }
@@ -95,12 +96,14 @@ public final class SiteUse {
     }
     public static int balance(ServerPlayerEntity p) {
         int raw=TrialLedger.get(p.getServerWorld()).read(p.getUuid(),DEBT).bits();
-        // Legacy flag 1 meant a fixed two-pearl debt. New entries use 2..33.
-        return raw==0?0:raw==1?2:Math.min(32,raw-1);
-    }
-    private static void balance(ServerPlayerEntity p,int owed) {
-        var entry=owed==0?TrialLedger.Entry.EMPTY:new TrialLedger.Entry(owed+1,0,false,false);
-        TrialLedger.get(p.getServerWorld()).put(p.getUuid(),DEBT,entry);
+        // Read old one-bit and 2..33 accounts once. The trial puzzle mask
+        // is only six bits wide and must never truncate a village invoice.
+        var ledger=Reparation.get(p.getServerWorld());
+        if(raw!=0){
+            ledger.add(p.getUuid(),null,raw==1?2:Math.min(32,raw-1));
+            TrialLedger.get(p.getServerWorld()).put(p.getUuid(),DEBT,TrialLedger.Entry.EMPTY);
+        }
+        return ledger.owed(p.getUuid());
     }
     public static void owe(ServerPlayerEntity p,BlockPos victim,float wound) {
         var w=p.getServerWorld();
@@ -110,8 +113,9 @@ public final class SiteUse {
         if(!site.overlaps(victim.getX(),victim.getY(),victim.getZ())||
                 !intact(w,site.marker(),Stratum.CITY))return;
         int charge=Math.min(8,Math.max(2,(int)Math.ceil(wound/2)));
-        int owed=Math.min(32,balance(p)+charge);
-        balance(p,owed);
+        balance(p);
+        int owed=Reparation.get(w).add(p.getUuid(),null,charge);
+        Reparation.trace(w,victim,p);
         w.spawnParticles(ParticleTypes.SQUID_INK,victim.getX()+.5,victim.getY()+.8,victim.getZ()+.5,15,.3,.5,.3,.025);
         tell(p,"dues",owed);
     }
@@ -129,7 +133,7 @@ public final class SiteUse {
         // Give change when a single prized object is worth more than the remaining debt.
         if(credit>due)p.getInventory().offerOrDrop(new ItemStack(Catalog.PEARL,credit-due));
         int left=Math.max(0,due-credit);
-        balance(p,left);
+        Reparation.get(p.getServerWorld()).settle(p.getUuid(),Math.min(credit,due),!p.isCreative());
         if(left==0)tell(p,"settled");
         else tell(p,"paid",credit,left);
         return true;
@@ -150,10 +154,18 @@ public final class SiteUse {
         var held=p.getMainHandStack();
         if(block==Catalog.DARK_EYE){
             int due=balance(p);
-            if(due==0){tell(p,"clear_eye");return;}
+            if(due==0){
+                if(held.isEmpty()||held.isOf(Items.PAPER)){
+                    dev.deepwell.explore.VillageLives.bargain(p,pos);
+                }else tell(p,"clear_eye");
+                return;
+            }
+            if(held.isEmpty()){Reparation.desk(p,pos);return;}
             if(!makeGood(p,held,due))return;
             w.spawnParticles(ParticleTypes.SQUID_INK,pos.getX()+.5,pos.getY()+1.15,pos.getZ()+.5,22,.61,.2,.42,.028);
             w.playSound(null,pos,SoundEvents.BLOCK_SCULK_SPREAD,SoundCategory.BLOCKS,.85f,.75f);
+        }else if(block==Catalog.COCOON&&dev.deepwell.explore.VillageLives.resident(p)&&!held.isOf(Catalog.PEARL)){
+            dev.deepwell.explore.VillageWork.open(p,pos);
         }else if(settled(p)){
             if(block==Catalog.LAP){
                 if(!(held.getItem() instanceof WhistleItem)&&!held.isOf(Catalog.relic(Relic.LIFE_STONE))){
@@ -180,6 +192,7 @@ public final class SiteUse {
         var hand=p.getMainHandStack();var off=p.getOffHandStack();
         var machine=b.item("landmark");
         if(hand.isEmpty()){
+            if((b.layer==Stratum.FOREST||b.layer==Stratum.SEA)&&dev.deepwell.wild.WhitePost.find(p,site))return;
             tell(p,"site."+b.layer.id);
             tell(p,"takeprint",b.item("imprint").getName());
             if(b.layer==Stratum.CITY)settled(p);

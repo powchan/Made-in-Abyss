@@ -185,6 +185,18 @@ def driver(v,loader,name,code,mode='client',target=MOD_VERSION):
              'intermediary' if loader=='fabric' else 'srg',cp)
     return jar
 
+def configure_display(directory,game,loader):
+    """Configure only our new, isolated test instance."""
+    if loader!='forge':
+        return
+    # FML 41..46 have splashscreen. Passing the newer key forces a
+    # removal during FMLConfig correction, which can abort early startup.
+    key='splashscreen' if version(game)<(1,20,1) else 'earlyWindowControl'
+    directory.mkdir(exist_ok=True)
+    with (directory/'fml.toml').open('x',encoding='utf8',newline='\n') as file:
+        file.write(key+'=false\n')
+
+
 def play(v,loader,jar,timeout=1200,*,control=False,language="zh_cn"):
     cfg=configs()[v]
     base=CACHE/('client_control' if control else 'play')
@@ -193,8 +205,7 @@ def play(v,loader,jar,timeout=1200,*,control=False,language="zh_cn"):
     print('Client',v,loader,wd,flush=True)
     (base/(v+'-'+loader+'.txt')).write_text(str(wd),'utf8')
     (wd/'mods').mkdir()
-    (wd/'config').mkdir()
-    (wd/'config/fml.toml').write_text('earlyWindowControl=false\n','utf8')
+    configure_display(wd/'config',v,loader)
     main=OUT/jar_name(v,loader)
     if not control:shutil.copyfile(main,wd/'mods'/main.name)
     shutil.copyfile(jar,wd/'mods'/jar.name)

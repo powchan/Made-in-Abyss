@@ -118,6 +118,21 @@ def logged(record,label):
     if not match:raise ValueError('No coordinates for '+label)
     return [int(v) for v in match.groups()]
 
+def settlement_studies(visitors):
+    """The cook's customer never feeds a Rohana. The weaver's customer does."""
+    # Match the two Visitor numbers in checks/SettlementScenario.inc even if
+    # the order of the NBT list changes across processes.
+    expected={1:[71],2:[70,78,95]}
+    assert len(visitors)==len(expected)
+    for number,slots in expected.items():
+        key=(0x64457655,0x9ef54c30,0xb7d7778f,0x08a40000+number)
+        person,=(v for v in visitors if tuple(x&0xffffffff for x in v['Explorer'])==key)
+        bits=[0,sum(1<<(slot-64) for slot in slots)]
+        assert person['Visited']==0
+        assert person['Sightings']==person['Studies']==bits,(number,person['Sightings'],person['Studies'],slots)
+    return {'cook_customer':expected[1],'weaver_customer':expected[2]}
+
+
 def inspect_save(record):
     if not __debug__:raise RuntimeError('Enable assertions when verifying saves')
     root=directory(record)
@@ -173,8 +188,7 @@ def inspect_save(record):
         if game=='1.20.4' and record['loader']=='fabric':
             # Two extra market visitors only exist in the settlement scenario.
             assert len(visitors)==2 and len({tuple(p['Explorer']) for p in pages})==4
-            assert sorted(p['Studies'] for p in visitors)==[[0,0x80],[0,(1<<(95-64))|0x40]]
-            assert all(p['Visited']==0 and p['Sightings']==p['Studies'] for p in visitors)
+            result['market_studies']=settlement_studies(visitors)
         else:assert not visitors
         trial,=nbt(root,root/'data/deepwell_halls.dat')['data']['Puzzles']
         assert trial['Player']==a['Explorer'] and trial['Vault']==1357

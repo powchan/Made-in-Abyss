@@ -38,6 +38,10 @@ public final class StandBlock extends Block implements BlockEntityProvider {
         if (world.isClient) return ActionResult.SUCCESS;
         if (!(world.getBlockEntity(pos) instanceof StandEntity stand)) return ActionResult.FAIL;
         ItemStack stack = player.getStackInHand(hand);
+        if(player instanceof net.minecraft.server.network.ServerPlayerEntity guest){
+            if(stand.house()!=0){dev.deepwell.wild.Gallery.read(stand,guest);return ActionResult.CONSUME;}
+            if(dev.deepwell.wild.Gallery.repair(stand,guest))return ActionResult.CONSUME;
+        }
         if (stand.display().isEmpty() && stack.getItem() instanceof RelicItem) {
             stand.set(player.isCreative() ? stack.copyWithCount(1) : stack.split(1));
         } else if (!stand.display().isEmpty() && stack.isEmpty()) {
@@ -46,9 +50,14 @@ public final class StandBlock extends Block implements BlockEntityProvider {
         } else player.sendMessage(Text.translatable("deepwell.station.stand"), true);
         return ActionResult.CONSUME;
     }
+    @Override public void afterBreak(World world,PlayerEntity player,BlockPos pos,BlockState state,BlockEntity existing,ItemStack tool){
+        if(existing instanceof StandEntity stand&&stand.house()>0&&player instanceof net.minecraft.server.network.ServerPlayerEntity guest)
+            dev.deepwell.wild.Gallery.broken(stand,guest,pos);
+        super.afterBreak(world,player,pos,state,existing,tool);
+    }
     @Override public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState next, boolean moved) {
         if (!next.isOf(this) && world.getBlockEntity(pos) instanceof StandEntity stand) {
-            if (!stand.display().isEmpty()) dropStack(world, pos, stand.display());
+            if (stand.house()==0&&!stand.display().isEmpty()) dropStack(world, pos, stand.display());
             world.updateComparators(pos, this);
         }
         super.onStateReplaced(state, world, pos, next, moved);

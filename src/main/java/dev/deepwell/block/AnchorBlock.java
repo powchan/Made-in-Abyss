@@ -135,6 +135,7 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
         BlockPos pos = gate.getPos();
         boolean goingDown = source.getRegistryKey().equals(World.OVERWORLD);
         // Never send the player into a shaft whose top already has no usable exit.
+        if (dev.deepwell.explore.VillageLives.resident(player))return warn(player,"bound");
         if (goingDown && landing(source, pos) == null) return warn(player, "blocked");
         BlockPos dest = destination(player, source, gate);
         if (gate.compass() && dest == null && (!emergency || ReturnLedger.get(source).arrival(player.getUuid()) != null))
@@ -265,7 +266,10 @@ public final class AnchorBlock extends Block implements BlockEntityProvider {
         return null;
     }
 
-    private static boolean safe(ServerWorld world, BlockPos feet) {
+    public static BlockPos successorStart(ServerWorld surface) {
+        return surfaceNear(surface,surface.getSpawnPos(),surface.getBottomY(),false);
+    }
+    public static boolean safe(ServerWorld world, BlockPos feet) {
         if (!world.isInBuildLimit(feet.down()) || !world.isInBuildLimit(feet.up())
                 || !world.getWorldBorder().contains(feet) || !world.isAir(feet) || !world.isAir(feet.up())) return false;
         BlockPos below = feet.down();

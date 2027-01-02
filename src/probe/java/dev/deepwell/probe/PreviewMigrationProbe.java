@@ -31,7 +31,32 @@ public final class PreviewMigrationProbe extends ClientProbe {
     private static final BlockPos START=new BlockPos(-24,-341,-9);
     private static final BlockPos GLASS=START.add(4,0,0).withY(-289);
     private static final String PREVIOUS=System.getProperty("deepwell.previous");
-    private static final boolean VILLAGER="2.2.0-beta.5".equals(PREVIOUS);
+    private static final boolean OLD_STREET="2.2.0-beta.6".equals(PREVIOUS);
+    private static final boolean VILLAGER=OLD_STREET||"2.2.0-beta.5".equals(PREVIOUS);
+
+    /** Keep a player block at the location of the future lower street.
+     * Seed the debt through the old jar's public gameplay method. */
+    private static void oldStreet(ServerPlayerEntity p,boolean create){
+        var w=p.getServerWorld();
+        long seed=dev.deepwell.ruins.Surveyor.seed(w);
+        var site=dev.deepwell.world.Landmark.forCell(seed,new dev.deepwell.world.Landform(seed),0,0,
+                dev.deepwell.world.Stratum.CITY);
+        var mark=site.point(0,-18,3);
+        w.getChunk(site.marker());
+        if(create){
+            w.setBlockState(mark,Blocks.LAPIS_BLOCK.getDefaultState());
+            dev.deepwell.ruins.SiteUse.owe(p,site.marker(),10);
+        }
+        require(w.getBlockState(mark).isOf(Blocks.LAPIS_BLOCK),"Old construction under village was overwritten");
+        for(int i=0;i<2;i++)
+            require(dev.deepwell.ruins.SiteUse.balance(p)==5,"Old balance not migrated exactly once");
+        if(!create&&!SEED){
+            require(!dev.deepwell.world.UnderMarket.exists(w,site),"Lower street fabricated beneath an old village");
+            require(dev.deepwell.explore.VillageBook.of(p).generation()==1&&
+                !dev.deepwell.explore.VillageLives.resident(p),"Unexpected new permanent choice");
+            Deepwell.LOG.info("[PLAYTEST] old village foundations, five pearls of debt once, fresh explorer");
+        }
+    }
 
     private static void stage(ServerPlayerEntity player,int y) {
         var w=player.getServerWorld();
@@ -56,7 +81,8 @@ public final class PreviewMigrationProbe extends ClientProbe {
         require(w.getBlockEntity(gate) instanceof AnchorEntity a && a.compass(),"Lost compass platform");
         require(book.pass(id)==7 && !book.hollow(id),"Lost prepaid ascent or hollowed early");
         require(book.sightings(id).get(63) && book.studies(id).get(74),"Missing observation across 64-bit boundary");
-        if(VILLAGER)require(book.sightings(id).get(95) && book.studies(id).get(95),"Missing Beta 5 village study");
+        if(VILLAGER)require(book.sightings(id).get(95) && book.studies(id).get(95),"Missing village study");
+        if(OLD_STREET)oldStreet(player,false);
         require((book.known(id)&Relic.SUN_CANNON.bit)!=0,"Missing old discovery");
         require(book.pending(id)==1,"Lost parcel");
         require(player.getInventory().count(entryItem())==1 &&
@@ -99,6 +125,7 @@ public final class PreviewMigrationProbe extends ClientProbe {
                         book.observe(p.getUuid(),63,false);
                         book.observe(p.getUuid(),74,true);
                         if(VILLAGER)book.observe(p.getUuid(),95,true);
+                        if(OLD_STREET)oldStreet(p,true);
                         require(book.post(p.getUuid(),new ItemStack(Content.ECHO,9),0L),"Could not post");
                         p.getInventory().setStack(7,new ItemStack(entryItem()));
                         p.getInventory().setStack(8,new ItemStack(Catalog.relic(Relic.FROST_EYE)));

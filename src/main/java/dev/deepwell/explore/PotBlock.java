@@ -90,6 +90,8 @@ public final class PotBlock extends Block {
                 if(world.setBlockState(pos,state.with(MEAL,0))){
                     if(!player.isCreative())stack.decrement(1);
                     player.getInventory().offerOrDrop(new ItemStack(meal==SOUP?Catalog.RIKO_SOUP:result(meal)));
+                    if(player instanceof net.minecraft.server.network.ServerPlayerEntity pupil)
+                        dev.deepwell.wild.FieldPractice.lesson(pupil,2);
                     if(meal==SOUP){
                         player.getInventory().offerOrDrop(new ItemStack(Catalog.LIVER));
                         hint(player,"liver");

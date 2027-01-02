@@ -26,7 +26,7 @@ public final class HeatStone extends Block {
     }
     @Override public MapCodec<HeatStone> getCodec(){return CODEC;}
     @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){builder.add(ON);}
-    static boolean heated(BlockState state) {
+    public static boolean heated(BlockState state) {
         return CampfireBlock.isLitCampfire(state) || state.isOf(Catalog.HEATER) && state.get(ON);
     }
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit){

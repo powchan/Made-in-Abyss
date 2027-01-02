@@ -22,6 +22,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
     private final Species s;
     private final String rig;
     private final ModelPart root,torso,head;
+    private final MarketCast street;
     private final ModelPart[] stalks,threads;
     private final List<ModelPart> legs=new ArrayList<>(),fins=new ArrayList<>(),tail=new ArrayList<>(),extras=new ArrayList<>();
     private final boolean arthropod;
@@ -91,8 +92,10 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
         else if(one("snake","slug","snail"))a.crawler();
         else a.walker();
         if(s.boss)a.crown();
+        if(rig.equals("local"))MarketCast.sculpt(a.base,a.face,a.body);
         root=TexturedModelData.of(data,128,128).createModel();
         torso=root.getChild("frame");head=torso.getChild("face");
+        street=rig.equals("local")?new MarketCast(root,head,torso):null;
         for(int i=0;i<a.feet;i++)legs.add(root.getChild("foot"+i));
         for(int i=0;i<a.wings;i++)fins.add(torso.getChild("wing"+i));
         for(int i=0;i<a.ornaments;i++)extras.add(head.getChild("ornament"+i));
@@ -744,11 +747,11 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
          * pair of sail fins, others have a short crown and a woven visor. */
         void local(){
             var m=box(0,10,8,8);
-            cub(m,1,0,1,-3,8,6,3);
-            cub(m,2,0,-2,0,11,3,9);
-            cub(m,3,0,-3.5f,-1,12,2,9);
-            cub(m,7,-3,0,-4,3,4,3);
-            cub(m,6,-3,-.5f,-5.3f,1,1,1);
+            cub(m,1,0,1,-3.07f,8,6,3);
+            cub(m,2,0,-2,-.19f,11,3,9);
+            cub(m,3,0,-3.5f,-1.22f,12,2,9);
+            cub(m,7,-3,0,-4.29f,3,4,3);
+            cub(m,6,-3,-.5f,-5.6f,1,1,1);
             cub(m,3,2,0,5,6,6,4);
             cub(m,1,2,-2,5,7,2,5);
             frame(m,15,0);
@@ -756,7 +759,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             cub(mask,4,0,1,-3,8,3,3);
             cub(mask,2,0,1.5f,-4.7f,2,1,1);
             cub(mask,0,0,-2.5f,0,11,2,8);
-            eyes(mask,2.55f,-.5f,-4,2);
+            eyes(mask,2.55f,-.5f,-4.19f,2);
             face(mask,-6,-1);
             for(int a:new int[]{-1,1}){
                 var fins=cub(shape(),0,0,-1,0,3,6,2);
@@ -773,6 +776,106 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
                 var leg=cub(shape(),2,0,2,0,2,5,2);
                 cub(leg,1,0,5,-1,3,2,5);
                 foot(leg,a*2.7f,18,0,0,-a*.09f,0);
+            }
+            // One pair of independent head and chest assemblies per role.
+            // No new texture lookup is needed when several faces share a room.
+            for(int i=1;i<=8;i++){
+                var headdress=shape();var garment=shape();
+                switch(i){
+                    case 1->{ // A stack of smoked glass lenses and a narrow shutter.
+                        cub(headdress,2,-2,0,-4,6,6,3);
+                        cub(headdress,5,-2,0,-5.5f,5,5,1);
+                        cub(headdress,6,-2,0,-6,3,3,1);
+                        cub(headdress,4,-2.8f,-1,-6.4f,1,1,1);
+                        for(int n=0;n<3;n++)cub(headdress,1+n,3+n,-3-n,0,2,4,2);
+                        cub(garment,7,0,0,-3,9,2,3);
+                        cub(garment,3,1,1,-5,5,4,1);
+                        cub(garment,6,1,1,-5.7f,3,2,1);
+                    }
+                    case 2->{ // Overlapping illuminated leaves close around the neck.
+                        for(int c:new int[]{-1,1}){
+                            cub(headdress,7,c*4,-2,0,3,7,7);
+                            cub(headdress,3,c*5,-4,0,2,5,6);
+                            cub(headdress,1,c*6,-5,1,1,4,4);
+                            for(int n=0;n<3;n++){
+                                cub(garment,n==0?7:3,c*(6-n),-2+2*n,0,4,3,10-n);
+                                cub(garment,1,c*(6-n),-3+2*n,0,5,1,11-n);
+                            }
+                        }
+                    }
+                    case 3->{ // Slender bobbins and a second articulated pair of hands.
+                        for(int n=0;n<5;n++){
+                            int length=3+Math.abs(n-2);
+                            cub(headdress,n%2==0?7:2,n*2-4,-4-length*.5f,0,1,length,1);
+                            cub(headdress,6,n*2-4,-4-length,0,2,2,2);
+                        }
+                        for(int c:new int[]{-1,1}){
+                            cub(garment,0,c*5,1,2,2,3,5);
+                            cub(garment,7,c*6,3,0,3,4,2);
+                            cub(garment,1,c*6,5,-2,2,2,5);
+                            for(int n=0;n<3;n++)cub(garment,3,c*(5+n),5,-5,1,1,3);
+                        }
+                    }
+                    case 4->{ // A deep bowl-shaped jaw with tiny sensory teeth.
+                        cub(headdress,3,0,3,-2,12,3,9);
+                        cub(headdress,5,0,2,-5.11f,10,2,3);
+                        for(int n=0;n<5;n++)cub(headdress,1,-4+2*n,1.5f,-6.28f,1,2,1);
+                        cub(headdress,7,0,-3,1,9,4,7);
+                        cub(garment,1,0,1,-3,11,7,6);
+                        cub(garment,7,0,3,-5,9,2,4);
+                        cub(garment,2,4,0,-6,1,8,1);
+                        cub(garment,3,4,-4,-6,3,3,1);
+                    }
+                    case 5->{ // Paired ear trumpets with a long coiled map.
+                        for(int c:new int[]{-1,1}){
+                            cub(headdress,3,c*5,-1,0,3,3,3);
+                            cub(headdress,1,c*7,-3,0,3,7,5);
+                            cub(headdress,7,c*8,-5,-1,4,7,6);
+                            cub(headdress,5,c*8,-5,-4,2,5,1);
+                            cub(headdress,6,c*8,-4,-4.7f,1,2,1);
+                        }
+                        cub(garment,1,0,0,-4,13,3,3);
+                        for(int c:new int[]{-1,1})cub(garment,7,c*4,0,-4,2,4,4);
+                    }
+                    case 6->{ // Staggered mirrors suspended from a bronze frame.
+                        cub(headdress,7,0,-4,1,13,1,4);
+                        for(int n=0;n<3;n++){
+                            int h=n==1?6:3;
+                            cub(headdress,2,4*n-4,-4-h*.5f,1,3,h,2);
+                            cub(headdress,6,4*n-4,-4-h*.5f,-.3f,2,h-1,1);
+                        }
+                        for(int n=0;n<3;n++){
+                            cub(garment,7,n*3-3,1+n%2,-4,3,6-n,2);
+                            cub(garment,6,n*3-3,1+n%2,-5,2,4-n,1);
+                        }
+                    }
+                    case 7->{ // Instructor's climbing frame and knotted belay belt.
+                        cub(headdress,1,0,-3,-.06f,11,4,9);
+                        cub(headdress,7,0,-2,-4,14,1,5);
+                        cub(headdress,2,0,-4,-5,4,3,2);
+                        cub(headdress,6,0,-4,-6,2,2,1);
+                        cub(garment,2,0,1,-2,12,3,6);
+                        cub(garment,1,0,1,-5.24f,4,3,1);
+                        for(int c:new int[]{-1,1}){
+                            cub(garment,3,c*5,-3,4,2,12,2);
+                            cub(garment,1,c*5,-8,5,2,2,5);
+                        }
+                    }
+                    case 8->{ // A pressure collar and three independent gauges.
+                        cub(headdress,7,0,2,0,13,2,10);
+                        for(int n=0;n<3;n++){
+                            cub(headdress,2,3*n-3,-1,-4,3,4,2);
+                            cub(headdress,6,3*n-3,-1,-5,2,2,1);
+                        }
+                        cub(garment,3,0,0,-3.12f,10,9,3);
+                        cub(garment,1,0,-1,-5,2,4,2);
+                        for(int c:new int[]{-1,1}){
+                            cub(garment,1,c*5,-2,5,3,11,4);
+                            cub(garment,7,c*5,0,5,4,2,5);
+                        }
+                    }
+                }
+                ear(headdress,0,0,0,0,0,0);wing(garment,0,0,0,0,0,0);
             }
         }
 
@@ -802,8 +905,8 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             float torsoY=cook?14:13;
             frame(m,torsoY,0);
             var f=box(0,cook?10:8,7,7);
-            cub(f,1,0,1.7f,-3,7,3,3);
-            cub(f,2,0,1.3f,-4.5f,3,1,1);
+            cub(f,1,0,1.7f,-3.07f,7,3,3);
+            cub(f,2,0,1.3f,-4.61f,3,1,1);
             cub(f,7,0,-3,0,cook?12:10,2,8);
             if(cook){
                 cub(f,1,0,-4.4f,0,9,2,7);
@@ -812,7 +915,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
                 cub(f,4,0,-4,-2,1,3,2);
                 cub(f,6,0,-1.7f,-3.8f,1,2,1);
             }
-            eyes(f,cook?3.2f:2.35f,-.5f,-3.65f,2);
+            eyes(f,cook?3.2f:2.35f,-.5f,-4.15f,2);
             face(f,-7,-1);
             for(int u:new int[]{-1,1}){
                 var pin=cub(shape(),0,0,0,0,2,4,3);
@@ -1527,16 +1630,32 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
     }
     /** Animate the hollow of the shell, individual tail fans and wing beats
      * from their bind positions. Never accumulate rotations across frames. */
-    private void fieldMotion(boolean special,float age,float stride,float step,boolean attack,boolean stun) {
+    private void fieldMotion(boolean special,int identity,float age,float stride,float step,boolean attack,boolean stun) {
         float breath=MathHelper.sin(age*.15f);
         if(rig.equals("local")){
+            boolean lower=street.pose(identity,special,head.yaw,head.pitch,age,stride,step);
+            torso.visible=!lower;
+            for(var foot:legs)foot.visible=!lower;
+            if(lower)return;
+            identity&=15;
             for(int i=0;i<extras.size();i++){
                 var ear=extras.get(i);
-                ear.visible=(i%2==0)==special;
-                if(special)ear.pitch+=.16f*breath;
+                ear.visible=i<4?identity==0&&(i%2==0)==special:i==identity+3&&identity>0;
+                if(ear.visible){
+                    if(identity==8&&special)ear.pitch-=.49f;
+                    else if(identity==5)ear.roll+=.12f*MathHelper.sin(age*.13f);
+                    else if(special||identity==3)ear.pitch+=.12f*breath;
+                }
             }
-            for(int i=0;i<fins.size();i++)
-                fins.get(i).pitch+=MathHelper.cos(stride*.83f)*step*(i==0?-.67f:.67f);
+            for(int i=0;i<fins.size();i++){
+                var part=fins.get(i);
+                if(i<2)part.pitch+=MathHelper.cos(stride*.83f)*step*(i==0?-.67f:.67f);
+                else{
+                    part.resetTransform();part.visible=i==identity+1&&identity>0;
+                    if(part.visible&&identity==3)part.pitch+=.26f*MathHelper.sin(age*.21f);
+                    if(part.visible&&identity==8&&special)part.pitch+=.31f;
+                }
+            }
             torso.roll+=MathHelper.sin(stride*.83f)*step*.09f;
         }else if(rig.equals("takeguma")){
             for(int i=0;i<fins.size();i++){
@@ -1710,6 +1829,7 @@ public final class WildModel<T extends PathAwareEntity> extends SinglePartEntity
             if(rig.equals("whale")||rig.equals("ray"))part.pitch+=sweep;else part.yaw+=sweep;
         }
         if(s.siteIndex()>=8)
-            fieldMotion(mob instanceof dev.deepwell.wild.Resident r&&r.special(),age,stride,step,attack,stun);
+            fieldMotion(mob instanceof dev.deepwell.wild.Resident r&&r.special(),
+                    mob instanceof dev.deepwell.wild.Resident villager?villager.appearance():0,age,stride,step,attack,stun);
     }
 }

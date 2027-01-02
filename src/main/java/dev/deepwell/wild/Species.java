@@ -203,6 +203,9 @@ public final class Species {
         return w.getWorldBorder().contains(box)&&w.isSpaceEmpty(box)&&w.getOtherEntities(null,box,e->e instanceof LivingEntity).isEmpty();
     }
     public PathAwareEntity spawn(ServerWorld w,BlockPos p,SpawnReason why) {
+        return spawn(w,p,why,null);
+    }
+    PathAwareEntity spawn(ServerWorld w,BlockPos p,SpawnReason why,java.util.function.Consumer<PathAwareEntity> prepare) {
         if(why==SpawnReason.NATURAL&&!current())return null;
         if(hunter&&Deepwell.inside(w)&&p.getY()>=Stratum.FOREST.bottom()){
             if(why==SpawnReason.TRIGGERED)return null;
@@ -223,6 +226,7 @@ public final class Species {
         if(entity==null)return null;
         entity.refreshPositionAndAngles(p.getX()+.5,p.getY(),p.getZ()+.5,w.random.nextFloat()*360,0);
         entity.initialize(w,w.getLocalDifficulty(p),why,null,null);
+        if(prepare!=null)prepare.accept(entity);
         return w.spawnEntity(entity)?entity:null;
     }
 }

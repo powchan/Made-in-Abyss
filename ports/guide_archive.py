@@ -4,7 +4,7 @@ Does not build games, create worlds, read player profiles or publish anything.
 Run with --check-links to inspect the local guide before the final report exists.
 """
 import argparse
-from base64 import b64decode
+from base64 import b64decode,b64encode
 from hashlib import sha256
 from html.parser import HTMLParser
 import json
@@ -23,7 +23,11 @@ JAR_DIR = '安装包/'
 PAGES = ('入门手册.html', '七层探窟手记.html', '设定对照.html')
 DOCS = ('README.md', 'COMPATIBILITY.md', 'docs/canon-review.md', 'docs/registry-audit.tsv',
         'docs/field/orth.png', 'docs/field/quay-windmill.jpg', 'docs/field/quay-ascent.jpg',
-        'docs/field/pot-miso.jpg', 'ports/README.md', 'ports/versions.json')
+        'docs/field/31-second.jpg', 'docs/field/05-house.jpg','docs/field/08-reunion.jpg',
+        'docs/field/pot-miso.jpg', 'ports/README.md', 'ports/versions.json',
+        'docs/scale/README.md', 'docs/scale/control.csv', 'docs/scale/tall.csv',
+        'docs/scale/control-2-up.png', 'docs/scale/tall-2-up.png',
+        'docs/scale/control-view5.png', 'docs/scale/tall-view5.png')
 FILES = ('先读我.txt', *PAGES, '入门手册.pdf', '实测记录.json', '安装包校验.json', JAR_DIR+'SHA256SUMS.txt')
 
 
@@ -86,8 +90,11 @@ def photographs(page,expected):
         checked(record['jpeg']==digest((field/(stem+'.jpg')).read_bytes()),'Changed photo '+stem)
     checked(digest(read('docs/field/orth.png'))==walks['captures']['orth']['source'],'Changed cover photo')
     expected_jpg={entry['jpeg'] for entry in walks['captures'].values()}
-    checked(len(walks['captures'])==len(expected_jpg)==121 and expected_jpg<=jpg,'Walk photos missing')
-    print('Checked 30 original game journal images and 121 field photos')
+    checked(len(walks['captures'])==len(expected_jpg)==166 and expected_jpg<=jpg,'Walk photos missing')
+    for key in ('control-2-up','tall-2-up','control-view5','tall-view5'):
+        image=b64encode(read('docs/scale/'+key+'.png')).decode('ascii')
+        checked(page.count('src="data:image/png;base64,'+image+'"')==1,'Scale photograph missing: '+key)
+    print('Checked 30 original game journal images and 166 field photos')
 
 
 def check_bundle():
@@ -168,9 +175,40 @@ def put(archive, name, content):
 def pack(directory, files, expected):
     report=json.loads(read('实测记录.json'))
     checked(report['version']==MOD_VERSION and report.get('timings') and
-            len(report.get('additional_play',{}))>=69,'Run the full report with --field-cases first')
+            len(report.get('additional_play',{}))>=78,'Run the full report with --field-cases first')
+    checked(len(report.get('dedicated_pairs',{}))==4, 'Missing multiplayer restart reports')
+    plan=report.get('village_plan',{})
+    plan_file=(ROOT/'tools/guide/market.json').read_bytes().replace(b'\r\n',b'\n')
+    checked(len(plan.get('paths',{}))==18 and plan.get('guide_data_sha256_lf')==digest(plan_file)
+            and plan.get('profiles')==report['terrain_sample']['profiles'],
+            'The two-page village sketch does not match this release')
+    respawns=report.get('village_respawns',{})
+    checked(set(respawns)=={'fabric','forge'},'Missing village respawn checks')
+    for proof in respawns.values():
+        checked(proof['result']=='pass' and proof['survival_deaths']==2 and proof['max_health']==[16,20]
+                and proof['deposited_pearls']==16 and expected.get(proof['filename'])==proof['sha256'],
+                'Missing evidence for life after respawn')
+    household=report.get('village_pairs',{})
+    checked(set(household)=={'fabric','forge'},'Missing two-player village reports')
+    for info in household.values():
+        checked(expected.get(info['filename'])==info['sha256'] and len(info['rounds'])==3,
+                'Wrong build for village pair')
+        checked([(row['life'],row['former'],row['orders'],row['gifts']) for row in info['saves']]==
+                [(1,0,1,0),(2,1,0,0),(2,1,0,1)],'Missing handoff or gift')
+        checked([(row['paid'],row['collected']) for row in info['saves']]==
+                [(5,0),(5,0),(0,5)],'Missing payment to an offline resident or mistaken payee')
     plates=json.loads((ROOT/'docs/field/journal/manifest.json').read_bytes())
     checked(report['additional_play']['walk']['game_journal']==plates['pages'],'Unmatched game journal')
+    if 'height_experiment' in report:
+        lab=report['height_experiment']
+        checked(lab['distance']==10 and lab['sha256'] in expected.values(),'Unknown scale experiment build')
+        for key,profile in lab['profiles'].items():
+            checked(key in ('control','tall'),'Unknown terrain profile')
+            shot=key+'-2-up.png'
+            checked(digest(read('docs/scale/'+shot))==profile['photos'][shot],'Wrong scale photograph')
+            near=lab['reference_distance']['profiles'][key]['photos'][shot]
+            checked(digest(read('docs/scale/'+key+'-view5.png'))==near,'Wrong 5-chunk photograph')
+            checked(digest(read('docs/scale/'+key+'.csv').replace(b'\r\n',b'\n'))==profile['trace'],'Wrong scale trace')
     if 'field_photos' in report:
         walks=json.loads((ROOT/'docs/field/manifest.json').read_bytes())
         checked(report['field_photos']==walks['captures'],'Unmatched walk photos')

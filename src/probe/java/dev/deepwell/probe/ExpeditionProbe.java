@@ -137,7 +137,12 @@ public final class ExpeditionProbe extends ClientProbe {
                 server(mc,p->{
                     var w=p.getServerWorld();
                     var inv=p.getInventory();
-                    int slot=inv.getSlotWithStack(FindItem.seal(Stratum.RIM,false));
+                    int slot=-1;
+                    for(int n=0;n<inv.size();n++){
+                        var test=inv.getStack(n);
+                        if(test.isOf(Catalog.SEALED)&&FindItem.layer(test)==Stratum.RIM&&!FindItem.reverse(test)
+                                &&ItemTrail.seal(test)!=null){slot=n;break;}
+                    }
                     require(slot>=0,"Missing sealed discovery");
                     w.setBlockState(bench,Catalog.BENCH.getDefaultState());
                     w.setBlockState(stand,Catalog.STAND.getDefaultState());

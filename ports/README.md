@@ -17,7 +17,7 @@ python -X utf8 ports/build.py forge 1.20.1
 python -X utf8 ports/build.py fabric 1.20.1
 ```
 
-成品在 `build/ports/`，例如 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.6.jar`。同一条命令可追加多个游戏版本。MC 1.20.5 和 1.21.2 只提供 Fabric。版本参数按 [versions.json](versions.json) 精确匹配。
+成品在 `build/ports/`，例如 `Made-in-Abyss-1.20.1-Forge-2.2.0-beta.7.jar`。同一条命令可追加多个游戏版本。MC 1.20.5 和 1.21.2 只提供 Fabric。版本参数按 [versions.json](versions.json) 精确匹配。
 
 - 首次运行读取 Mojang 版本元数据、游戏库、Forge 安装器或 Fabric 运行库、Yarn 和映射工具，校验下载内容后写入 `.cache/matrix`。旧版完整 Fabric API 从 Modrinth 获取。网络中断后可重试，已校验的文件会复用。用 `DEEPWELL_FETCH_THREADS` 控制并发下载数。
 - `python ports/fetch.py 1.20.4` 准备两种加载器的构建依赖。随后可用 `python ports/build.py forge 1.20.4 --offline` 或 `python ports/build.py fabric 1.20.4 --offline` 复用本地依赖。运行客户端前还需要下方的资源准备步骤。
@@ -60,6 +60,14 @@ python ports/verify.py clean 1.20.1 --loader forge --eula-agreed
 | `clean` | 独立服只加载模组和必要依赖，通过控制台放置两枚不同高度的旧方块，关服重启后复查 |
 | `load` | 1.20.4 独立服复查 4,096 枚旧锚，核对力场与逐点计算结果一致，记录查询耗时 |
 
+1.20.4 Fabric 的 `server` 场景还会在二次开服后，让同一位模拟访客带两份糖去找两只落花黾。喂完第一只，立刻再喂一次，背包里应当还剩一份糖。换另一只喂，拿到两份尾光后，把这两份原物交给织匠。检查最后恰好有一颗价值珠，糖和尾光都已用完。这一步由测试驱动放出生物并移动访客，检验喂食、冷却和交易，不计入自然刷新或徒步记录。
+
+同一次开服还会检查 Wiki 的[苍笛示例](https://powchan.github.io/made-in-abyss/wiki/#market/whistle)。用三支笛分别重现只到六层、去过七层但没吹、在七层潜行吹笛。每支都在村内查一次报价，转手给另一位模拟访客，再查一次。`MATRIX keepsake` 里每组 `+` 前后对应本人和受赠者，`/` 左右是空管和豁碗的报价，0 表示不收。只查报价和心愿，不在这里重复卖出笛子。
+
+关服后，`save_check.py` 按两位访客各自的身份核对图鉴。找厨师的只应记下第71格，找织匠的应记下第70、78和95格，其中第78格是落花黾。`python ports/test_save_check.py` 会交换两人的记录、增减目击或研究条目，验证这些差错都能被发现。
+
+测试目录的启动配置随加载器选择。1.19 到 1.20 的六个 Forge 版本写 `splashscreen=false`，1.20.1 起的九版 Forge 写 `earlyWindowControl=false`。Fabric 不创建 Forge 配置。该操作只在测试工具自己的新目录执行，遇到同名文件就停下。玩家无需更改配置。
+
 测试驱动单独编译。客户端测试会准备工具、移动角色、设置落水点并截图，关卡结果由游戏实际计算。服务端双 ID 测试检查存档记录，双人操作场景另见下节。报告写入 `.cache/matrix/reports`，按游戏版本、加载器、测试类型和成品 SHA-256 区分。
 
 ## 指定路线和操作的回归
@@ -68,7 +76,7 @@ python ports/verify.py clean 1.20.1 --loader forge --eula-agreed
 
 | 命令（在项目根目录执行） | 测试重点 |
 | --- | --- |
-| `python ports/guide_check.py` | 中英文分别打开 44 页，逐行测实际字宽，点击目录进入第五层 |
+| `python ports/guide_check.py` | 中英文分别打开 54 页，逐行测实际字宽，点击目录进入第五层 |
 | `python ports/natural_check.py` | 生成地形、吊篮、个人白笛、载人下潜、到生骸村的石道、声音、生物志、逆流瀑布 |
 | `python ports/natural_check.py --red` | 无甲开自然刷怪，沿吊篮到草地，刷两块土、挖两块矿，回家鉴定并做测线盘。清点余料后另放一座展台，检查照明，再用第二只罗盘进井试夜视并返回 |
 | `python ports/natural_check.py --grove --forge` | 从吊篮到树居化石群，再回吊篮 |
@@ -76,7 +84,7 @@ python ports/verify.py clean 1.20.1 --loader forge --eula-agreed
 | `python ports/natural_check.py --ride --forge` | 二层吊笼往返、负荷、望远镜、白箱 |
 | `python ports/natural_check.py --vision` | 三层绳上升起的幻觉，休息后消退 |
 | `python ports/natural_check.py --water --forge` | 验水，回收空瓶，比较误饮后的状态 |
-| `python ports/natural_check.py --through --forge` | 预先给绳、圆石、铁斧、测绘仪和两件遗物，从井口搭桥下到 Y −376，分别付出上行代价，爬回井口 |
+| `python ports/natural_check.py --through --forge` | 预先给绳、圆石、铁斧、一段备用云杉木栅栏、测绘仪和两件遗物，从井口搭桥下到 Y −376，分别付出上行代价，爬回井口修复栏杆再回家 |
 | `python ports/natural_check.py --memory` | 取得回想器，记录后在深渊和主世界回放，对照地形像素 |
 | `python ports/natural_check.py --post` | 放飞受阻、成功后重启、仅收件一次 |
 | `python ports/natural_check.py --hollow --forge` | 成骸、护甲、重载及回到主世界后的恢复 |
@@ -87,10 +95,14 @@ python ports/verify.py clean 1.20.1 --loader forge --eula-agreed
 | `python ports/meal_check.py 1.21.4 fabric` | 在饥饿值已满时逐碗吃六种料理，核对计时效果和返还的碗，比较两端记录 |
 | `python ports/bell_check.py 1.19.3 fabric` | 首乘者在客户端与服务端的位置、176 个下降步、44 格深度、离舱及二层吊笼往返。替换末尾两个参数可查其他组合 |
 
-这一版还可以分开走下面十四趟。每次执行 `python -X utf8 ports/natural_check.py`，在后面加表中一个参数。默认用 1.20.4 Fabric，再加 `--forge` 则用 1.20.1 Forge。比如 `python -X utf8 ports/natural_check.py --soup --forge`。用当前版本的 JAR，进全新的测试世界，每次只开一个。
+下面的十八趟各用一个新存档。每次执行 `python -X utf8 ports/natural_check.py`，在后面加表中一个参数。默认用 1.20.4 Fabric，再加 `--forge` 则用 1.20.1 Forge。比如 `python -X utf8 ports/natural_check.py --soup --forge`。用当前版本的 JAR，进全新的测试世界，每次只开一个。
 
 | 参数 | 看游戏里实际发生了什么 |
 | --- | --- |
+| `--bazaar` | 给摊主看两件不同的东西，检查私藏、陈列架与公开确认页。署名成书后从陈列架读第二页。手绘图切到下街。 |
+| `--bodies` | 六个愿望依次查外形，检查剪刀损耗、赔款、鉴定台刻记、十日训练的条件和两扇观察窗。测试工具在不同选择间重置测试身份。 |
+| `--posts` | 看预警走位，拆三招。在五层依次躲过三种攻击，抓住机会反击至耐压装具损坏。 |
+| `--succession` | 交接后关掉存档，重开后用新探窟者回村，查上一代的身体、住处和纪念品，再送礼。 |
 | `--circuit` | 从星纹门走到风车和瀑布，乘一层升降机到下站，再沿原路返回 |
 | `--armor` | 先跑探窟帽的亮灭、放方块、换视角，再穿上七层各一整套护甲。核对客户端与内置服的 28 件装备，记录每套正面和背面，共 20 张画面（含入井） |
 | `--cap` | 戴上探窟帽，转头、放方块、吹笛再摘下，检查光照、准星和服务端状态，另查含水栅栏 |
@@ -107,9 +119,17 @@ python ports/verify.py clean 1.20.1 --loader forge --eula-agreed
 | `--tide` | 沿光带走到岩棚，检查左右两处接路 |
 | `--rescue` | 受伤后观察鸟群，使用敷料，核对治疗和散群 |
 
-想查不同小版本的装备、物品存储或交互差异，可在 `--cap`、`--armor`、`--village`、`--soup` 中选一项，另加 `--game`。例如 `python -X utf8 ports/natural_check.py --game 1.21.4 --cap --forge`。省略 `--forge` 用 Fabric。加 `--compile` 只编译驱动，不启动游戏。对照组为 1.19 和 1.21.4 两端的双加载器，以及 1.20.5 Fabric、1.20.6 Forge。每组各做三项，每项单开测试世界。
+想查不同小版本的装备、物品存储或交互差异，可在 `--cap`、`--armor`、`--village`、`--soup`、`--bazaar`、`--succession` 中选一项，另加 `--game`。例如 `python -X utf8 ports/natural_check.py --game 1.21.4 --cap --forge`。省略 `--forge` 用 Fabric。加 `--compile` 只编译驱动，不启动游戏。对照组为 1.19 和 1.21.4 两端的双加载器，以及 1.20.5 Fabric、1.20.6 Forge。每组各做三项，每项单开测试世界。
 
 地形照片的机位、角色初始物资和部分生物由驱动安排。部分使用夜视。专项路线关注真实按键、位置、物品、伤害、服务端结果或画面，不代表从空背包逐个刷出所有物品。野外生成与指定生物行为分开检查。
+
+### 寄宿兽经过时崩溃
+
+在 Minecraft 1.21.2 至 1.21.4，原版的 `TemptGoal` 在搜寻拿着食物的玩家之前就会读 `minecraft:tempt_range`。只检查最大生命值或能否生成生物查不出这类问题。
+
+1. 在按上面说明准备好的隔离环境里运行 `python ports/verify.py server 1.21.4 --loader both --eula-agreed`。两次开服都应有 `MATRIX temptation types=44 range=10 goal=checked`。驱动按登记的实体逐个创建，检查诱食距离，再调用原版目标的启动判定。登记表包括兼容旧存档的生物，44 不是野外物种数。
+2. 用 `python -X utf8 ports/natural_check.py --game 1.21.4 --bazaar --forge` 进村。确认能从上街走到下街、卖掉成书，再从架上读到第二页。这条路线允许自然刷怪，每次不一定都遇到寄宿兽。
+3. 看 `[PLAYTEST] reachable collector` 后的阶段号和距离。摊主可能在成交后走开。测试会重新靠近同一个人，在能看见他且双方视线起点相距不到 2.9 格时，才发起下一次交谈。
 
 ### 护甲显示
 
@@ -132,7 +152,7 @@ python ports/upgrade.py density
 - `compass` 使用一个渲染客户端和一个在进程内模拟连接的生存玩家。两人从不同的主世界位置用星之罗盘，经过同一处落点。下降通过同一座大穴的两个空列，下面设置接水池。七层先让一人献遗物，存档、退出、重开后查两个人的物资、位置与保护。上行的分层站位由测试安排，两人分别献掉遗物。回程再让一人离线一次，检查个人记录是否互相覆盖。
 - `pair` 另用历史成对门检查门的占用、封门冲突和还原基岩。`upgrade` 检查在不含模组的隔离测试世界加装本版后的主世界。
 - `migration` 生成一个新旧档样本，再用当前 JAR 打开。检查历史门、旧钻转换、物品、旧生物志、跨层标记与停用锚，抽查远处三个新区块共 840 个位置。旧版配方书首次清理时，只有 `deepwell:relay` 和 `deepwell:deep_relay` 两条明确移除的配方提示会被单列。每轮结果及时另存一份，便于保留不同来源版本的结果。
-- `migration` 也支持 2.2.0-beta.4 与 2.2.0-beta.5 的存档起点。旧包通过星之罗盘入井，在七层支付后保存。换包检查个人落点、两层献礼、跨层玻璃、生物志第 63 与 74 号位、遗物和传报船信件。用 Beta 5 开档，还查生物志第 95 号位的居民研究记录。两层上行使用测试摆位。每件保护分别抵一次，旧信件只能领取一次。
+- `migration` 也支持 2.2.0-beta.4、2.2.0-beta.5 与 2.2.0-beta.6 的存档起点。旧包通过星之罗盘入井，在七层支付后保存。换包检查个人落点、两层献礼、跨层玻璃、生物志第 63 与 74 号位、遗物和传报船信件。从 Beta 5 或 Beta 6 开档，还查生物志第 95 号位的居民研究记录。从 Beta 6 另核对已生成村子、欠下的5颗珠子和玩家留下的青金石块。两层上行使用测试摆位。每件保护分别抵一次，旧信件只能领取一次。
 - `density` 将同一批测试位置从普通方块逐次换成 64、512、2,048、4,096 枚旧锚，再反向测试。核对两名测试玩家的测绘读数，统计查询与游戏刻耗时。另让两人离开深渊，等区块自然卸载再返回，检查方块数量、读数及载入时间。测试时不应同时开其他游戏进程。
 
 ### 两台客户端连同一台独立服
@@ -150,13 +170,89 @@ python -X utf8 ports/loopback.py --loader both --eula-agreed
 - 两人按前进键爬梯，过第一道层界后用潜行停住，各自再用一件。到五层后按入井的相反顺序回家，再次确认个人坐标和返程记录。出发平台、装备、接水池和梯子由测试安排。井口到下落起点、水池到梯底、五层到回程门三段会移动角色，不计为连续攀爬。
 - `ports/checks/LinkClient.java` 通过客户端交互管理器、按键和普通联机同步操作。`LinkServer.java` 核对各阶段状态。各方通过临时目录中的标志文件配合时序。测试只在本机运行，不能覆盖公网延迟、掉包或外部账户服务。
 
+### 隔代送礼
+
+`LifeTests.permanentAddressAndSuccessor` 在 1.20.4 Fabric 的 GameTest 里，用同一个玩家身份连续办理 7 次交接。第一代收下果子。第八代在主世界使用回想器，回村把它送给第二代。重新读进村庄数据，核对送礼对象、影像坐标和每个像素、旧白笛的归属、七名住民的身份和礼物。
+
+第一次交接、两次送礼走菜单，后六次交接调用服务端方法。测试准备物品和位置，每次交接都在内存中将存档写成 NBT 再读回。关服后的结果由下节的双人测试另查。
+
+### 村中的交接和清算
+
+以下两条命令各开一台仅监听本机的独立服，另启两个客户端。仍需先同意 Minecraft EULA。每次测一个加载器，第一组是 1.20.4，第二组是 1.20.1。
+
+```powershell
+python -X utf8 ports/households.py --loader fabric --eula-agreed
+python -X utf8 ports/households.py --loader forge --eula-agreed
+```
+
+1. 一人自愿留村，寄存一把带刻记的铁斧，请同伴带回断崖丝。同伴手持断崖丝打伤住民，欠下5颗价值珠。住民的客户端退出后，同伴分2颗、3颗两次还清，再交丝领斧。
+2. 关服重开。住民取出断崖丝，戴上金头盔，把丝留作纪念品，确认交接。同伴在村里见到前代，新人已回到地表。账上的赔款暂不领取。
+3. 再次重开。新人用罗盘入井，到村里把果子送给前代。同行者打开同一件藏品。新人去眼底领取之前的5颗珠子，不能领第二次。
+
+这项测试使用预置物品和坐标。两端用正常的交互和菜单按钮做选择。每轮关服后另存玩家数据和村庄账本，核对两个人的物品、世代、已付与已领金额、委托和礼物。测试目录保留在本机，发布记录只附校验值和步骤。
+
+### 交接前后各重生一次
+
+`python -X utf8 ports/continuity.py` 依次运行 1.20.4 Fabric 和 1.20.1 Forge。两个临时存档各跑一遍下列流程。
+
+1. 通过清算之瞳交出两颗心，把收到的 16 颗价值珠存进末影箱。选定身体后留在村里。
+2. 测试程序在新世界里移除卧茧，把住民移回主世界。等游戏自动把他送回村里，退出到标题并重开，检查身体与生命上限。
+3. 让住民死亡，从死亡画面发起普通重生。重生后在村里空手低头潜行，打开交接菜单。
+4. 交接后让新探窟者也死亡并重生。检查第二代在主世界，生命上限恢复到 20。名册只有一位前代，末影箱里的珠子不增不减。
+
+用 `--check` 重新核验两个存档对应的日志、画面和安装包记录。测试不会读取私人存档。
+
+### 卖掉左眼以后还能离村吗
+
+运行 `python -X utf8 ports/continuity.py --sight`。两种加载器各用一个新存档，拿左眼换 18 颗价值珠，不献身。测试程序将人送到吊篮旁，略过攀爬。由客户端点击吊篮，检查是否回到使用星之罗盘的地方。喝完一桶牛奶，退出重进，左侧视野仍然受限，生命上限依旧是 20 点，背包里仍有 18 颗珠子。用 `--sight --check` 核对这组记录。
+
 ### 同时进服和长落差
 
 在 1.20.4 Fabric 上，两名客户端第一次同时登录时，观察到过 `DynamicRegistriesS2CPacket.write` 期间注册表缓存抛出 `ConcurrentModificationException`。`ports/join_control.py --eula-agreed` 用同版本的 Fabric API 开一个没有本模组的测试服做对照。`RegistryPreparation` 仅用于 1.20.2 至 1.20.4 的 Fabric 独立服。它在启动时通过 Fabric 的公开接口读取各注册表的属性，再在服务器线程上编码一次动态注册表，立刻释放缓冲区，不发包。`loopback.py` 两轮都要求准备工作发生在首次登录之前。不同模组组合和公网并发量仍需另测。
 
 在 1.20.1 Forge 上，运行 `python ports/join_control.py --game 1.20.1 --eula-agreed`，两名客户端会一起连接本机空白独立服。加 `--with-mod` 后，服务端只装发行包。加 `--ordered`，第一人进世界并记录四次位置后，才启动第二个客户端。也可用 `--after-title` 等主菜单就绪 60 刻再连接，默认用 Quick Play。换一种组合时用新目录。每组只查首次连接和重启后的连接，结果在该次测试目录的 `join.json`。有一轮没连上，命令就会以失败结束。
 
+两台客户端在进服前就断开时，可以给 `ports/households.py --loader forge --eula-agreed` 或 `ports/loopback.py --loader forge --eula-agreed` 加 `--ordered`，在第一人进入世界后再启动第二个客户端。两人仍会一起完成原定操作，每轮报告会额外写入 `launch_order`。这种复测只验证同服游玩，不能证明同时登录的问题已经解决。
+
 `ports/fall_control.py --eula-agreed` 可用无模组的 1.20.1 Forge 独立服检查超平坦世界的长距离落水。在两端只装记录高度的客户端观察器。先等两名生存角色都在 Y 300 的平台上站稳，再移开脚下玻璃，观察是否到达水面。测试不修改服务器的飞行检查。
+
+### 发掘点和井心
+
+在一次性的开发目录运行这段 PowerShell。保留环境变量原值，测试结束后还原。
+
+```powershell
+$previousScope = $env:DEEPWELL_PROSPECTS
+try {
+    $env:DEEPWELL_PROSPECTS = 'audit'
+    .\gradlew.bat runGameTest '-Pprobes=DepositTests,ShaftTests'
+} finally {
+    $env:DEEPWELL_PROSPECTS = $previousScope
+}
+```
+
+- 日志里的 `[PROSPECT]` 来自 `DepositTests.exposedAfterLandmarks`。取 −512 至 511 的地形种子，各查 X、Z 从 −10 到 10 的区块。只对有发掘计划的区块依次运行发掘点、地标和自然遗迹的生成过程。分层统计两种纹样是否仍在预定位置、头顶两格能否容人。这里没生成完整的地形。
+- `[SHAFT]` 来自 `ShaftTests.actualRopeLines`。用游戏种子 −128 至 127，各生成井心附近的实际地形。检查 Y 287 至 −360 的空气柱。先查正中一列，再找相邻四列全空的 2×2 空隙。日志里的 `square` 是首次找到空隙的水平搜索半径和对应的种子数。照片所用种子另行验证，不计入这 256 个。
+
+### 比较两种高度
+
+`gradlew.bat runGameTest -PheightTrial -Pprobes=DepthTrial` 在开发环境另开两座试验井。每种高度各取 36 个未加载的区块，一次先取 672 格，下一次先取 1,152 格。日志中的 `DEPTH-TRIAL` 记录等待区块生成完成的时间。这个试验只使用基础地形。两座井都没有地标、居民和自然刷怪。
+
+先构建 1.20.4 Fabric，再用同一版本的游戏跑两次。两次各建一个新存档，模拟距离都为 5 区块。
+
+```text
+python -X utf8 ports/height_route.py --distance 5
+python -X utf8 ports/height_route.py --distance 10
+```
+
+测试在天然井道旁每隔 16 格点一盏灯，在六处层界架起短桥。拍完静止画面后，移掉脚下的玻璃，角色从 Y 273 以生存模式落入事先放好的三格深水池。测试池的水面方块在井底上方 38 格。布置相机时会传送，开始下落后不允许换世界或换坐标。逐刻检查玩家经过的层数、每刻落差、横坐标和生命值，最后由内置服确认落水。比较时要用相同的客户端视距。
+
+命令打印出新建的测试目录。里面的 `proof` 保存了两份逐刻记录和十张截图。加 `--check 测试目录` 可以重读。临时维度和测试端代码只在测试插件里，发布包不注册它们。
+
+### 大存档里有多少前代会出现在街上
+
+执行 `python -X utf8 ports/town_bench.py --eula-agreed`。这个专项用 1.20.4 Fabric，模拟同一个账号在村里先后交接4,096次。关服重开时核对名册顺序、名字、身份、身体、帽子和纪念品。可用 `--compile` 只编译驱动，或 `--check` 重读关服后的账本和采样表。
+
+测试固定加载村旁25个区块，关闭自然刷怪。用一个未接入网络的测试角色，每刻强制执行一次进入村庄时的检查。正常情况下，每名玩家每80刻才做一次。名册分别有0、12、256、4,096条记录，每次预热100刻、采400刻。重开后再测一次4,096条。区块能运行时，其中的实体有可能还没读完。每一刻都检查这段间隙有没有误把旧住民当作缺席，日志里若出现身份重复也判为失败。采样不含批量创建前代、写盘、开服和等待下个游戏刻的时间。给 `landmark_preview.py report` 加 `--street-test` 可附上本项结果。
 
 ### 旧导流锚对照
 
@@ -190,11 +286,11 @@ python -X utf8 tools/guide/check.py
 
 在 `tools/guide/changes.py` 的 `HISTORY` 开头加一条。在 `Change` 中填写版本号、北京时间的发布日期、标题、主题、概述、各项改动和对旧存档的影响。用 `Section` 按新增内容、更改和修复等主题归类，每条写清具体对象和改动。改过玩法的旧条目保留当时的记录，攻略链接指向今天的做法。旧版发布包不再提供下载。
 
-网页版和离线版共用这份记录。`#changelog` 打开目录，`#changelog/2.2.0-beta.6` 直达一版。生成器会检查首条是否匹配 `gradle.properties`，同一系列的 Beta 编号是否齐全。在仓库根目录运行 `python -m unittest tools.guide.test_changes` 可单独检查漏版、空白条目和入门手册的跨页链接。导出后，`tools/guide/check.py` 会逐版核对正文，再在浏览器里检查入口、搜索、跳转和下载地址。
+网页版和离线版共用这份记录。`#changelog` 打开目录，`#changelog/2.2.0-beta.7` 直达一版。生成器会检查首条是否匹配 `gradle.properties`，同一系列的 Beta 编号是否齐全。在仓库根目录运行 `python -m unittest tools.guide.test_changes tools.guide.test_relic_sources` 可检查漏版、空白条目、跨页链接、鉴定表的56种来源与正文中的开封示例。导出后，`tools/guide/check.py` 会逐版核对正文，再在浏览器里检查入口、搜索、跳转和下载地址。
 
 ### 图解手册
 
-`tools/guide/book_fonts.py` 用 fontTools 从本地的 `NotoSansSC-VF.ttf` 和 `NotoSerifSC-VF.ttf` 生成三种字重，默认读取 Windows 字体目录。可用 `--source` 指定其他目录。PDF 用 ReportLab 排版，配方来自资源文件，52 张实拍与网页读同一份 `docs/field/manifest.json`。用 pypdf 检查字体、中文、跳页、链接和 14 种遗物。先生成 PDF 再导出 HTML，离线页就会指向旁边的《入门手册.pdf》。
+`tools/guide/book_fonts.py` 用 fontTools 从本地的 `NotoSansSC-VF.ttf` 和 `NotoSerifSC-VF.ttf` 生成三种字重，默认读取 Windows 字体目录。可用 `--source` 指定其他目录。PDF 用 ReportLab 排版，配方来自资源文件，40 页中的 67 张实拍与网页读同一份 `docs/field/manifest.json`。用 pypdf 检查字体、中文、跳页、链接和 14 种遗物。先生成 PDF 再导出 HTML，离线页就会指向旁边的《入门手册.pdf》。
 
 ```powershell
 python -X utf8 tools/guide/book_fonts.py
@@ -208,13 +304,13 @@ python -X utf8 tools/guide/check.py
 
 最后一步用 Chromium 内核的浏览器在临时目录测试网页、离线版和设定对照。测试覆盖图鉴视窗位置、逐项放大、按层筛选、44 个独立勾选项、旧版勾选继承、隐藏项搜索、中日文别名、各小节的直达链接、物品和方块词条、配方与手机菜单的滚动位置。可用 `--help` 查浏览器设置。所有公开下载都指向最新一版。旧版只在迁移记录和技术对照中出现。
 
-发布时给下方的 `report` 加上 `--photos`。这一步读取原始客户端测试目录，查 121 张原始 PNG、转换后的 JPEG 和模组 JAR 的 SHA-256，按场景写进 `field_photos`。仅复测行为时可以省略。另一次游玩产生的截图与本次画面会有差异。
+发布时给下方的 `report` 加上 `--photos`。这一步读取原始客户端测试目录，查 166 张原始 PNG、转换后的 JPEG 和模组 JAR 的 SHA-256，按场景写进 `field_photos`。其中四张来自 `continuity.py` 的普通流程和 `--sight` 流程。复查这四张图时，程序按 JAR 哈希读取这两份 Fabric 回执。仅复测行为时可以省略。另一次游玩产生的截图与本次画面会有差异。
 
 ### 附加实测数据
 
 `python ports/field_bench.py --integrated-only` 读取双人测试的两张逐刻表，复核每轮 320 个样本、玩家数、检查顺序和区块重载次数。去掉该参数，还会检查独立服两种加载器的普通方块对照。表中所有刻耗时都是回调间隔，不包括等待下一刻的睡眠时间。
 
-`python ports/landmark_preview.py report --field-cases 文件路径` 可把上面的专项和性能数据加入同一份报告。加上 `--link-test` 会逐个核实四组独立服和双客户端的联机证据。文件是本机的 JSON 对照表，无须发布。键名见 `ports/field_cases.py` 中的 `SCENARIOS`，值填各次程序打印的独立客户端测试目录名（在 `.cache/matrix/play` 下）。`book_1`、`book_2` 分别对应中文和英文，`walk`、`walk_forge` 对应两种加载器的实景检查。可增加 `seat-1.21.4-forge` 等载具专项、`duel-1.20.4-fabric` 等实战专项和 `meal-1.21.4-fabric` 等料理专项。另用 `compass`、`pair`、`upgrade`、`migration/2.0.0`、`migration/2.1.0`、`migration/2.2.0-beta.4`、`migration/2.2.0-beta.5` 指向对应升级程序生成的 JSON 报告。这里保留原始文件时要区分不同来源的迁移测试。汇总程序核对安装包实际内容与 SHA-256，不把存档、用户路径或原始日志带进发布包。加上 `--link-test` 还会复查四组本机独立服的两名玩家，直接读取关服后的实际落点、背包标记、保护和返程记录。
+`python ports/landmark_preview.py report --field-cases 文件路径` 可把上面的专项和性能数据加入同一份报告。加上 `--link-test` 会逐个核实四组双人往返和两组生骸村交接的联机证据，同时核对 `continuity.py` 中的两种单人存档。`--street-test` 加入 4,096 位前代的名册性能实测。文件是本机的 JSON 对照表，无须发布。键名见 `ports/field_cases.py` 中的 `SCENARIOS`，值填各次程序打印的独立客户端测试目录名（在 `.cache/matrix/play` 下）。`book_1`、`book_2` 分别对应中文和英文，`walk`、`walk_forge` 对应两种加载器的实景检查。可增加 `seat-1.21.4-forge` 等载具专项、`duel-1.20.4-fabric` 等实战专项和 `meal-1.21.4-fabric` 等料理专项。另用 `compass`、`pair`、`upgrade`、`migration/2.0.0`、`migration/2.1.0`、`migration/2.2.0-beta.4`、`migration/2.2.0-beta.5`、`migration/2.2.0-beta.6` 指向对应升级程序生成的 JSON 报告。这里保留原始文件时要区分不同来源的迁移测试。汇总程序核对安装包实际内容与 SHA-256，不把存档、用户路径或原始日志带进发布包。加上 `--link-test` 还会复查四组本机独立服的两名玩家，直接读取关服后的实际落点、背包标记、保护和返程记录。
 
 ### 两张大穴剖面
 
@@ -226,11 +322,23 @@ python -X utf8 ports/section_probe.py --field-cases gameCases.json
 
 随附的数据来自拍摄手记时的两份存档。洞穴藤蔓、铜、地面的变化随时间不同，换一次运行，数字和局部方块就可能变化。默认会报出差异，检查新样本后才用 `--export` 明确替换 `tools/guide/cutaway.json`。同步检查 `cutaway.txt` 中的原版译名和七处地标。每行按从西往东或从北往南排列，按高度降序写入，使用长度减一及调色板序号两字节一组的游程编码。导出文件仅含两个切面的方块类型、取样参数与对照计数。
 
+### 走哪段楼梯去眼底
+
+在两种加载器上跑完市集路线，把 `bazaar-fabric` 和 `bazaar-forge` 的存档标识放进同一份清单。
+
+```powershell
+python -X utf8 ports/village_route.py --field-cases gameCases.json
+```
+
+脚本只读取已验证、已关闭的测试世界。它按游戏里的手绘图核对18个地点的方块，逐点读取脚下、头顶和台阶上方的净空，再从村门内侧连出两张图的路线。每一步沿一个水平轴前进一格，上下高差最多一格。选取的落脚点不包括屋顶和柜台。实际移动仍受生物、门和玩家改建影响。坐标使用面向村内的方向，已扣除这个种子里村子的朝向和海拔。
+
+默认比较两份存档的通路，再和 `tools/guide/market.json` 逐项核对。只有确认要替换样本时才加 `--export`。路径验证没有让角色亲自走完每一条路。
+
 ### 核验完整离线包
 
 ```powershell
 python -X utf8 ports/guide_archive.py --check-links
-python -X utf8 ports/landmark_preview.py report --field-cases gameCases.json --link-test
+python -X utf8 ports/landmark_preview.py report --field-cases gameCases.json --photos --link-test --street-test
 python -X utf8 ports/guide_archive.py
 ```
 

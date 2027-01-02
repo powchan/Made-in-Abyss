@@ -22,12 +22,12 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 /**
- * A recording travels with the item. Only an explicit use in the Abyss
+ * A recording travels with the item. Only an explicit use
  * samples terrain. Playback has no dependencies on the original dimension.
  */
 public final class MemoryItem extends ExplorerItem {
     public static Consumer<Frame> playback=frame->{};
-    public record Frame(BlockPos at,byte[] pixels){}
+    public record Frame(BlockPos at,byte[] pixels,boolean surface){}
     private static final String KEY="DeepwellExposure";
     public MemoryItem(){super(new Settings().maxCount(1).rarity(Rarity.RARE));}
 
@@ -79,13 +79,28 @@ public final class MemoryItem extends ExplorerItem {
         byte[] pixels=data.getByteArray("View");
         if(pixels.length!=Pinhole.SIZE || !data.contains("Origin",4))return null;
         BlockPos at=BlockPos.fromLong(data.getLong("Origin"));
-        if(at.getY()<Stratum.MIN_Y||at.getY()>=Stratum.TOP)return null;
-        return new Frame(at,pixels);
+        boolean top=data.getBoolean("Surface");
+        if(top?at.getY()<-2032||at.getY()>2031:at.getY()<Stratum.MIN_Y||at.getY()>=Stratum.TOP)return null;
+        return new Frame(at,pixels,top);
     }
-    private static void save(ItemStack stack,BlockPos pos,byte[] pixels) {
+    public static boolean surface(ItemStack item){
+        var frame=read(item);return frame!=null&&frame.surface();
+    }
+    /** Copy the exposure, not the donor's components. A matching historical
+     * seal means a single memory cannot be sold twice as a new discovery. */
+    static boolean remember(ServerPlayerEntity p,ItemStack picture,ItemStack blank){
+        var f=read(picture);
+        if(f==null||!blank.isOf(Catalog.RECORDER)||read(blank)!=null||blank==picture)return false;
+        ItemTrail.touch(p,picture);
+        ItemTrail.carry(p,picture,blank);
+        save(blank,f.at(),f.pixels().clone(),f.surface());
+        return true;
+    }
+    private static void save(ItemStack stack,BlockPos pos,byte[] pixels,boolean surface) {
         var frame=new NbtCompound();
         frame.putLong("Origin",pos.asLong());
         frame.putByteArray("View",pixels);
+        if(surface)frame.putBoolean("Surface",true);
         stack.getOrCreateNbt().put(KEY,frame);
     }
 
@@ -102,7 +117,7 @@ public final class MemoryItem extends ExplorerItem {
             left=eye.getX()-R;bottom=eye.getY()-R;front=eye.getZ()-R;
         }
         @Override public int at(int x,int y,int z) {
-            if(y<Stratum.MIN_Y||y>=Stratum.TOP)return -1;
+            if(y<world.getBottomY()||y>=world.getTopY())return -1;
             int u=x-left,v=y-bottom,w=z-front;
             if(u<0||v<0||w<0||u>=SIDE||v>=SIDE||w>=SIDE)return -1;
             int idx=(v*SIDE+w)*SIDE+u;
@@ -142,7 +157,8 @@ public final class MemoryItem extends ExplorerItem {
         if(!(user instanceof ServerPlayerEntity p)||p.isSpectator())return TypedActionResult.fail(stack);
         if(!record){
             if(previous==null)say(p,"blank");
-        }else if(!Deepwell.inside(level))say(p,"outside");
+        }else if(!Deepwell.inside(level)&&!level.getRegistryKey().equals(World.OVERWORLD))say(p,"outside");
+        else if(!Deepwell.inside(level)&&previous!=null&&!previous.surface())VillageLives.say(p,"borrowed");
         else if(previous!=null && !p.getOffHandStack().isOf(Items.PAPER))say(p,"protect");
         else if(p.hasStatusEffect(Catalog.NUMB))say(p,"blind");
         else if(!p.getItemCooldownManager().isCoolingDown(this)){
@@ -154,7 +170,8 @@ public final class MemoryItem extends ExplorerItem {
             boolean scene=false;
             for(byte pixel:image)if(pixel!=0){scene=true;break;}
             if(!scene){say(p,"far");return TypedActionResult.consume(stack);}
-            save(stack,pos,image);
+            save(stack,pos,image,!Deepwell.inside(level));
+            ItemTrail.touch(p,stack);
             w.playSound(null,pos,SoundEvents.BLOCK_AMETHYST_CLUSTER_HIT,SoundCategory.PLAYERS,.7f,1.46f);
             say(p,"written",pos.toShortString());
         }

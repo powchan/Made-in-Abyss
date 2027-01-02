@@ -1,0 +1,35 @@
+/* Two pages of the village sketch, viewed from the entrance. */
+.streets{border:1px solid var(--line);margin:1.4em 0 1.2em;background:var(--white);container-type:inline-size;break-inside:avoid}
+.streetTop{padding:14px 18px;display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end;border-bottom:1px solid var(--line)}
+.streetTop label{min-width:min(100%,14.5rem);flex:1;color:var(--strong);font-size:.9rem;font-weight:600}
+#streetStop{margin-top:4px;background-color:var(--white);font-size:1rem;line-height:1.35;border-radius:2px;height:44px;padding:.5rem .6rem}
+.streetTop div{display:flex;border:1px solid var(--line);border-radius:2px;flex:0 1 auto}
+.streetTop button{height:42px;min-width:5rem;flex:1;padding:.5em .95em;color:var(--blue);border:0;background:var(--white)}
+.streetTop button[aria-pressed=true]{background:var(--strong);color:var(--white)}
+.streetTop button:focus-visible{outline-offset:-4px}
+.streetPlan{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);min-width:0;align-items:center}
+#streetPlan,#streetProfile{stroke:none;display:block;max-width:100%;height:auto;width:100%;font-family:var(--sans)}
+#streetPlan{align-self:stretch;background:#f6f0df;min-width:0}
+#pins>g{cursor:pointer}
+#pins>g:hover circle{stroke-width:4px}
+#pins text{font:700 18px var(--num);pointer-events:none}
+.streetInfo{padding:1.2rem 1.4rem;min-width:0}
+.streetInfo #streetPage{font:bold .92rem/1.4 var(--sans);color:var(--dark-red)}
+.streetInfo #streetName{font:700 1.35rem/1.4 var(--serif);margin:.32rem 0 .8rem}
+.streetInfo p{margin:.45rem 0;line-height:1.7;font-size:.96rem}
+.streetInfo #streetTip{color:var(--mute)}
+#streetMore{display:inline-block;font-size:.95rem;margin:.1rem 0 .25rem}
+#streetMore::after{content:"　→"}
+.streetKey{font-size:.9rem;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--hair);padding-top:.74rem;margin-top:1rem;color:var(--strong)}
+.streetKey span{color:var(--dark-red);font:bold 1.1rem var(--num)}
+#streetProfile{margin:.35rem 0 0;max-height:82px}
+#streetLevel,.streetNote{display:block;color:var(--mute);font-size:.88rem;line-height:1.65}
+.streetNote{border-top:1px solid var(--hair);padding:.84rem 1.1rem}
+@container(max-width:645px){
+  .streetPlan{grid-template-columns:minmax(0,1fr)}
+  #streetPlan{width:100%;max-height:430px;align-self:center}
+  .streetInfo{border-top:1px solid var(--hair);padding:1rem}
+  .streetTop{padding:12px}
+  .streetTop div{flex:1}
+}
+@media print{.streets svg{print-color-adjust:exact}}

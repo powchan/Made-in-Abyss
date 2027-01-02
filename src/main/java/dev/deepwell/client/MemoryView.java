@@ -18,8 +18,8 @@ public final class MemoryView extends Screen {
     private record Band(int x,int y,int end,int tint) {}
     public MemoryView(MemoryItem.Frame frame){
         super(Text.translatable("item.deepwell.recollection"));
-        var layer=Stratum.at(frame.at().getY());
-        where=Text.literal(layer.numeral+"   ").append(Text.translatable(layer.key()));
+        var layer=frame.surface()?Stratum.RIM:Stratum.at(frame.at().getY());
+        where=frame.surface()?Text.translatable("deepwell.life.surface"):Text.literal(layer.numeral+"   ").append(Text.translatable(layer.key()));
         at=frame.at().toShortString();
         byte[] pixels=frame.pixels();
         for(int y=0;y<Pinhole.H;y++){

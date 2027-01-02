@@ -37,14 +37,14 @@ public final class WhistleItem extends ExplorerItem {
      * explorer it answers. No living entity is consumed by this recipe. */
     public static ItemStack stone(PlayerEntity player) {
         var result=new ItemStack(Catalog.relic(Relic.LIFE_STONE));
-        result.getOrCreateNbt().putUuid("Keeper", player.getUuid());
+        result.getOrCreateNbt().putUuid("Keeper", VillageBook.identity(player));
         result.getOrCreateNbt().putString("Inscription", player.getName().getString());
         return result;
     }
     public static boolean answers(ItemStack stack,PlayerEntity player) {
         // Old saves can have uninscribed stones. Bind once when carved.
         return stack.isOf(Catalog.relic(Relic.LIFE_STONE)) && (!stack.hasNbt() ||
-                !stack.getNbt().containsUuid("Keeper") || stack.getNbt().getUuid("Keeper").equals(player.getUuid()));
+                !stack.getNbt().containsUuid("Keeper") || stack.getNbt().getUuid("Keeper").equals(VillageBook.identity(player)));
     }
     public static void signature(ItemStack stack,List<Text> lines) {
         if(stack.hasNbt() && stack.getNbt().containsUuid("Keeper"))
@@ -52,7 +52,7 @@ public final class WhistleItem extends ExplorerItem {
     }
     public static ItemStack attune(PlayerEntity player) {
         var result = new ItemStack(Catalog.WHISTLES.get(4));
-        result.getOrCreateNbt().putUuid("Keeper", player.getUuid());
+        result.getOrCreateNbt().putUuid("Keeper", VillageBook.identity(player));
         result.getOrCreateNbt().putString("Inscription", player.getName().getString());
         return result;
     }
@@ -64,7 +64,7 @@ public final class WhistleItem extends ExplorerItem {
     }
     public static boolean recognizes(ItemStack stack, PlayerEntity player) {
         return stack.isOf(Catalog.WHISTLES.get(4)) && stack.hasNbt() && stack.getNbt().containsUuid("Keeper")
-                && stack.getNbt().getUuid("Keeper").equals(player.getUuid());
+                && stack.getNbt().getUuid("Keeper").equals(VillageBook.identity(player));
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("deepwell.whistle.range", RANGES[rank]).formatted(Formatting.GOLD));
@@ -138,6 +138,7 @@ public final class WhistleItem extends ExplorerItem {
     @Override public TypedActionResult<ItemStack> use(World level, PlayerEntity user, Hand hand) {
         ItemStack stack = user.getStackInHand(hand);
         if (!(user instanceof ServerPlayerEntity player)) return TypedActionResult.success(stack,true);
+        if (VillageLives.mute(player)) return TypedActionResult.fail(stack);
         if (!Deepwell.inside(level)) {
             player.sendMessage(Text.translatable("deepwell.outside"),true);
             return TypedActionResult.fail(stack);
@@ -151,6 +152,7 @@ public final class WhistleItem extends ExplorerItem {
         }
         ServerWorld world = player.getServerWorld();
         var origin = player.getBlockPos();
+        ItemTrail.sounded(player,stack);
         for (var whistle : Catalog.WHISTLES) player.getItemCooldownManager().set(whistle,100);
         boolean group=rank>=1&&player.isSneaking();
         world.playSound(null,origin,group?ExpeditionSounds.SIGNAL:ExpeditionSounds.PEEP,

@@ -146,7 +146,14 @@ def check_data():
     assert len(entries) == 32
     portraits=json.loads((ROOT/'docs/field/journal/manifest.json').read_bytes())
     assert len(portraits['pages'])==30
-    assert len([x for x in files if x.endswith('.png')])==30
+    assert len([x for x in files if x.endswith('.png')])==34
+    import base64
+    for layer in ("control-2-up","tall-2-up","control-view5","tall-view5"):
+        path=ROOT/"docs/scale"/(layer+".png")
+        name="assets/"+path.stem+"."+sha(path.read_bytes())[:12]+".png"
+        assert name in files and (SITE/name).read_bytes()==path.read_bytes()
+        assert name in (SITE/"index.html").read_text("utf8")
+        assert base64.b64encode(path.read_bytes()) in (BOOKS/'七层探窟手记.html').read_bytes()
     for record in portraits['pages'].values():
         name='assets/journal-'+str(record['page'])+'.'+record['sha256'][:12]+'.png'
         assert name in files and sha((SITE/name).read_bytes())==record['sha256']
@@ -165,6 +172,15 @@ def check_data():
 
 
 def check(browser, temp, source, width):
+    # Chromium rate-limits history changes per frame. Exercise all the section
+    # jumps in a second copy so rapid-fire tests do not hit that browser limit.
+    check_copy(browser, temp, source, width, False)
+    if source in ('index.html','七层探窟手记.html'):
+        with tempfile.TemporaryDirectory(dir=temp, ignore_cleanup_errors=True) as extra:
+            check_copy(browser, Path(extra), source, width, True)
+
+
+def check_copy(browser, temp, source, width, sections):
     web = source.isascii()
     markup = ((SITE if web else BOOKS)/source).read_text('utf8')
     script = 'check-canon.js' if source in ('canon.html','设定对照.html') else 'check-book.js'
@@ -184,6 +200,8 @@ localStorage.setItem('abyss-book/'+atlasVersion+'/life-city_mist','0');
     # Load the same local image directory even when testing the Pages copy.
     assets = (SITE/'assets').as_uri()+'/'
     markup = markup.replace('src="assets/', 'src="'+assets)
+    if sections:
+        markup = markup.replace('</body>', '<div hidden id="sections-fixture"></div></body>')
     markup = markup.replace('</body>', '<script>'+(HERE/script).read_text('utf8')+'</script></body>')
     path = temp/'test.html'
     path.write_text(markup,'utf8')
@@ -207,6 +225,8 @@ localStorage.setItem('abyss-book/'+atlasVersion+'/life-city_mist','0');
     print(source,data,flush=True)
     assert data['checks']>200 and not data['errors'],(source,width,data)
     assert width>=520 or data['width']==width
+    if sections:
+        assert data['detours']==117
 
 
 if __name__=='__main__':

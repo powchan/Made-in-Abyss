@@ -28,6 +28,10 @@ import net.minecraft.world.*;
 
 public class Resident extends PathAwareEntity {
     private static final TrackedData<Boolean> SPECIAL=DataTracker.registerData(Resident.class,TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Integer> SHAPE=DataTracker.registerData(Resident.class,TrackedDataHandlerRegistry.INTEGER);
+    private java.util.UUID former;
+    PressureBout bout;
+    Footwork lesson;
     private long ready;
     private Swoop swoop;
     Angling angling;
@@ -35,11 +39,80 @@ public class Resident extends PathAwareEntity {
         return angling!=null&&angling.atHook(bobber);
     }
     BeakFlight beak;
+    void breakUntil(long due){ready=due;}
     final boolean sated(ServerWorld w){return ready>w.getTime();}
     @Override protected void initDataTracker() {
         super.initDataTracker();dataTracker.startTracking(SPECIAL,false);
+        dataTracker.startTracking(SHAPE,0);
+    }
+    public int shape(){return dataTracker.get(SHAPE)&15;}
+    public int appearance(){return dataTracker.get(SHAPE);}
+    void attire(ItemStack hat,ItemStack token){
+        // Send a few material and silhouette bits, never another copy of the
+        // items. All real possessions stay in the server's village book.
+        int crown=hat.isEmpty()?0:hat.isOf(Items.LEATHER_HELMET)?1:
+                hat.isOf(Items.IRON_HELMET)||hat.isOf(Items.CHAINMAIL_HELMET)?2:
+                hat.isOf(Items.GOLDEN_HELMET)?3:hat.isOf(Items.DIAMOND_HELMET)?4:
+                hat.isOf(Items.NETHERITE_HELMET)?5:6;
+        int crest=token.isEmpty()?0:token.isOf(Catalog.WHISTLES.get(4))?1:
+                token.isOf(Catalog.relic(dev.deepwell.explore.Relic.STAR_COMPASS))?2:
+                token.isOf(Catalog.relic(dev.deepwell.explore.Relic.SUN_SPHERE))?3:
+                token.isOf(Catalog.RECORDER)?4:5;
+        dataTracker.set(SHAPE,shape()|(crown<<4)|(crest<<7));
+    }
+    public java.util.UUID former(){return former;}
+    // A visitor may need a long time to read a permanent offer. Stop the
+    // current walk immediately, and only resume after the last reader leaves.
+    private java.util.Set<ServerPlayerEntity> readers;
+    void waitFor(ServerPlayerEntity p){
+        if(readers==null)readers=java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+        readers.add(p);
+        getNavigation().stop();
+        getLookControl().lookAt(p,45,40);
+    }
+    private int noticeAt,listenUntil,visitor=-1;
+    private void face(PlayerEntity who){
+        double x=who.getX()-getX(),z=who.getZ()-getZ();
+        if(x*x+z*z>.025){
+            float target=(float)(Math.atan2(-x,z)*180/Math.PI);
+            float yaw=getYaw()+Math.max(-32f,Math.min(32f,net.minecraft.util.math.MathHelper.wrapDegrees(target-getYaw())));
+            setYaw(yaw);setBodyYaw(yaw);
+        }
+        getLookControl().lookAt(who,45,35);
+    }
+    /** Notice a visitor looking at us. Stop briefly, then continue the route.
+     * No new path search and no reference to the player after they leave. */
+    private void greet(ServerWorld w){
+        if(age>=noticeAt&&(age+getId())%7==0){
+            var p=w.getClosestPlayer(this,4.75);
+            if(p!=null&&!p.isSpectator()&&p.isAlive()&&p.getRotationVec(1).dotProduct(
+                getEyePos().subtract(p.getEyePos()).normalize())>.89&&canSee(p)){
+                visitor=p.getId();listenUntil=age+44;noticeAt=age+130;
+                getNavigation().stop();
+            }
+        }
+        if(visitor>=0){
+            if(age<listenUntil&&w.getEntityById(visitor) instanceof PlayerEntity p&&p.isAlive()&&squaredDistanceTo(p)<=29){
+                face(p);return;
+            }
+            visitor=-1;
+        }
+    }
+    boolean greeting(){return age<listenUntil&&visitor>=0;}
+    boolean conversing(){
+        if(readers==null)return false;
+        readers.removeIf(p->p.isRemoved()||!p.isAlive()||getWorld()!=p.getWorld()
+                ||squaredDistanceTo(p)>36||!(p.currentScreenHandler instanceof dev.deepwell.explore.ChoiceBoard));
+        if(readers.isEmpty()){readers=null;return false;}
+        return true;
+    }
+    void person(int role,java.util.UUID id,Text name){
+        dataTracker.set(SHAPE,role);former=id;
+        setCustomName(name);setPersistent();setCustomNameVisible(true);
+        setCanPickUpLoot(false);
     }
     public boolean special(){return dataTracker.get(SPECIAL);}
+    public void bindFingers(){if(shape()==11)special(true);}
     void special(boolean value){if(value!=special())dataTracker.set(SPECIAL,value);}
 
     public Resident(EntityType<? extends Resident> type,World w) {
@@ -97,6 +170,23 @@ public class Resident extends PathAwareEntity {
         goalSelector.add(3,new TemptGoal(this,1.12,Ingredient.ofItems(s.food()),false));
     }
     @Override public boolean damage(DamageSource src,float amount) {
+        if(shape()==7||shape()==8){
+            if(shape()==8&&bout==null&&src.getSource() instanceof ServerPlayerEntity attacker&&amount>0
+                &&!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS))WhitePost.challenge(this,attacker);
+            if(lesson!=null&&src.getSource() instanceof ServerPlayerEntity trainee
+                &&!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS))lesson.touch(this,trainee);
+            if(bout!=null&&src.getAttacker() instanceof ServerPlayerEntity player
+                    &&!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS))bout.hit(this,player,amount);
+            return false;
+        }
+        if(former!=null){
+            if(former!=null&&src.getAttacker() instanceof ServerPlayerEntity p
+                    &&!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS)&&timeUntilRegen<=0){
+                timeUntilRegen=10;
+                dev.deepwell.ruins.SiteUse.owe(p,getBlockPos(),Math.min(amount,8));
+            }
+            return false;
+        }
         if(special()&&kind().skill.equals("daiokaburi"))amount*=.35f;
         float before=getHealth();
         boolean hit=super.damage(src,amount);
@@ -130,9 +220,22 @@ public class Resident extends PathAwareEntity {
             default -> SoundEvents.ENTITY_GOAT_AMBIENT;
         };
     }
+    @Override public void onStoppedTrackingBy(ServerPlayerEntity p){
+        super.onStoppedTrackingBy(p);
+        if(lesson!=null&&lesson.fighter(p))lesson.end(this);
+        if(bout!=null&&bout.fighter(p)&&getWorld() instanceof ServerWorld w)bout.end(this,w,false);
+    }
     @Override public int getLimitPerChunk(){return 3;}
     @Override protected void mobTick(){
         super.mobTick();
+        if(readers!=null&&conversing()){
+            getNavigation().stop();
+            face(readers.iterator().next());
+        }else if(shape()!=0&&lesson==null&&bout==null&&getWorld() instanceof ServerWorld street)greet(street);
+        if(lesson!=null&&getWorld() instanceof ServerWorld pod)lesson.tick(pod,this);
+        if(bout!=null&&getWorld() instanceof ServerWorld chamber)bout.tick(chamber,this);
+        if(shape()!=0 && getWorld() instanceof ServerWorld town && (age+getId())%40==0)
+            Town.watch(town,this);
         if(kind().current() && getWorld() instanceof ServerWorld world && !kind().trader){
             observe(world);return;
         }
@@ -332,6 +435,7 @@ public class Resident extends PathAwareEntity {
     @Override public boolean isPushable(){return !kind().trader&&!(special()&&kind().skill.equals("amakagame"))&&super.isPushable();}
     @Override protected ActionResult interactMob(PlayerEntity p,Hand hand) {
         var s=kind();
+        if(s.trader&&shape()!=0&&hand==Hand.MAIN_HAND&&Town.talk(this,p))return ActionResult.success(getWorld().isClient);
         if(s.trader)return trade(p,hand,s);
         var food=p.getStackInHand(hand);
         // Clients do not initialise server AI. Accept the main hand on both
@@ -370,6 +474,11 @@ public class Resident extends PathAwareEntity {
     @Override public void writeCustomDataToNbt(NbtCompound tag){
         super.writeCustomDataToNbt(tag);
         tag.putLong("DepthsMeal",ready);
+        if(shape()!=0)tag.putInt("VillageShape",shape());
+        if(former!=null){
+            tag.putUuid("FormerExplorer",former);
+            tag.putInt("VillageStyle",appearance()&0x3f0);
+        }
         if(beak!=null)beak.write(tag);
         else if(swoop==null){if(!transientGesture())tag.putBoolean("Habit",special());}
         else tag.putLong("SwoopAfter",swoop.next());
@@ -377,8 +486,14 @@ public class Resident extends PathAwareEntity {
     @Override public void readCustomDataFromNbt(NbtCompound tag){
         super.readCustomDataFromNbt(tag);
         ready=tag.getLong("DepthsMeal");
+        if(kind().trader){
+            int role=tag.getInt("VillageShape");
+            dataTracker.set(SHAPE,role>0&&role<=12?role:0);
+            former=tag.containsUuid("FormerExplorer")?tag.getUuid("FormerExplorer"):null;
+            if(former!=null)dataTracker.set(SHAPE,shape()|(tag.getInt("VillageStyle")&0x3f0));
+        }
         if(beak!=null)beak.read(tag);
-        else if(swoop==null)special(!transientGesture()&&tag.getBoolean("Habit"));
+        else if(swoop==null)special(shape()<7&&!transientGesture()&&tag.getBoolean("Habit"));
         else swoop.restore(tag.getLong("SwoopAfter"));
     }
 }

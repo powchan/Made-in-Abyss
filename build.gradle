@@ -61,7 +61,13 @@ sourceSets {
 // This generated preset is on the probe classpath only.
 tasks.named('processProbeResources') {
     def abyssJson = file('src/main/resources/data/deepwell/dimension/abyss.json')
+    def abyssType=file('src/main/resources/data/deepwell/dimension_type/abyss.json')
+    def tallTrial=project.hasProperty('heightTrial')
+    def selectedTests=project.findProperty('probes') ?: ''
     inputs.file(abyssJson)
+    inputs.file(abyssType)
+    inputs.property('heightTrial',tallTrial)
+    inputs.property('probes',selectedTests)
     doLast {
         def target = new File(destinationDir, 'data/minecraft/worldgen/world_preset/flat.json')
         target.parentFile.mkdirs()
@@ -70,7 +76,39 @@ tasks.named('processProbeResources') {
                 layers: [[height: 1, block: 'minecraft:bedrock'], [height: 2, block: 'minecraft:dirt'],
                          [height: 1, block: 'minecraft:grass_block']]]]]
         def abyss = new groovy.json.JsonSlurper().parse(abyssJson)
-        target.text = groovy.json.JsonOutput.toJson([dimensions: ['minecraft:overworld': flat, 'deepwell:abyss': abyss]])
+        def dimensions = ['minecraft:overworld':flat, 'deepwell:abyss':abyss]
+        def metadata = new File(destinationDir, 'fabric.mod.json')
+        def descriptor = new groovy.json.JsonSlurper().parse(file('src/probe/resources/fabric.mod.json'))
+        if (tallTrial) {
+            // Dev-only new worlds, using the production palette with no
+            // buildings. The dimension registry of the shipped jar is untouched.
+            def profile = new groovy.json.JsonSlurper().parse(abyssType)
+            profile.min_y=-864
+            profile.height=1152
+            profile.logical_height=1152
+            def dest = new File(destinationDir,'data/deepwell_probe/dimension_type/tall.json')
+            dest.parentFile.mkdirs()
+            dest.text = groovy.json.JsonOutput.toJson(profile)
+            for (name in ['control','tall']) {
+                def here = new groovy.json.JsonSlurper().parse(abyssJson)
+                here.generator.type='deepwell_probe:section'
+                if (name=='tall') {
+                    here.type='deepwell_probe:tall'
+                    here.generator.biome_source.type='deepwell_probe:section'
+                }
+                dimensions['deepwell_probe:'+name]=here
+            }
+            descriptor.entrypoints.main=['dev.deepwell.world.DepthTrial']
+            descriptor.entrypoints['fabric-gametest'].add('dev.deepwell.world.DepthTrial')
+        }
+        if (selectedTests) {
+            def names=selectedTests.split(',') as Set
+            def found=descriptor.entrypoints['fabric-gametest'].findAll{names.contains(it.tokenize('.').last())}
+            if(found.size()!=names.size())throw new GradleException("Unknown probe selection: "+selectedTests)
+            descriptor.entrypoints['fabric-gametest']=found
+        }
+        metadata.text=groovy.json.JsonOutput.toJson(descriptor)
+        target.text = groovy.json.JsonOutput.toJson([dimensions:dimensions])
     }
 }
 

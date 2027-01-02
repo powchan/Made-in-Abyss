@@ -4,6 +4,9 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.block.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.potion.PotionUtil;
+import net.minecraft.potion.Potions;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.StateManager;
 import net.minecraft.state.property.BooleanProperty;
@@ -54,6 +57,16 @@ public final class CavePlant extends PlantBlock {
         if (!state.get(RIPE) || !player.canModifyBlocks() || !world.canPlayerModifyAt(player,pos)) return ActionResult.PASS;
         if (!world.isClient) {
             if(!world.setBlockState(pos, state.with(RIPE, false), NOTIFY_LISTENERS))return ActionResult.FAIL;
+            var held=player.getStackInHand(hand);
+            if(this==Catalog.WATER_CAP&&held.isOf(Items.GLASS_BOTTLE)){
+                if(!player.isCreative())held.decrement(1);
+                var water=PotionUtil.setPotion(new ItemStack(Items.POTION),Potions.WATER);
+                if(held.isEmpty())player.setStackInHand(hand,water);
+                else player.getInventory().offerOrDrop(water);
+                if(player instanceof net.minecraft.server.network.ServerPlayerEntity pupil)
+                    dev.deepwell.wild.FieldPractice.lesson(pupil,1);
+                return ActionResult.CONSUME;
+            }
             if(this==Catalog.FLOWER)player.getInventory().offerOrDrop(new ItemStack(Catalog.SPICE));
             player.getInventory().offerOrDrop(this == Catalog.BUSH ? new ItemStack(Catalog.BERRY, 2)
                     : this == Catalog.NEST ? new ItemStack(Catalog.EGG)

@@ -30,7 +30,7 @@ def data(name,s,version):
         s=s.replace('toInitialChunkDataNbt() { return createNbt(); }','toInitialChunkDataNbt('+lookup+') { return createNbt(registries); }')
         s=s.replace('ItemStack.fromNbt(', 'ItemStack.fromNbtOrEmpty(registries,')
         s=s.replace('.writeNbt(new NbtCompound())','.encode(registries)')
-    if name in ('BalloonItem','WhistleItem','FindItem','Treasure','MemoryItem','VillageMap'):
+    if name in ('BalloonItem','WhistleItem','FindItem','Treasure','MemoryItem','VillageMap','ItemTrail'):
         s=s.replace('package dev.deepwell.explore;', 'package dev.deepwell.explore;\nimport dev.deepwell.ItemData;')
         s=s.replace('package dev.deepwell.ruins;', 'package dev.deepwell.ruins;\nimport dev.deepwell.ItemData;')
         s=re.sub(r'(\w+)\.getOrCreateNbt\(\)\.(put\w*\([^;]+\));',r'ItemData.update(\1, data->data.\2);',s)
@@ -38,7 +38,7 @@ def data(name,s,version):
         s=s.replace('var tag=item.getOrCreateNbt();','var tag=ItemData.read(item);')
         s=s.replace('tag.putString("Realm",id);','tag.putString("Realm",id); ItemData.write(item,tag);')
         s=s.replace('stack.setNbt(attune(player).getNbt());','ItemData.write(stack,ItemData.read(attune(player)));')
-        s=s.replace('cargo.hasNbt() && (cargo.getNbt().contains("BlockEntityTag") || cargo.getNbt().getSizeInBytes() > 8192)','ItemData.unsuitable(cargo,world.getRegistryManager())')
+        s=s.replace('cargo.hasNbt() && (cargo.getNbt().contains("BlockEntityTag") || cargo.getNbt().getSizeInBytes() > budget(cargo))','ItemData.unsuitable(cargo,world.getRegistryManager(),budget(cargo))')
         s=re.sub(r'(\w+)\.removeSubNbt\(("[^"]+")\);',r'ItemData.update(\1, data->data.remove(\2));',s)
         s=re.sub(r'(\w+)\.getNbt\(\)',r'ItemData.read(\1)',s)
         s=re.sub(r'(\w+)\.hasNbt\(\)',r'ItemData.has(\1)',s)
@@ -119,13 +119,13 @@ def adapt(name,s,version,loader):
         s=s.replace('getDimensions(', 'getBaseDimensions(')
     if name=='StillBottle' and version>=(1,21,0):
         s=s.replace('getMaxUseTime(ItemStack stack)','getMaxUseTime(ItemStack stack,LivingEntity user)')
-    if name=='Expeditions':
+    if name in ('Expeditions','VillageLives'):
         s=s.replace('EntityStatusEffectS2CPacket(p.getId(),current)','EntityStatusEffectS2CPacket(p.getId(),current,true)')
     if name=='Dressing':
         s=s.replace('import net.minecraft.potion.PotionUtil;', 'import net.minecraft.component.type.PotionContentsComponent;')
         s=s.replace('PotionUtil.getPotion(stack)==Potions.WATER',
                     'stack.getOrDefault(net.minecraft.component.DataComponentTypes.POTION_CONTENTS,PotionContentsComponent.DEFAULT).matches(Potions.WATER)')
-    if name in ('RelicItem','Resident'):
+    if name in ('RelicItem','Resident','CavePlant'):
         s=s.replace('import net.minecraft.potion.PotionUtil;', 'import net.minecraft.component.type.PotionContentsComponent;')
         s=s.replace('PotionUtil.setPotion(new ItemStack(Items.POTION),Potions.WATER)', 'PotionContentsComponent.createStack(Items.POTION,Potions.WATER)')
     s=s.replace('import net.minecraft.client.item.TooltipContext;', 'import net.minecraft.item.tooltip.TooltipType;')
@@ -142,7 +142,7 @@ def adapt(name,s,version,loader):
         s=s.replace('new Identifier(ID, path)','Identifier.of(ID, path)')
         s=s.replace('"9ee78722-bda2-4071-b422-d87cba2d531a"', 'id("hollow_slowdown")')
     s=re.sub(r'\bStatusEffect (effect|type)\b(?!\()', r'net.minecraft.registry.entry.RegistryEntry<StatusEffect> \1',s)
-    s=re.sub(r'\b(?:dev\.deepwell\.explore\.)?Catalog\.(NUMB|HOLLOW|BLESSING|DIVING|MASKED|VISION)\b',
+    s=re.sub(r'\b(?:dev\.deepwell\.explore\.)?Catalog\.(NUMB|HOLLOW|BLESSING|DIVING|MASKED|VISION|PLEDGE)\b',
               r'net.minecraft.registry.Registries.STATUS_EFFECT.getEntry(dev.deepwell.explore.Catalog.\1)',s)
     s=s.replace('SoundEvents.ENTITY_GENERIC_EXPLODE,','SoundEvents.ENTITY_GENERIC_EXPLODE.value(),')
     s=s.replace('isSuitableFor(BlockState s)','isCorrectForDrops(net.minecraft.item.ItemStack tool,BlockState s)')
@@ -156,6 +156,13 @@ def adapt(name,s,version,loader):
     s=s.replace('.setDimensions(','.dimensions(').replace('.createSimpleBoundingBox(','.getSpawnBox(')
     s=s.replace('w.getLocalDifficulty(p),why,null,null','w.getLocalDifficulty(p),why,null')
     s=re.sub(r'\.damage\(1, player, \w+ -> \w+\.sendToolBreakStatus\((hand|ctx\.getHand\(\))\)\)',r'.damage(1, player, net.minecraft.entity.LivingEntity.getSlotForHand(\1))',s)
+    if name=='ChoiceBoard':
+        s=s.replace('icon.setCustomName(name);','icon.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,name);')
+    if name=='VillageLives':
+        s=s.replace('EntityAttributeModifier.Operation.ADDITION','EntityAttributeModifier.Operation.ADD_VALUE')
+        if version>=(1,21,0):
+            s=re.sub(r'private static final UUID TAX=[^;]+;', 'private static final net.minecraft.util.Identifier TAX=Deepwell.id("sold_hearts");',s)
+            s=s.replace('new EntityAttributeModifier(TAX,"deepwell_sold_hearts",','new EntityAttributeModifier(TAX,')
     if name in ('AbyssGenerator','DepthBiomes'):
         s=s.replace('import com.mojang.serialization.Codec;','import com.mojang.serialization.MapCodec;')
         s=s.replace('Codec<','MapCodec<').replace(').codec();',');')

@@ -20,7 +20,7 @@ import uuid
 from pathlib import Path
 
 from bundle import MOD_VERSION, OUT, jar_name
-from client_check import driver
+from client_check import driver, configure_display
 from fetch import CACHE, ROOT, api_distribution, configs, digest
 from runtime import ASSETS, asset_name, fabric_args, forge_client_args
 from server_check import server_args
@@ -33,11 +33,12 @@ NAMES=('RimAlpha','RimBeta')
 HOST='127.0.0.1'
 
 
-def drivers(v, loader):
+def drivers(v, loader, *, compose=None):
     result={}
     for side in ('server','client'):
         name='Link'+side.title()
         code=(Path(__file__).with_name('checks')/(name+'.java')).read_text('utf8')
+        if compose is not None:code=compose(code,side)
         if loader=='forge':
             handler='e.getServer()' if side=='server' else 'MinecraftClient.getInstance()'
             entry=f'''@net.minecraftforge.fml.common.Mod("deepwell_verify")
@@ -99,8 +100,7 @@ def setup(info,jars,*,control=False):
  </Loggers>
 </Configuration>""",'utf8')
         if side=='client':
-            (folder/'config').mkdir()
-            (folder/'config/fml.toml').write_text('earlyWindowControl=false\n','utf8')
+            configure_display(folder/'config',v,loader)
             opts=(ROOT/'tools/probe-options.txt').read_text('utf8')
             opts=opts.replace('renderDistance:7','renderDistance:4').replace('maxFps:45','maxFps:30')
             (folder/'options.txt').write_text(opts,'utf8')
@@ -184,7 +184,8 @@ def read_log(root,name):
     return ANSI.sub('',path.read_text('utf8',errors='replace')) if path.exists() else ''
 
 
-def play(wd,n,v,args):
+def play(wd,n,v,args,*,expected=None,signoff=(),ordered=False):
+    if ordered and v!=GAMES['forge']:raise ValueError('Staggered launches only apply to the Forge control')
     local=configure(wd)
     root=wd/f'round-{n}'
     root.mkdir()
@@ -202,25 +203,39 @@ def play(wd,n,v,args):
             if any(root.glob('*.fail')) or '[LINK] FAIL' in log:
                 raise RuntimeError(f'Probe failure in {root}')
             if (root/'done').exists():break
+            # The resident can leave after depositing the order. A disconnect
+            # during initial login cannot be that deliberate departure.
+            if 'lost connection:' in log and not all(k+' joined the game' in log for k in NAMES):
+                raise RuntimeError(f'Disconnect before both players joined in {root}')
             for key,child in group.items():
                 if key!='server':
                     client=read_log(root,key)
                     if 'Client disconnected with reason:' in client or 'Failed to connect to the server' in client:
                         raise RuntimeError(f'Disconnect during round {n}. See {root}/{key}.txt')
-                if child.poll() is not None:raise RuntimeError(f'Early exit in {root}/{key}.txt')
+                if child.poll() is not None:
+                    # Only the named resident may sign out early, once the server has
+                    # witnessed their deposit and requested an offline delivery.
+                    if key in signoff and child.returncode==0 and (root/(key+'.exit')).exists():
+                        continue
+                    raise RuntimeError(f'Early exit in {root}/{key}.txt')
             if len(group)==1 and 'Done (' in log:
                 assert local in log, 'Expected server on loopback'
                 print('Local server ready, round',n,flush=True)
-                for name in NAMES:group[name]=launch(wd,name,n,v,args,local)
+                for name in (NAMES[:1] if ordered else NAMES):
+                    group[name]=launch(wd,name,n,v,args,local)
+            if ordered and len(group)==2 and NAMES[0]+' joined the game' in log:
+                print('First player in world, starting second client',flush=True)
+                (root/'ordered').touch()
+                group[NAMES[1]]=launch(wd,NAMES[1],n,v,args,local)
             time.sleep(.4)
         else:raise RuntimeError(f'Timeout in {root}')
     finally:
         end(group,root)
     assert len(group)==3 and all(p.returncode==0 for p in group.values()),'Unexpected JVM exit'
-    return check_round(root,n)
+    return check_round(root,n,expected=expected)
 
 
-def check_round(root,n):
+def check_round(root,n,*,expected=None):
     events={}
     images={}
     for key in ('server',*NAMES):
@@ -233,6 +248,7 @@ def check_round(root,n):
     for name in NAMES:
         tasks=(['enter','together','launch','deep']+(['pay7'] if name==NAMES[0] else []) if n==1
                else ['reload']+(['pay7'] if name==NAMES[1] else [])+['rise7','pay6','rise6','return','home'])
+        if expected is not None:tasks=expected[name]
         assert [s.split()[1] for s in events[name]]==tasks,events[name]
         for task in tasks:
             assert (root/f'{name}-{task}.ack').is_file()
@@ -240,12 +256,18 @@ def check_round(root,n):
                 path=root/f'{name}-{task}.png'
                 assert path.stat().st_size>1500 and path.read_bytes()[:8]==b'\x89PNG\r\n\x1a\n',path
                 images[path.name]=digest(path,'sha256')
+        if expected is not None:continue
         if n==1:
             assert [int(s.split()[1].split('=')[1]) for s in events['server'] if s.startswith(name+' layer=')]==list(range(1,8))
         else:
             for layer in (7,6):
                 assert sum(s.startswith(name+f' ladder={layer} ') for s in events['server'])==1
-    return dict(round=n,events=events,screenshots=images)
+    result=dict(round=n,events=events,screenshots=images)
+    if (root/'ordered').exists():
+        server=read_log(root,'server')
+        assert server.index(NAMES[0]+' joined the game') < server.index(NAMES[1]+' joined the game')
+        result['launch_order']='second client started after first joined'
+    return result
 
 
 def verify(info,wd):
@@ -322,12 +344,12 @@ def results():
     return reports
 
 
-def run(loader,v=None):
+def run(loader,v=None,*,ordered=False):
     v=v or GAMES[loader]
     assert (loader=='fabric' and v in FABRIC_GAMES) or v==GAMES[loader]
     info=identity(v,loader)
     wd,args=setup(info,drivers(v,loader))
-    for i in (1,2):play(wd,i,v,args)
+    for i in (1,2):play(wd,i,v,args,ordered=ordered)
     report=verify(info,wd)
     assert identity(v,loader)==info
     closed_world(info,wd,report)
@@ -342,16 +364,18 @@ def main():
     parser.add_argument('--loader',choices=[*GAMES,'both'],default='both')
     parser.add_argument('--game',choices=[*FABRIC_GAMES,GAMES['forge']],help='Test only this reference build')
     parser.add_argument('--eula-agreed',action='store_true')
+    parser.add_argument('--ordered',action='store_true',help='Forge only. Start player two after the first login.')
     args=parser.parse_args()
     if not __debug__:parser.error('Use assertions')
     if not args.eula_agreed:parser.error('Read and accept the Minecraft EULA first')
+    if args.ordered and args.loader!='forge':parser.error('Use --loader forge for ordered launches')
     if args.game:
         loader='forge' if args.game==GAMES['forge'] else 'fabric'
         if args.loader not in (loader,'both'):parser.error('Unsupported loader for the selected test')
-        run(loader,args.game)
+        run(loader,args.game,ordered=args.ordered)
         return
     for loader in (GAMES if args.loader=='both' else [args.loader]):
-        for v in (FABRIC_GAMES if loader=='fabric' else (GAMES[loader],)):run(loader,v)
+        for v in (FABRIC_GAMES if loader=='fabric' else (GAMES[loader],)):run(loader,v,ordered=args.ordered)
 
 
 if __name__=='__main__':run_exclusive(main)

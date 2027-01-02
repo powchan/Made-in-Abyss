@@ -155,13 +155,22 @@ public final class ExpansionTests implements FabricGameTest {
             }
             ctx.assertTrue(w.getBlockState(pos).isOf(Blocks.GRAVEL) && e.count(Catalog.SEALED)==1 && e.count(Catalog.SHARD)==2
                     && p.getMainHandStack().getDamage()==1,"Incorrect brush rewards");
-            int slot=inv.getSlotWithStack(FindItem.seal(Stratum.RIM,false));
+            int slot=-1;
+            for(int n=0;n<inv.size();n++){
+                var test=inv.getStack(n);
+                if(test.isOf(Catalog.SEALED)&&FindItem.layer(test)==Stratum.RIM&&!FindItem.reverse(test)
+                        &&ItemTrail.seal(test)!=null){slot=n;break;}
+            }
             ctx.assertTrue(slot>=0,"Origin not saved");
+            var excavated=inv.getStack(slot);
+            var seal=ItemTrail.seal(excavated);
+            ctx.assertTrue(excavated.getNbt().getCompound("DeepwellTrail").getLong("Place")==pos.asLong(),"Missing coordinates");
             p.setStackInHand(Hand.MAIN_HAND,inv.removeStack(slot));
             p.setStackInHand(Hand.OFF_HAND,new ItemStack(Content.ECHO));
             e.click(pos.east());
             ctx.assertTrue(e.count(Catalog.relic(Relic.SUN_SPHERE))==1 && e.count(Catalog.SEALED)==0 && e.count(Content.ECHO)==0,
                     "Inversion output or consumption");
+            ctx.assertTrue(seal.equals(ItemTrail.seal(p.getMainHandStack()))&&ItemTrail.desires(6,p.getMainHandStack()),"History lost during inversion");
             for (var layer:Stratum.values()) for (int n=0;n<2;n++) {
                 p.setStackInHand(Hand.MAIN_HAND,FindItem.seal(layer,n==1));
                 e.click(pos.east());
@@ -174,7 +183,9 @@ public final class ExpansionTests implements FabricGameTest {
             p.setStackInHand(Hand.MAIN_HAND,FindItem.seal(Stratum.SEA,true));
             e.click(pos.east());
             var stone=WhistleItem.stone(p);
-            int owned=inv.getSlotWithStack(stone);
+            int owned=-1;
+            for(int i=0;i<inv.size();i++)if(inv.getStack(i).isOf(stone.getItem())&&WhistleItem.answers(inv.getStack(i),p)
+                    &&ItemTrail.seal(inv.getStack(i))!=null){owned=i;break;}
             ctx.assertTrue(owned>=0&&WhistleItem.answers(inv.getStack(owned),p),"No signed stone");
             friend.visit(w,pos.south().up());
             friend.hands(null,Catalog.WHISTLES.get(3));

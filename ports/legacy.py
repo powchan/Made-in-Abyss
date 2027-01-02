@@ -85,6 +85,7 @@ def old_fabric(name,s,version):
     return s
 
 def adapt(name,s,version,loader):
+    if name=='ChoiceBoard' and version<(1,19,3):s=s.replace('ItemStack quickMove(','ItemStack transferSlot(')
     if version<(1,19,2) and loader=='fabric':
         s=old_fabric(name,s,version)
     s=drawing(name,s,version)
@@ -133,6 +134,7 @@ def before_damage_registry(name,s,version):
     s=s.replace('import net.minecraft.entity.damage.DamageTypes;', '')
     s=s.replace('source.isOf(DamageTypes.OUT_OF_WORLD)','source==net.minecraft.entity.damage.DamageSource.OUT_OF_WORLD')
     s=s.replace('!src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS)','!"thorns".equals(src.getName())')
+    s=s.replace('src.isOf(net.minecraft.entity.damage.DamageTypes.THORNS)','"thorns".equals(src.getName())')
     def old_damage(m):
         name=m[1]
         method={'playerAttack':'player','mobAttack':'mob','thorns':'thorns','thrown':'thrownProjectile'}.get(name)
@@ -264,12 +266,12 @@ def registry_1192(name,s):
     }
     @Override protected void initDataTracker()''')
     if name=='BalloonItem':
-        s=s.replace('cargo.getNbt().getSizeInBytes() > 8192','oversize(cargo.getNbt())')
+        s=s.replace('cargo.getNbt().getSizeInBytes() > budget(cargo)','oversize(cargo.getNbt(),budget(cargo))')
         s=s[:s.rfind('}')]+'''
-    private static boolean oversize(net.minecraft.nbt.NbtCompound tag) {
+    private static boolean oversize(net.minecraft.nbt.NbtCompound tag,int limit) {
         try (var out=new java.io.DataOutputStream(java.io.OutputStream.nullOutputStream())) {
             net.minecraft.nbt.NbtIo.write(tag,(java.io.DataOutput)out);
-            return out.size()>8192;
+            return out.size()>limit;
         } catch (java.io.IOException ex) { return true; }
     }
 }

@@ -54,20 +54,56 @@ def inline(text):
         title, url = m.groups()
         if url.startswith("https://"):
             return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{title}↗</a>'
-        return f'<a href="#index">{title}</a>'
+        if url == "scale/README.md":
+            return f'<a href="七层探窟手记.html#cutaway/bridge">{title}</a>'
+        if url == "registry-audit.tsv":
+            return f'<a href="#index">{title}</a>'
+        raise ValueError(f"Missing offline route for {url}")
     s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, escape(text))
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     return re.sub(r"\x60([^\x60]+)\x60", r"<code>\1</code>", s)
 
 
+# Notes, unlike registered blocks, may cover more than one layer. Tag the
+# passages that do not start with a layer number (interviews, tables and
+# book notes) by subject. Never infer a layer just from a chapter number.
+NOTE_SECTIONS = {
+    "第一话能直接看见什么": "1", "从卷一的小图找回游戏里对应的东西": "1",
+    "在一层听声音、看路标": "1", "第九话那锅汤，为什么最后才放香草": "1",
+    "出了村，往哪边走": "6", "为什么在村里得先问对方想要什么": "6",
+    "仍能离村的人和留在村里的人": "6", "一层还会不会打不过": "1",
+    "铜线会不会走到一半被岩壁挡住": "6", "高度试验和正式存档": "1234567*",
+    "地标会不会压住遗物土": "1234567*", "井心会不会随着人移动": "1234567*",
+    "为什么罗盘指着井心，绳子却会停": "1234567*", "鉴定台上的十四件遗物": "1234567*",
+}
+BOOK_SECTIONS = {
+    1:"01", 2:"12", 3:"234", 4:"456", 5:"5", 6:"56", 7:"6", 8:"6", 9:"6",
+    10:"6", 11:"6", 12:"6", 13:"7", 14:"7", 15:"67",
+}
+
+
+def note_scope(heading, label, text):
+    if heading == "逐卷查阅记录":
+        book = re.match(r"\[第 (\d+) 卷", text)
+        return BOOK_SECTIONS.get(int(book[1]), "*") if book else "*"
+    if heading == "规则与冲突":
+        return {"价值与村落":"6", "叙事与时间":"6", "世界与入口":"01234567*"}.get(label, "1234567*")
+    if text[:2] in (ch+"层" for ch in DIGITS):
+        return str(DIGITS.index(text[0])+1)
+    return NOTE_SECTIONS.get(heading, "*")
+
+
 def read_notes():
     notes, levels, heading = [], [], "范围与来源"
     code = False
+    columns = None
     for line in REVIEW.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if line.startswith("```"):
             code = not code
             continue
+        if not line.startswith("|"):
+            columns = None
         if code or line.startswith("要重跑") or not line or line.startswith("# "):
             continue
         if line.startswith("## "):
@@ -76,11 +112,23 @@ def read_notes():
         if line.startswith("### "):
             heading = line[4:]
             continue
-        label, text, scope = heading, line.removeprefix("- "), ""
+        # Reviewers can mark multi-layer passages without putting metadata
+        # into the visible text of the Markdown document or its search index.
+        tag = re.search(r" <!-- layers=([0-7*]+) -->$", line)
+        if tag:
+            line = line[:tag.start()]
+        elif "<!-- layers" in line:
+            raise ValueError(f"Invalid note layer tag in {heading}")
+        label, text, scope = heading, line.removeprefix("- "), tag[1] if tag else ""
         if line.startswith("|"):
             parts = [s.strip() for s in line.strip("|").split("|")]
-            if parts[0].strip("-: ") == "" or parts[0] in ("深界与原作深度","核对项","装备","对照"):
+            if columns is None:
+                columns = parts
                 continue
+            if not parts[0].strip("-: "):
+                continue
+            if len(parts) != len(columns):
+                raise ValueError(f"Column count in {heading}")
             if len(parts) == 3 and parts[0][0] in DIGITS:
                 num, name, depth = re.split(r"\s*·\s*|，", parts[0], maxsplit=2)
                 if num != DIGITS[len(levels)]:
@@ -88,19 +136,23 @@ def read_notes():
                 levels.append([name,depth,inline(parts[1]),inline(parts[2])])
                 scope = str(len(levels))
                 label, text = name + " · " + depth, parts[1]+" "+parts[2]
-            elif len(parts) == 4 and parts[0].startswith("2.2.0-"):
+            elif columns[0] == "对照":
                 label = parts[0]
                 text = f"每个种子查到 {parts[1]} 个井心。12,288 次外围查询中，{parts[2]} 次指向另一座井。中央缺井 {parts[3]} 次。"
-            elif len(parts) == 4:
+            elif columns[0] == "装备":
                 scope = "1"
                 label = parts[0]
                 text = f"生命值从 {parts[1]} 降到 {parts[2]}，一次反击损失 {parts[3]} 点。"
+            elif columns[0] == "核对项":
+                label, text = parts
+            elif columns[0].startswith("2 × 2"):
+                label = columns[0]
+                text = "，".join(f"半径 {k} 格有 {v} 个世界" for k,v in zip(columns[1:],parts[1:]))+"。"
             else:
-                label, text = parts[0], " ".join(parts[1:])
-        if not scope and text[:2] in (ch+"层" for ch in DIGITS):
-            scope = str(DIGITS.index(text[0])+1)
-        if not scope and heading=="规则与冲突":
-            scope = "*"
+                label = (heading+" · "+parts[0]) if columns[0]!="试阅位置" else "首卷试阅第 "+parts[0]+" 处"
+                text = "。".join(k+"　"+v for k,v in zip(columns[1:],parts[1:]))+"。"
+        if not scope:
+            scope = note_scope(heading,label,text)
         notes.append([label, inline(text), scope, text,
                       bool(re.search(r"待核|待查|未确认|需核|未给出|需要对照|还不能|不足以", text))])
     if len(levels)!=7:
@@ -273,7 +325,7 @@ function collect(q,z,k,s){
     else others.push(i);
   });
   notes.forEach((r,i)=>{
-    if(z && r[2]!==z)return;
+    if(z && !r[2].includes(z))return;
     if(s==='todo'&&!r[4])return;
     if(s==='old'&&!/旧|存档|兼容/.test(referenceCorpus[i]))return;
     if(s==='basis'&&!r[1].includes('https://'))return;

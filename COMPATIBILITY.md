@@ -1,8 +1,10 @@
-# Made in Abyss 2.2.0-beta.6 安装与实测
+# Made in Abyss 2.2.0-beta.7 安装与实测
 
-[历次 Beta 更新日志](https://powchan.github.io/made-in-abyss/wiki/#changelog)　[选一个安装包](https://powchan.github.io/made-in-abyss/wiki/#install)　[图解手册 PDF](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Guide.pdf)　[校验与实测数据](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-2.2.0-beta.6-Verification.json)　[下载最新版](https://github.com/powchan/Made-in-Abyss/releases/latest)
+[历次 Beta 更新日志](https://powchan.github.io/made-in-abyss/wiki/#changelog)　[选一个安装包](https://powchan.github.io/made-in-abyss/wiki/#install)　[图解手册 PDF](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-2.2.0-beta.7-Guide.pdf)　[校验与实测数据](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-2.2.0-beta.7-Verification.json)　[下载最新版](https://github.com/powchan/Made-in-Abyss/releases/latest)
 
-第一次玩建议新建世界。旧区块里的建筑会保留，完整的奥斯、监视基地、悬湖与生骸村需要新地形。
+**已有存档先做完整备份。** 老村子不会自动挖出下街。找原来的摊主仍能看陈列架、村民名册和委托。想找下街的厨房和旧衣摊，建议到新世界看看。
+
+**主动献身和交接下一代都不可逆。** 在主世界用遗物恢复人性，仅适用于第六层上升受咒。详见[献身](https://powchan.github.io/made-in-abyss/wiki/#vow)与[交接](https://powchan.github.io/made-in-abyss/wiki/#successor)。
 
 ## 选择安装包
 
@@ -10,23 +12,23 @@
 
 | Minecraft | Java | Forge 版模组 | Fabric 版模组 | Fabric API 依赖 |
 | --- | ---: | --- | --- | --- |
-| 1.21.4 | 21 | [54.1.22](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.4-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.4-Fabric-2.2.0-beta.6.jar) | [0.119.4+1.21.4](https://modrinth.com/mod/fabric-api/version/p96k10UR) |
-| 1.21.3 | 21 | [53.1.16](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.3-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.3-Fabric-2.2.0-beta.6.jar) | [0.114.1+1.21.3](https://modrinth.com/mod/fabric-api/version/wLq4rGsB) |
-| 1.21.2 | 21 | — | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.2-Fabric-2.2.0-beta.6.jar) | [0.106.1+1.21.2](https://modrinth.com/mod/fabric-api/version/UEjZZNue) |
-| 1.21.1 | 21 | [52.1.22](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.1-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21.1-Fabric-2.2.0-beta.6.jar) | [0.116.19+1.21.1](https://modrinth.com/mod/fabric-api/version/xAFIszFy) |
-| 1.21 | 21 | [51.0.5](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.21-Fabric-2.2.0-beta.6.jar) | [0.102.0+1.21](https://modrinth.com/mod/fabric-api/version/oGwyXeEI) |
-| 1.20.6 | 21 | [50.2.17](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.6-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.6-Fabric-2.2.0-beta.6.jar) | [0.100.8+1.20.6](https://modrinth.com/mod/fabric-api/version/ocg4hG3t) |
-| 1.20.5 | 21 | — | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.5-Fabric-2.2.0-beta.6.jar) | [0.97.8+1.20.5](https://modrinth.com/mod/fabric-api/version/GCdY4I8I) |
-| 1.20.4 | 17 | [49.2.13](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.4-Forge-2.2.0-beta.6.jar) | [0.15.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.4-Fabric-2.2.0-beta.6.jar) | [0.96.11+1.20.4](https://modrinth.com/mod/fabric-api/version/htRy7kbI) |
-| 1.20.3 | 17 | [49.0.2](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.3-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.3-Fabric-2.2.0-beta.6.jar) | [0.91.1+1.20.3](https://modrinth.com/mod/fabric-api/version/Yolngp3s) |
-| 1.20.2 | 17 | [48.1.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.2-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.2-Fabric-2.2.0-beta.6.jar) | [0.91.6+1.20.2](https://modrinth.com/mod/fabric-api/version/8GVp7wDk) |
-| 1.20.1 | 17 | [47.4.32](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.1-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20.1-Fabric-2.2.0-beta.6.jar) | [0.92.13+1.20.1](https://modrinth.com/mod/fabric-api/version/yrEIcolH) |
-| 1.20 | 17 | [46.0.14](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.20-Fabric-2.2.0-beta.6.jar) | [0.83.0+1.20](https://modrinth.com/mod/fabric-api/version/n2c5lxAo) |
-| 1.19.4 | 17 | [45.4.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.4-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.4-Fabric-2.2.0-beta.6.jar) | [0.87.2+1.19.4](https://modrinth.com/mod/fabric-api/version/nyAmoHlr) |
-| 1.19.3 | 17 | [44.1.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.3-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.3-Fabric-2.2.0-beta.6.jar) | [0.76.1+1.19.3](https://modrinth.com/mod/fabric-api/version/jyKnHEDY) |
-| 1.19.2 | 17 | [43.5.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.2-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.2-Fabric-2.2.0-beta.6.jar) | [0.77.0+1.19.2](https://modrinth.com/mod/fabric-api/version/6g95K303) |
-| 1.19.1 | 17 | [42.0.9](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.1-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19.1-Fabric-2.2.0-beta.6.jar) | [0.58.5+1.19.1](https://modrinth.com/mod/fabric-api/version/3fY6NddT) |
-| 1.19 | 17 | [41.1.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19-Forge-2.2.0-beta.6.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.6/Made-in-Abyss-1.19-Fabric-2.2.0-beta.6.jar) | [0.58.0+1.19](https://modrinth.com/mod/fabric-api/version/3KmOcp6b) |
+| 1.21.4 | 21 | [54.1.22](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.4-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.4-Fabric-2.2.0-beta.7.jar) | [0.119.4+1.21.4](https://modrinth.com/mod/fabric-api/version/p96k10UR) |
+| 1.21.3 | 21 | [53.1.16](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.3-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.3-Fabric-2.2.0-beta.7.jar) | [0.114.1+1.21.3](https://modrinth.com/mod/fabric-api/version/wLq4rGsB) |
+| 1.21.2 | 21 | — | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.2-Fabric-2.2.0-beta.7.jar) | [0.106.1+1.21.2](https://modrinth.com/mod/fabric-api/version/UEjZZNue) |
+| 1.21.1 | 21 | [52.1.22](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.1-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21.1-Fabric-2.2.0-beta.7.jar) | [0.116.19+1.21.1](https://modrinth.com/mod/fabric-api/version/xAFIszFy) |
+| 1.21 | 21 | [51.0.5](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.21-Fabric-2.2.0-beta.7.jar) | [0.102.0+1.21](https://modrinth.com/mod/fabric-api/version/oGwyXeEI) |
+| 1.20.6 | 21 | [50.2.17](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.6-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.6-Fabric-2.2.0-beta.7.jar) | [0.100.8+1.20.6](https://modrinth.com/mod/fabric-api/version/ocg4hG3t) |
+| 1.20.5 | 21 | — | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.5-Fabric-2.2.0-beta.7.jar) | [0.97.8+1.20.5](https://modrinth.com/mod/fabric-api/version/GCdY4I8I) |
+| 1.20.4 | 17 | [49.2.13](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.4-Forge-2.2.0-beta.7.jar) | [0.15.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.4-Fabric-2.2.0-beta.7.jar) | [0.96.11+1.20.4](https://modrinth.com/mod/fabric-api/version/htRy7kbI) |
+| 1.20.3 | 17 | [49.0.2](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.3-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.3-Fabric-2.2.0-beta.7.jar) | [0.91.1+1.20.3](https://modrinth.com/mod/fabric-api/version/Yolngp3s) |
+| 1.20.2 | 17 | [48.1.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.2-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.2-Fabric-2.2.0-beta.7.jar) | [0.91.6+1.20.2](https://modrinth.com/mod/fabric-api/version/8GVp7wDk) |
+| 1.20.1 | 17 | [47.4.32](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.1-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20.1-Fabric-2.2.0-beta.7.jar) | [0.92.13+1.20.1](https://modrinth.com/mod/fabric-api/version/yrEIcolH) |
+| 1.20 | 17 | [46.0.14](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.20-Fabric-2.2.0-beta.7.jar) | [0.83.0+1.20](https://modrinth.com/mod/fabric-api/version/n2c5lxAo) |
+| 1.19.4 | 17 | [45.4.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.4-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.4-Fabric-2.2.0-beta.7.jar) | [0.87.2+1.19.4](https://modrinth.com/mod/fabric-api/version/nyAmoHlr) |
+| 1.19.3 | 17 | [44.1.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.3-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.3-Fabric-2.2.0-beta.7.jar) | [0.76.1+1.19.3](https://modrinth.com/mod/fabric-api/version/jyKnHEDY) |
+| 1.19.2 | 17 | [43.5.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.2-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.2-Fabric-2.2.0-beta.7.jar) | [0.77.0+1.19.2](https://modrinth.com/mod/fabric-api/version/6g95K303) |
+| 1.19.1 | 17 | [42.0.9](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.1-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19.1-Fabric-2.2.0-beta.7.jar) | [0.58.5+1.19.1](https://modrinth.com/mod/fabric-api/version/3fY6NddT) |
+| 1.19 | 17 | [41.1.0](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19-Forge-2.2.0-beta.7.jar) | [0.18.6](https://github.com/powchan/Made-in-Abyss/releases/download/v2.2.0-beta.7/Made-in-Abyss-1.19-Fabric-2.2.0-beta.7.jar) | [0.58.0+1.19](https://modrinth.com/mod/fabric-api/version/3KmOcp6b) |
 
 - 共 17 个游戏版本、15 个 Forge 包和 17 个 Fabric 包。MC 1.20.5 和 1.21.2 仅提供 Fabric。需要加载器时，请访问 [Forge](https://files.minecraftforge.net/) 或 [Fabric](https://fabricmc.net/use/installer/) 的安装页。
 - MC 1.19、1.19.1 和 1.19.2 的 Forge 版请等数据包加载完再创建世界。在 1.19.2 的自动测试里，界面刚出现就确认创建，曾生成只有原版维度的测试存档。等模组群系加载后，实测可进出和重开。
@@ -36,11 +38,11 @@
 
 ## 32 组版本的共同检查
 
-表中每个下载文件都在同一台电脑做过两项检查，合计 64 项。客户端与独立服分别启动，各自使用新建世界。客户端进深渊后穿过六道层界，在保存重开后用原入口回家。独立服写入并重新读取两份个人返程记录，核对材料与生物登记。每次启动还检查生物志里的 30 种当前生物和 68 个旧档条目能各自找到唯一的一页。最后关闭游戏，再检查测试存档。这 64 项检查分开运行，另有四组双客户端联机测试。
+表中每个下载文件都在同一台电脑做过两项检查，合计 64 项。客户端与独立服分别启动，各自使用新建世界。客户端进深渊后穿过六道层界，在保存重开后用原入口回家。独立服写入并重新读取两份个人返程记录，核对材料与生物登记。每次启动还检查生物志里的 30 种当前生物和 68 个旧档条目能各自找到唯一的一页。最后关闭游戏，再检查测试存档。这 64 项检查分开运行，另有四组双客户端往返和两组双客户端村庄测试。
 
-每个客户端留了 26 张往返截图。832 张图片的文件校验值各不相同，分辨率均为 1280 × 720。逐张统计颜色，未发现大面积纯色画面或典型的缺失材质亮紫色。这个筛查只能发现一部分渲染问题。判定条件和各图摘要放在 `screenshot_audit`。
+每个客户端留了 26 张往返截图。最终发布包的832张图片均为1280 × 720，校验值各不相同。每张图的写入时间都与对应的客户端截图日志落在同一秒。逐张统计颜色，未发现大面积纯色画面或典型的缺失材质亮紫色。这个筛查只能发现一部分渲染问题。判定条件和各图摘要放在 `screenshot_audit`。
 
-**穿上后切到第三人称**　每个客户端另开一个世界。戴上石灯探窟帽，再依次换上七层的整套护甲，每次检查客户端与服务端的头、胸、腿、脚四个装备栏。七套都从正面和背面各拍一次。每版留下 20 张截图，其中 15 张是正面戴帽和整套护甲图，32 版共 480 张装备图。见 `armor_views`。这一轮修复了 Fabric 1.19 渲染护甲时因材质路径错误而崩溃的问题。1.19.1 用同一修复，两版均通过。
+**穿上后切到第三人称**　每个客户端另开一个世界。戴上石灯探窟帽，再依次换上七层的整套护甲，每次检查客户端与服务端的头、胸、腿、脚四个装备栏。七套都从正面和背面各拍一次。每版留下 20 张截图，其中 15 张是正面戴帽和整套护甲图，32 版共 480 张装备图。见 `armor_views`。此前修复了 Fabric 1.19 渲染护甲时因材质路径错误而崩溃的问题。1.19.1 用同一修复，两版均通过。
 
 另外选了八组测试升降装置。Fabric 测 1.19.3、1.21.2、1.21.3、1.21.4，Forge 测 1.19、1.19.4、1.21.3、1.21.4。每组都查首位乘客在客户端和服务端的位置，确认五层下潜舱连续下降 176 步、共 44 格，再核验二层吊笼往返。这轮复测覆盖了先前五个新版本包中无法登舱的问题。
 
@@ -48,7 +50,7 @@
 
 ## 两个人能从同一口井回各自的家吗
 
-另开本机独立服，让两个图形客户端同时登录。Fabric 测了 1.20.2、1.20.3 和 1.20.4，Forge 测了 1.20.1。这四组都有两轮连接。三端分别运行，使用同一个版本的发布包。
+另开本机独立服，让两个图形客户端一起游玩。Fabric 同时启动两个客户端，Forge 让第一人先登录，再启动第二个客户端。Fabric 测了 1.20.2、1.20.3 和 1.20.4，Forge 测了 1.20.1。这四组都有两轮连接。三端分别运行，使用同一个版本的发布包。
 
 1. 两人在主世界的出发点分别是 `(48, 180, 16)` 和 `(127, 180, −80)`。各自用罗盘，到了同一个星纹门。两人分开下到 Y −346 的接水池，经过全部七层。Fabric 直接落水，Forge 抓绳下降。
 2. 第一人先在七层用掉一件遗物，另一人保留。两人退出，关服再开。检查各自的背包、落脚处和上行保护，第二人再用遗物。两人爬梯回六层，各用第二件，继续爬回五层。
@@ -56,25 +58,64 @@
 
 测试预置了工具、接水池和梯子。井口到下落点、水池到梯底、五层到回程门由程序定位。没有测试公网延迟和大型整合包。完整记录在 `dedicated_pairs`，复测步骤见[双客户端测试](ports/README.md#两台客户端连同一台独立服)。
 
-**同时登录**　此前在 1.20.4 Fabric 独立服上，两人同时第一次进服有机会断开。问题先后出现在动态注册表编码和 Fabric 注册表属性查询。1.20.2 至 1.20.4 的 Fabric 独立服现在会把这两步提前到开服时执行一次。开服时的这一步在本版的六轮测试中花了约 29 至 193 毫秒，玩家登录时仍按原流程同步。
+**同时登录**　此前在 1.20.4 Fabric 独立服上，两人同时第一次进服有机会断开。问题先后出现在动态注册表编码和 Fabric 注册表属性查询。1.20.2 至 1.20.4 的 Fabric 独立服现在会把这两步提前到开服时执行一次。开服时的这一步在本版的六轮测试中花了约 26.6 至 107.8 毫秒，玩家登录时仍按原流程同步。
 
 另在 1.20.5 Fabric 运行两轮双客户端同时登录测试。两轮均连接成功，该版本没有加入上述开服步骤。这一项只查登录，七层联机往返仅在前述四组测试中验证。
 
-**1.20.1 Forge 登录超时**　第一次双人往返时，两人都到了七层。关服重开后，只有一人进了世界，另一人连接超时。换一个新测试世界、不改设置，重新跑完了上面的往返。第一次失败与复测都收在 `forge_login_followup`。
+**1.20.1 Forge 的进服问题**　第一次测村庄和第一次测七层往返时，两台客户端同时启动，各有一次只有一人进了世界。两次都是服务端发起两次握手，完成一次，且掉线的不是同一名玩家。两次都还没有下井。另开本机独立服，只看两人能不能进游戏走动。下表每组都同时启动两个客户端，关服重开一次。
 
-为了把进服和下井分开查，又在本机用了两组 47.4.32 独立服。对照组服务端没有模组，另一组只装本版 JAR。两组都用客户端测试工具记录人物进世界后的站位。每一轮都启动或重启服务器，表里只计两人都进了世界的轮次。
+| 服务端 | 启动方式 | 首次进服 | 重开后 |
+| --- | --- | --- | --- |
+| 空白 Forge | 启动时直接连接 | 两人都进服 | 两人都进服 |
+| 只装本版 | 启动时直接连接 | 两人都进服 | 两人都进服 |
+| 空白 Forge | 等到主菜单再连接 | 两人都进服 | 有人断开，无人进服 |
+| 只装本版 | 等到主菜单再连接 | 两人都进服 | 两人都进服 |
 
-| 两个人怎么连 | 空白 Forge 服务端 | 只装来自深渊 |
-| --- | ---: | ---: |
-| 同时启动，用 Quick Play 直连 | 3 / 4 | 0 / 4 |
-| 同时启动，主菜单就绪 60 刻后再连 | 3 / 4 | 1 / 4 |
-| 第一人进世界并记下四次位置，再启动第二个客户端 | 4 / 4 | 5 / 6 |
+最后完成三轮村庄测试时，两个客户端仍同时启动。七层往返的两轮复测先让一人进服再启动另一台客户端。从主菜单登录空白服的第二轮，两人都没有完成握手。空白服的 mods 目录为空，两个客户端各有一个记录位置的测试程序。以上结果不足以判断掉线的原因。可以让一人先进入世界，能走动后再让同伴加入。未完成的轮次和登录对照都收在 `forge_login_followup`。
 
-最后一行有一次第一人就断开了，第二个客户端还没启动。错开启动且两人都进服的轮次里，第二人实际发起连接比第一人进世界晚 28 至 40 秒。另开连接调试日志后，装模组同时直连的两轮都成功。样本都来自同一台电脑，不能用来预测公网掉线率。空白服也发生过断开，模组组同时连接时失败更多，原因仍未查明。
+**旧版 Forge 的测试目录**　1.19 有一次在 Forge 整理启动配置时就退出了。我们给每个新测试目录预写了新版的窗口选项。换成各自加载器认识的设置后，1.19 至 1.20 的六版都用新目录重走了七层。改动只在测试工具里，玩家不用照着改配置。原始失败和复测范围见 `follow_up.legacy_fml`。
 
-**碰到时怎么办**　先让一人进世界，能走动后再让同伴连。有一次超时后，掉线一方回到主菜单，重连同一台测试服，两人就都进去了。另一人一直留在服内。这个重连测试又重开一次，两人首次尝试都连上了。
+**长距离下落**　1.20.1 Forge 47.4.32 独立服上，此前两名测试玩家长时间自由落体时都曾被判为悬空而断线。移除所有模组，换成超平坦主世界从 Y 300 落向水面，也复现了两次断线。测试保留服务器原有的飞行检查。建议在这个版本沿探窟绳分段下井。
 
-**长距离下落**　1.20.1 Forge 47.4.32 独立服上，两名测试玩家长时间自由落体时都曾被判为悬空而断线。移除所有模组，换成超平坦主世界从 Y 300 落向水面，也复现了两次断线。测试保留服务器原有的飞行检查。建议在这个版本沿探窟绳分段下井。
+## 进村时遇到寄宿兽
+
+1.21.4 Forge 的一趟测试中，玩家从上街下楼，附近的寄宿兽开始寻找拿着食物的人。内置服务器报错 `Can't find attribute minecraft:tempt_range`。之前逐种生物检查了生命上限，漏掉了诱食范围。
+
+给独立服增加这项检查后，1.21.2 Fabric 修复前的候选包也能重现。修复后的 1.21.2 Fabric、1.21.3 和 1.21.4 各自的 Fabric 与 Forge 共五个包，各开服两次。每次创建44种用到这项行为的实体，核对原版动物的10格范围并实际执行一次目标的启动判定。这里包含兼容旧存档的实体，实际野外物种数请查生物志。详见 `temptation_regression` 与[复测方法](ports/README.md#寄宿兽经过时崩溃)。
+
+1.20.5 Fabric 卖书和 1.20.6 Forge 换私藏时，东西已经换到，驱动再找同一个摊主时没等到界面。前两次没有记下距离，原因待核。复测让玩家先看见摊主，双方眼睛之间相距不到2.9格才交谈。两个安装包都没变。九种组合都重新打开摊位，从陈列架读到成书第二页。位置、交易材料和操作由驱动安排，详见 `trader_reach`。
+
+## 同伴不在线，欠他的钱该交给谁
+
+在 1.20.4 Fabric 和 1.20.1 Forge 各建一个独立服。两台测试客户端用不同的本机身份，每个服关掉再开两次。
+
+1. 第一人献身，在旅舍寄存一把刻过记号、损耗81点的铁斧，请同伴带回断崖丝。同伴打伤他，产生5颗珠子的赔偿。**第一人退出游戏后**，同伴先还2颗，账上仍欠3颗。还清后把丝交给村子，领走铁斧。
+2. 重开后，住民从委托中取回丝，把它留作纪念，戴着金头盔交接。送货的人在村里遇到前代。第二代出现在主世界，背包空着，账上还有5颗珠子。
+3. 再次重开。第二代下井，与同伴的井口相同，回程点不同。把蔷子果送给前代，同伴能在陈列架上看见这一颗。到眼底领回5颗珠子，第二次领取为零。
+
+这段测试安排了物品和站位。两端实际进服和操作菜单。关服后核对三份村庄账本和两个人每次退出时的数据。详见 `village_pairs` 和[复测步骤](ports/README.md#村中的交接和清算)。
+
+### 同名的前代会收错礼物吗
+
+1.20.4 Fabric 的一项 GameTest 用同一个身份接连交接7次，村中留下7位同名的前代。第一代收到的果子仍在。第八代在地表录下影像，回村把回想器送给第二代。重读村庄数据后，只有第二代的架子上多了一幅图。比对了画面里的每一个像素和记录地点，也检查了七支白笛的归属。
+
+这一步用了模拟访客和预备的材料。第一次交接和送礼走菜单，后六次交接调用服务端的办理方法。数据在内存里写成 NBT 再读回。上面的双人测试另查关服重开后的情况。细项见 `follow_up.lineage`。
+
+### 两份糖能换到一颗珠子吗
+
+1.20.4 Fabric 独立服重开后，让访客拿两份糖去喂落花黾。喂过第一只，马上再喂一次，手上还剩一份糖。换一只喂，攒齐两份尾光，拿原来那一叠交给织匠，得到一颗珠子。测试驱动负责放出生物、移动访客。取得、冷却和收购由模组处理。详见 `follow_up.rohana`。
+
+[一支苍笛，留给谁](https://powchan.github.io/made-in-abyss/wiki/#market/whistle)里的两行报价也在这次开服时核过。用三支苍笛分别留在六层、带去七层、在七层吹响再拿回来。每支各查两次，先查自己的，再把原物交给另一位访客。空管只收响过的笛，出18颗和20颗。豁碗只收转过手的三支，依次出9、12、12颗。这里查的是模组开出的价，没把同一支笛卖两回。详见 `follow_up.whistle_offers`。
+
+### 卖了左眼，能回家吗
+
+1.20.4 Fabric 和 1.20.1 Forge 各开一档，用左眼换了18颗珠子，没有献身。测试程序把人送到吊篮旁，略过上攀。点吊篮能回到出发点。喝完一桶牛奶，退出再进，人还在地面，生命上限20点，背包里18颗珠子，左边视野仍旧受限。详见 `village_sight`。
+
+### 旅舍拆掉了，交接还能办吗
+
+在 1.20.4 Fabric 和 1.20.1 Forge 的单人存档里各试一次。先卖掉两颗心，把16颗珠子存进末影箱，献身后拆掉卧茧。用测试工具把住民送往主世界，村子会将人带回。退出再进，死后点“重生”，他依旧留在村里，生命上限还是16点。
+
+回到村中，空手低头潜行，办完交接，第二代在主世界醒来。再经历一次死亡和重生，上限仍为20点。末影箱里的16颗珠子还在，村里也只有一位前代。这里用测试工具安排伤害和传送，重生、潜行和交接由测试客户端操作。详细记录在 `village_respawns`。
 
 ## 想接着玩旧档
 
@@ -82,7 +123,8 @@
 
 - **加装**。用原版 1.20.4 的隔离存档检查主世界。重新读取 4,096 个方块状态、箱子里的 19 颗绿宝石和 32 处远地高度，进深渊、连续过六道层界、重开后返回主世界。
 - **从 2.0.0 或 2.1.0 升级**。分别用两版的 1.20.4 Fabric 归档包新建测试世界，在里面放跨层玻璃、旧锚、物资并写入两条生物志记录。换成本版重开，检查旧门往返、旧钻转星之罗盘、星纹门独立工作，以及封旧门后基岩还原。另检查三个新生成的远端区块，跨七层共 840 个实心方块采样。
-- **从 2.2.0-beta.4 或 2.2.0-beta.5 升级**。分别用这两版发布的 1.20.4 Fabric 包新建世界。用星之罗盘入井，在七层先献一件遗物再保存。换包重开后，把人物放到六层测试点，确认上次付的保护生效。再献一件，移到五层测试点。两次越层各用掉一份保护，合计消耗两件遗物。个人返程点、跨层玻璃和生物志第 63、74 号记录都保留下来，传报船的信件只能领一次。Beta 5 还检查了第 95 号位的村民研究记录。以上四个历史版本的安装包校验值见实测记录 `additional_play` 中各项 `migration` 的 `previous_sha256`。
+
+- **从 2.2.0-beta.4、2.2.0-beta.5 或 2.2.0-beta.6 升级**。分别用这三版发布的 1.20.4 Fabric 包新建世界。用星之罗盘入井，在七层先献一件遗物再保存。换包重开后，把人物放到六层测试点，确认上次付的保护生效。再献一件，移到五层测试点。两次越层各用掉一份保护，合计消耗两件遗物。个人返程点、跨层玻璃和生物志第 63、74 号记录都保留下来，传报船的信件只能领一次。Beta 5、6 还检查了第 95 号位的村民研究记录。从 Beta 6 迁移还核对旧村里欠的5颗珠子和地底留下的青金石块，确认欠款没消失、旧建筑没被下街覆盖。以上五个历史版本的安装包校验值见实测记录 `additional_play` 中各项 `migration` 的 `previous_sha256`。
 - **第一次启动的提示**。旧存档中解锁过的导流锚和深层导流锚配方已撤下。Minecraft 首次整理配方书时可能报告找不到 `deepwell:relay` 或 `deepwell:deep_relay`。只在历史升级测试中将这两个 ID 的移除提示单列。遇到其他缺失内容，先退出并核对版本。
 - **老路与新规则**。旧档里已经生成的井和建筑不会被重画，旧锚不再改变力场。新旧世界都要在深层上行前主动献遗物。七到六、六到五各用一件。[返程与成骸恢复](https://powchan.github.io/made-in-abyss/wiki/#climb)
 
@@ -93,20 +135,24 @@
 | 场景 | 实际操作 |
 | --- | --- |
 | 1.20.4 Fabric · 第一趟 | 普通难度、无甲、自然刷怪、关闭自然回血。吹两次赤笛，刷两处纹土，采两块矿，爬绳回家时还有 20 点生命。鉴定两件遗物，合成测线盘。另放展示台查太阳玉的亮度从 0 到 15 再到 0。用备用罗盘回同一扇门，在深渊查夜视。另查七处地标、七张拓片和重复拓印 |
-| 1.20.1 Forge · 七层往返 | 生存模式备料后自行接绳，井口 Y 254 附近下到 Y −376 再返回。用 632 节绳、70 块圆石，途中停 92 次，两次主动献遗物，返回个人主世界落点 |
+| 1.20.1 Forge · 七层往返 | 关闭自然刷怪，测试工具发放物资后，在生存模式接绳，井口 Y 254 附近下到 Y −376 再返回。用 632 节绳、70 块圆石，途中停 92 次，两次主动献遗物，用带去的备用栅栏修好井口，满血回到主世界出发点（见 `follow_up.railing`） |
 | 1.20.4 Fabric 与 1.20.1 Forge · 一层实战 | 普通难度关回血，在 Y 199 的平地惹怒大蛇，先挨一击再用剑。无甲铁剑 8 次命中后剩 18 点生命，下界合金全套和剑 6 次命中后剩 19.568 点。未测坠崖等额外危险。[检查过程](docs/canon-review.md#一层还会不会打不过) |
 | 六组客户端 · 满饥饿进食 | 1.19、1.20.6、1.21.4 的 Forge 和 1.20.4、1.21.1、1.21.4 的 Fabric 各吃六份。生存模式下饱食度为 20 时，主手能吃完，每次只退一个碗。两端都核对了效果、等级和剩余时间 |
 | 1.20.4 Fabric · 双人 | 一名本机渲染客户端和一名进程内模拟的生存访客，从两处实际使用罗盘，落在同一座井口。两人穿过六道层界，七层仅一人先付，停服重开核对两人的数据。上行分段摆位核验四次独立消耗，中途访客再次退出，两人各自返家 |
 | 1.20.4 Fabric 与 1.20.1 Forge · 实景 | 两版分别用本人的白笛下潜、沿石道走到村口、双向经过天上瀑布。检查 8 个环境音事件及字幕。用键盘从生物志目录翻遍 30 种当前生物，用鼠标点选四层小鱼，另查 68 个旧档条目。每版 122 张截图，手册选用其中一部分和其他专项实拍 |
-| 1.20.4 Fabric · 观察 | 传报船阻挡和重开投递，回想器跨维度回看，三层幻象消退，龙鬃螺鸩争斗，渡界鸟与寄宿兽。游戏内中英文手册各查 44 页并点击目录跳到第五层 |
+| 1.20.4 Fabric · 观察 | 传报船阻挡和重开投递，回想器跨维度回看，三层幻象消退，龙鬃螺鸩争斗，渡界鸟与寄宿兽。游戏内中英文手册各查 54 页并点击目录跳到第五层 |
 | 1.20.1 Forge · 沿途 | 树居化石、墓坡埋葬塔、监视基地吊笼与望远镜、白箱，温泉石灯识别拟水、误饮，大王卵蜥警告和喂食，成骸后重开、恢复人性 |
 
-### 这一版的 14 组新玩法
+### 十八条双加载器实测路线
 
 下表每项都各跑了一次 1.20.4 Fabric 和 1.20.1 Forge。记录里的名字后面加 `-fabric` 或 `-forge`，就能在 `additional_play` 里找到对应的操作结果。场景间使用独立存档，测试工具会预置物资或调整起点。
 
 | 从哪里出发 | 做了什么 | 记录名 |
 | --- | --- | --- |
+| 监视基地和前线基地 | 在场上躲过三种预警再回击，完成三招切磋和耐压装具挑战 | `posts` |
+| 下街与市集 | 两种交易、藏品去向、确认页、回看地表影像、翻到成书第二页、手绘图翻面 | `bazaar` |
+| 六种愿望 | 分别检查六种外形、旧剪刀赔偿、工具刻记、训练要求和水下观察窗 | `bodies` |
+| 旅舍卧茧 | 留下帽子和纪念品，重开存档，新人回村与前代相见并送礼 | `succession` |
 | 奥斯星纹门 | 走过星见之丘和风车，从瀑布旁搭缆车回到出发的门。沿另一边的石阶去泉水里看罗盘，再下到石之方舟和鱼池 | `circuit`、`stone` |
 | 一层休息所 | 拿金粒跟鸟找巢，取回物品。煮汤、熏鱼肝、用绒羽生火烤肉 | `beak`、`soup` |
 | 遮光测试间 | 戴上石灯探窟帽，转头、放方块、吹笛、摘帽，核对画面和服务端的实际方块 | `cap` |
@@ -115,6 +161,8 @@
 | 六层村门 | 取得手绘图，切换目标。沿铜线经过两座钟塔到营地，对照真花与藏虫的花 | `village`、`meadow` |
 | 七层光带 | 走到会合点和两头的岔路。让角色受伤，查鸟群盘旋、包扎恢复和连续包扎的消耗 | `tide`、`rescue` |
 
+十日野外训练的计时边界在隔离测试里分段推进，没有连续守着游戏玩满十天。检查六种外形时使用了独立摆位，没有让一名住民在六种愿望间来回切换。游戏里一旦献身就不能改变形态。
+
 ### 换个游戏版本，照明、手绘图和做饭还能用吗
 
 选了六个客户端再做这三件事。Fabric 用 1.19、1.20.5、1.21.4，Forge 用 1.19、1.20.6、1.21.4。每个组合单独开三个世界。18 项都通过，详见 `version_interactions`。
@@ -122,6 +170,8 @@
 - **石灯探窟帽**　戴上后转头、放方块、吹笛，切第三人称再摘帽。灯光只在本机显示，照过的地方不会留下光源方块。
 - **生骸村手绘图**　在天平处取得地图，分别用按键和鼠标切换目的地，核对村口方位。
 - **野炊**　煮莉可汤、保存鱼肝、拿绒羽生火，烤一份鸟肉，最后把成品取出来。
+
+同一批六个版本又分别把两页日记交给摊主、打开第二页核对正文，再另开一个存档办交接，关掉重开后回村送礼。[1.20.5 引入物品组件](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5)，这两项特意核对书页和前代的纪念品。详见 `village_versions`。
 
 ### 从原版材料到带回十四条鉴定记录
 
@@ -145,7 +195,43 @@
 | 北 176 格 | 41 | 41 | 246 |
 | 南 176 格 | 39 | 132 | 248 |
 
-剖面取自 1.20.4 Fabric。另用 1.20.1 Forge 的同种子存档作对照。沿井心东西、南北两条取样带去重得到 47 个完整区块，共 8,085,504 个位置。5,147 处方块 ID 有别，其中草的两种注册名占 4,849 处。其余为洞穴藤蔓 226 处、泥土和草方块 45 处、铜 24 处、红蘑菇 2 处，还有一处雪块上方的薄雪。对照只查这两份存档里的方块 ID，不比较属性、方块实体或其他存档。复核数据见实测记录的 `terrain_sample`。
+剖面取自 1.20.4 Fabric。以 1.20.1 Forge 的同种子存档作对照。沿井心东西、南北两条取样带去重得到47个完整区块、8,085,504个位置。其中有 5,137 处方块 ID 不同，仅草的两种注册名就占 4,849 处。这里没有比较方块属性、方块实体和其他种子。详见 `terrain_sample`。
+
+### 两段楼梯会通到同一个地方吗
+
+[村图](https://powchan.github.io/made-in-abyss/wiki/#city/map)的路线从村门里起算。往右下楼到半页的书架，走57格，下行16格。到眼底要沿街走到最后一对房屋，全程76格，先上6格再下16格。台阶按水平一格算。
+
+按测试存档逐格检查屋顶以下的街道和楼梯。两种加载器各读了69,147个位置。只有一块铜的氧化程度不同。可连通的2,934个落脚点和18条路线一致。测的是方块能否落脚和通过，没有测走路时间，也没计入其他人挡路或改建。详见 `village_plan`。
+
+### 站在井心，脚下就一直是空的吗
+
+取了256个种子，用发布版的生成器填出井心附近的地形。从 Y 287 看到 Y −360，168条中心线上有东西挡路。把视线挪到旁边，在每个样本里都能找到2×2格的直通空间，最远的落在以井心为中心的15×15格方框内。没检查最后24格，也没给角色安排落点。
+
+另取1,024个地形种子，按顺序放入发掘点、地标和自然遗迹，检查222,588个有发掘点的区块。711,434个预定位置的土层、纹样和头顶两格都对得上。其中844个种子能在一层起始岩台48格内找到普通发掘点。这里测的是几轮生成会不会互相覆盖，没有让玩家走遍所有位置。分层统计见 `terrain_surveys`，复测见[移植说明](ports/README.md#发掘点和井心)。
+
+### 1,152格试验为什么不能直接装进旧档
+
+发布包的七层共672格。把三层和四层拉长，会改变往下每座据点的高度，旧桥、存档里的入口和返程层界也得一起迁移。开发测试另开两个世界，七层从上到下分别用96、112、288、320、64、160、112格。试验井从 Y 287 到 −864，核对了288个群系采样点、六个层界，并在基岩上一格格接起1,151格铜柱。
+
+最后一轮交替生成每种高度各36个基础地形区块，等待一个区块生成完成的中位数为13.838和18.767毫秒，第95百分位数分别为48.443和63.634毫秒。地标和生物不参加这项测试。这组数只描述这次生成，不能预测服务器帧率。可用 `.\gradlew.bat runGameTest -PheightTrial -Pprobes=DepthTrial` 重跑。
+
+在 1.20.4 Fabric 测试客户端上又做了四趟下落。视距分别设为5和10区块，每次从 Y 273 的同一个井口松手。对照井第206刻触水，试验井第330刻触水，四次落地都是满血。沿途没有切换世界。这里刻意选了畅通的井心并在底部放水。实际探窟没有这样的水池。详见[桥的实拍与每刻位置记录](docs/scale/README.md)和 `height_experiment`。
+
+## 村民名册里有4,096代人，街上会挤满吗
+
+在 1.20.4 Fabric 独立服固定加载村旁25个区块，关闭自然刷怪。用同一个测试身份写出连续交接的名册。每次交接都留下苹果和金头盔。重开后逐人核对身份、顺序、姓名、形态和物品。街上同时最多有12位前代，其他人可以从名册里找到。
+
+每组预热100刻后采400刻。没有接入图形客户端。探针让一名模拟访客每刻触发一次村内检查，实际游戏里每人每80刻才做一次。表中“整刻”取服务端开始与结束回调之间的时间，含村内检查，不含等待下个游戏刻、批量写入档案和存盘的时间。
+
+| 名册条数 | 街上前代 | 整刻中位数（毫秒） | 整刻95%分位（毫秒） | 村内检查中位数（微秒） | 村内检查95%分位（微秒） |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0 | 0 | 1.148 | 4.549 | 26.35 | 47.70 |
+| 12 | 12 | 0.927 | 2.211 | 37.70 | 70.60 |
+| 256 | 12 | 0.748 | 1.819 | 24.60 | 38.80 |
+| 4,096 | 12 | 0.715 | 1.817 | 24.30 | 46.40 |
+| 4,096（重开） | 12 | 1.380 | 2.374 | 61.80 | 114.80 |
+
+这2,000刻里，0刻超过50毫秒。包含4,096条记录的账本存盘后占 119,634 字节。实测数据在 `street_benchmark`。这次模拟没有计算大本成书或影像收藏的存储成本。
 
 ## 安装旧锚的存档会不会变慢
 
@@ -155,33 +241,36 @@
 
 | 旧锚数 | 样本数 | 中位数 | 95% 分位 | 最长 |
 | ---: | ---: | ---: | ---: | ---: |
-| 0 | 640 | 1.14 | 3.80 | 25.99 |
-| 64 | 640 | 1.06 | 3.01 | 8.94 |
-| 512 | 640 | 0.95 | 1.78 | 12.34 |
-| 2,048 | 640 | 1.07 | 2.76 | 10.17 |
-| 4,096 | 640 | 1.09 | 2.33 | 12.79 |
+| 0 | 640 | 1.03 | 3.93 | 43.24 |
+| 64 | 640 | 1.10 | 2.88 | 11.13 |
+| 512 | 640 | 0.97 | 2.04 | 14.05 |
+| 2,048 | 640 | 1.08 | 2.89 | 12.11 |
+| 4,096 | 640 | 1.08 | 2.45 | 7.70 |
 
-这 3,200 刻里，没有一刻超过 50 毫秒。耗时最长的一刻是 25.99 毫秒，出现在没有旧锚的对照组。旧锚从 0 增至 4,096 枚，每刻耗时的中位数从 1.14 毫秒变为 1.09 毫秒，没有随旧锚数量持续增长。
+3,200个采样刻里，有 0 刻超过50毫秒。为测卸载和重进，两人又一同离开，等四个区块卸载后返回。每组各走四次。
 
-两组又各做了四次往返。两名玩家离开，等四个区块自然卸载，再回到原处。**卸载期间两组都出现过超过 50 毫秒的游戏刻**。深板岩组共记录 104 刻，18 刻超过 50 毫秒，最长 70.47 毫秒。旧锚组共记录 101 刻，16 刻超过 50 毫秒，最长 55.97 毫秒。重载时各记录 96 刻，最长分别为 51.40 和 35.74 毫秒，只有深板岩组的一刻超过 50 毫秒。单凭这几次往返，没有办法把短暂停顿归因于旧锚。
+| 位置 | 阶段 | 记录刻数 | 超过50毫秒 | 95%分位（毫秒） | 最长（毫秒） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 普通方块 | 卸载 | 103 | 9 | 52.75 | 65.56 |
+| 旧锚 | 卸载 | 101 | 9 | 52.10 | 62.77 |
+| 普通方块 | 重进 | 96 | 0 | 26.21 | 37.89 |
+| 旧锚 | 重进 | 96 | 0 | 26.08 | 38.00 |
 
 **独立服对照**　1.20.4，测试时没有接入玩家。Fabric 和 Forge 各跑两批。第一批按「深板岩、旧锚、旧锚、深板岩」的顺序，第二批换成「旧锚、深板岩、深板岩、旧锚」。每次都新建一个世界，测完关服，再重开测一次。合计 16 个世界、32 轮。每轮预热 80 刻，交替记录各 160 个空闲刻和查询刻。查询时每刻取八个点，每十次另测一次平面和竖向读数。重开后，核对四个区块内共 4,096 个位置的方块和方块实体。32 轮的力场读数之和相同。
 
 | 加载器 | 放置的方块 | 空闲刻中位数（毫秒） | 查询刻中位数（毫秒） | 查询刻 95% 分位（毫秒） | 只计查询中位数（微秒） |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Fabric | 深板岩 | 1.692 | 1.429 | 3.995 | 15.10 |
-| Fabric | 旧锚 | 2.227 | 1.937 | 6.012 | 19.10 |
-| Forge | 深板岩 | 1.543 | 1.314 | 5.496 | 14.60 |
-| Forge | 旧锚 | 1.531 | 1.337 | 5.629 | 15.50 |
+| Fabric | 深板岩 | 1.250 | 1.197 | 3.581 | 13.55 |
+| Fabric | 旧锚 | 1.178 | 1.148 | 3.763 | 13.30 |
+| Forge | 深板岩 | 1.308 | 1.276 | 4.535 | 12.60 |
+| Forge | 旧锚 | 1.290 | 1.214 | 5.391 | 13.45 |
 
-每列先算每轮的统计值，再取同组八轮的中位数。合并两批后，与深板岩相比，4,096 枚旧锚组的查询刻中位数在 Fabric 上高 0.509 毫秒，在 Forge 上高 0.023 毫秒。单计查询代码，中位数分别高 4.00 和 0.90 微秒。
-
-按批次拆开看，第一批的查询刻中位数在 Fabric 和 Forge 上分别高 0.626 和 0.686 毫秒。换顺序后，Fabric 高 0.233 毫秒，Forge 低 0.080 毫秒。Fabric 空闲刻的合并中位数也高了 0.536 毫秒。两批有波动，这组测试没能把旧锚本身的成本与后台负载等因素完全分开。不能据此预测大型服务器的表现。两批的原始数据在实测记录的 `timings.dedicated` 和 `timings.dedicated_reverse`，合并值在 `timings.dedicated_combined`，时间单位为纳秒。
+每列先算各轮的统计值，再取同组八轮的中位数。每种加载器有两种顺序，完整记录在 `timings`。同一台电脑上，不同时间的后台负载、虚拟机预热和垃圾回收均会影响读数。
 
 新世界第一次请求区块时还没有放置对照方块。重开时旧区块又可能已经载入，所以这里不把 `requestChunksNs` 当作独立的磁盘重载耗时。离开再进入的耗时见上面的内置服测试。
 
 ## 数据与复测
 
 - 539 个方块、944 个物品登记项、98 个生物登记项、5 个其他实体。野外和据点可遇见 30 种生物，其余登记位保留旧记录。方块和物品也含旧档兼容项。
-- 845 条通用配方及解锁、635 张战利品表、48 个原版标签文件、适用版本的 7 个装备修理标签。中英文每种语言各 2,190 条。1.19 系列另有一把探窟刷、一条配方和一项译名。
+- 845 条通用配方及解锁、635 张战利品表、48 个原版标签文件、适用版本的 7 个装备修理标签。中英文每种语言各 2,758 条。1.19 系列另有一把探窟刷、一条配方和一项译名。
 - [测试命令与预置条件](ports/README.md)列出了如何构建模组、隔离创建世界、运行测试、检查关服后的存档并重建手册。[设定复核](docs/canon-review.md)列出游戏改编和待核项目。

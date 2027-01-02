@@ -21,8 +21,8 @@ public final class Notebook extends Screen {
     private static final int W = 306, H = 234;
     // Text ids are stable. Each optional field exercise sits next to
     // the route that leads to it, also for readers jumping from the map.
-    private static final int[] TRAIL={19,20,33,34,35,36,37, 21,22,38, 23,24,39, 25,26,40,
-            27,41,28, 29,42,30, 31,43,32};
+    private static final int[] TRAIL={19,20,44,33,34,35,36,37, 21,22,38,45, 23,24,39, 25,26,40,
+            27,41,28,46, 29,42,47,48,49,50,51,52,53,30, 31,43,32};
     public static final int PAGES=19+TRAIL.length;
     private int textId(){return page<19?page:TRAIL[page-19];}
     private int landing(int layer){
@@ -261,6 +261,16 @@ public final class Notebook extends Screen {
             case 41 -> row==0?Catalog.HAMA:row==1?Catalog.PAVING.asItem():Catalog.PRISM.asItem();
             case 42 -> row==0?Items.PAPER:row==1?Catalog.PLAN:Items.GLASS_BOTTLE;
             case 43 -> row==0?Catalog.WISP.asItem():row==1?Items.WATER_BUCKET:Catalog.DRESSING;
+            case 44 -> row==0?Items.WATER_BUCKET:row==1?Items.TORCH:Content.ECHO;
+            case 45 -> row==0?Items.WOODEN_SWORD:row==1?Items.GLASS_BOTTLE:Catalog.WHISTLES.get(2);
+            case 46 -> row==0?Catalog.CRADLE.asItem():row==1?Catalog.SEALED:Items.PAPER;
+            case 47 -> row==0?Items.WRITTEN_BOOK:row==1?Catalog.relic(Relic.GHOST_SEEK):Catalog.STAND.asItem();
+            case 48 -> row==0?Items.SHEARS:row==1?Catalog.PEARL:Catalog.BENCH.asItem();
+            case 49 -> row==0?Catalog.DARK_EYE.asItem():row==1?Items.ENDER_EYE:Items.HEART_OF_THE_SEA;
+            case 50 -> row==0?Catalog.COCOON.asItem():row==1?Catalog.SILK:Items.SHIELD;
+            case 51 -> row==0?Items.PUFFERFISH:row==1?Items.MAP:Catalog.RECORDER;
+            case 52 -> row==0?Items.CHEST:row==1?Band.LAMP_HAT:Items.WRITABLE_BOOK;
+            case 53 -> row==0?Catalog.relic(Relic.STAR_COMPASS):row==1?Items.NAME_TAG:Catalog.RECORDER;
             default -> throw new IllegalStateException("Unknown page "+leaf);
         };
         var layer=Stratum.values()[leaf/2];

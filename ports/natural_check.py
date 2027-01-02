@@ -15,7 +15,7 @@ def target_game():
     parser.add_argument('--forge',action='store_true')
     parser.add_argument('--compile',action='store_true')
     visits=parser.add_mutually_exclusive_group(required=True)
-    for name in ('soup','cap','village','armor'):
+    for name in ('soup','cap','village','armor','succession','bazaar'):
         visits.add_argument('--'+name,action='store_true')
     args=parser.parse_args()
     if args.forge and not configs()[args.game]['forge']:
@@ -26,8 +26,24 @@ def target_game():
 def adapt_visit(inc,game):
     if version(game)<(1,20,0):
         inc=inc.replace('player.getServerWorld()','player.getWorld()')
+        inc=inc.replace('var w=p.getServerWorld();w.getChunk(feet);','var w=p.getWorld();w.getChunk(feet);')
         inc=inc.replace('pos.toCenterPos()','Vec3d.ofCenter(pos)')
+    if version(game)>=(1,20,5) and 'var tag=diary.getOrCreateNbt();' in inc:
+        # The test creates the same two-page signed book on both sides of
+        # the 1.20.5 data component change. Keep the visible page checks.
+        i=inc.index('var tag=diary.getOrCreateNbt();')
+        loop=inc.index('for(var entry:new String[]{',i)
+        body=inc.index('pages.add(',loop)
+        end=inc.index('player.setStackInHand(Hand.MAIN_HAND,diary);',body)
+        inc=(inc[:i]+'var pages=new java.util.ArrayList<net.minecraft.text.RawFilteredPair<net.minecraft.text.Text>>();\n'
+             +inc[loop:body]+'''pages.add(net.minecraft.text.RawFilteredPair.of(net.minecraft.text.Text.literal(entry)));
+                    }
+                    diary.set(net.minecraft.component.DataComponentTypes.WRITTEN_BOOK_CONTENT,
+                        new net.minecraft.component.type.WrittenBookContentComponent(
+                            net.minecraft.text.RawFilteredPair.of("晚饭"),player.getName().getString(),0,pages,false));
+                    '''+inc[end:])
     if version(game)>=(1,21,2):
+        inc=inc.replace('feet.getZ()+.5,yaw,pitch);','feet.getZ()+.5,java.util.Set.of(),yaw,pitch,true);')
         inc=inc.replace('.getZ()+.5,0,0);','.getZ()+.5,java.util.Set.of(),0,0,true);')
     return inc
 
@@ -64,6 +80,10 @@ def main():
     meadow='--meadow' in sys.argv
     grove='--grove' in sys.argv
     swoop='--swoop' in sys.argv
+    succession='--succession' in sys.argv
+    bazaar='--bazaar' in sys.argv
+    bodies='--bodies' in sys.argv
+    posts='--posts' in sys.argv
     source=probe(release,loader)
     inc=Path(__file__).with_name('checks').joinpath('MemoryVisit.inc' if memory else 'RideVisit.inc' if riding else 'NaturalVisit.inc').read_text('utf8')
     if red:
@@ -131,6 +151,25 @@ def main():
         inc=Path(__file__).with_name('checks').joinpath('BeakVisit.inc').read_text('utf8')
     if meadow:
         inc=Path(__file__).with_name('checks').joinpath('MeadowVisit.inc').read_text('utf8')
+    if succession:
+        inc=Path(__file__).with_name('checks').joinpath('SuccessionVisit.inc').read_text('utf8')
+        restart=source[source.index('            case 17 -> {'):source.index('            case 19 -> {')]
+        restart=restart.replace('if(!ready || !world.getBlockState(gate).isOf(Content.GATE))return;', 'if(!ready || world.getRegistryKey()!=World.OVERWORLD)return;')
+        inc=inc.replace('            // SAVE_AND_LOAD\n',restart)
+    if bazaar:
+        checks=Path(__file__).with_name('checks')
+        helper=(checks/'SuccessionVisit.inc').read_text('utf8')
+        source=source.replace('photo(mc,"00-compass");','photo(mc,"00-compass");server(mc,this::captureDaylight);')
+        inc=(checks/'BazaarVisit.inc').read_text('utf8')+helper[helper.index('    private static void moveTo('):]
+    if bodies:
+        checks=Path(__file__).with_name('checks')
+        helper=(checks/'SuccessionVisit.inc').read_text('utf8')
+        inc=(checks/'BodiesVisit.inc').read_text('utf8')+helper[helper.index('    private static void moveTo('):]
+    if posts:
+        checks=Path(__file__).with_name('checks')
+        helper=(checks/'SuccessionVisit.inc').read_text('utf8')
+        stations=(checks/'BodiesVisit.inc').read_text('utf8')
+        inc=(checks/'PostsVisit.inc').read_text('utf8')+stations[stations.index('    private void station('):stations.index('    private void glass(')]+helper[helper.index('    private static void moveTo('):]
     if '--quick' in sys.argv:
         inc=inc.replace('if(++camera<labels.length)','if(false)')
     source=source[:source.index('            case 5 -> {')]+adapt_visit(inc,release)
@@ -142,6 +181,35 @@ def main():
     summary=inspect_run(run,'client',release,loader)
     (run/'observations.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),'utf8')
     if summary['diagnostics']:raise RuntimeError(summary['diagnostics'])
+    if posts:
+        frames=next((run/'proof').iterdir())
+        if not any('Posts PASS:' in e for e in summary['events']):raise RuntimeError('Missing successful bout')
+        for label in [kind+'-'+cue for kind in ('foot','pressure') for cue in ('0','1','2','go')]+['foot-finished','pressure-enter','pressure-won']:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        print('Verified sparring and pressure by keyboard on',release,loader,run)
+        return
+    if bodies:
+        frames=next((run/'proof').iterdir())
+        if not any('Bodies PASS' in e for e in summary['events']):raise RuntimeError('No restitution proof')
+        for label in ['0'+str(i)+'-wish' for i in range(1,7)]+['07-training','07-practice','08-hall','09-window',
+                '10-window','11-comparison','12-price','13-tailor','14-lend','15-wear','16-bound','17-repay','18-court','19-ink','20-sign','21-signed']:
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        print('Verified six visual fixtures, posts and restitution on',release,loader,run)
+        return
+    if bazaar:
+        frames=next((run/'proof').iterdir())
+        if not any('Bazaar PASS' in e for e in summary['events']):raise RuntimeError('No playback proof')
+        for label in ('01-gate','02-map','03-market-plan','04-artisan','05-offer','06-transfer','07-stairs','08-street','09-stand','10-cabinet','11-view','12-court','13-street-actor','15-street-actor','17-street-actor','19-street-actor','20-street-visit','21-reading','22-cartographer','23-barter','24-barter-price','25-sold','26-binder','27-diary','28-permission','29-library','30-first','31-second'):
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        print('Verified daylight, six stalls, archive and map on',release,loader,run)
+        return
+    if succession:
+        frames=next((run/'proof').iterdir())
+        if not any('Succession PASS' in e for e in summary['events']):raise RuntimeError('Missing second life')
+        for label in ('01-eye','02-desires','03-vow','04-body','05-house','06-handoff','07-surface','08-reunion','09-memento','10-gift'):
+            if not (frames/(label+'.png')).is_file():raise RuntimeError('Missing '+label)
+        print('Verified succession with a full restart on',release,loader,run)
+        return
     if armor:
         frames=next((run/'proof').iterdir())
         names={'00-compass','lamp-dark','lamp-lit','lamp-removed','lamp-hat','armor-cap'}

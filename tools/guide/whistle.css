@@ -1,0 +1,29 @@
+.whistleCase { margin-block:1rem }
+.whistleStory,.whistleCase .bid { display:grid; align-items:center; gap:.5rem 1.1rem }
+.whistleStory { grid-template-columns:3.25rem minmax(0,1fr) minmax(0,1fr); padding:.12rem 0 1rem }
+.whistleStory .pixel { width:3rem; height:3rem; margin-top:1rem }
+.whistleStory select { padding:.55rem .4rem }
+.whistleCase .bids { border:1px solid var(--line); background:var(--paper) }
+.whistleCase .bid { padding:.55rem .7rem; grid-template-columns:2.3em minmax(0,1fr) 6.5rem 7.4rem; gap:.4rem .6rem }
+.whistleCase .bid+.bid { border-top:1px solid var(--hair) }
+.whistleCase [data-deal] { display:inline-flex; align-items:center; justify-content:center; gap:.3rem;
+  color:var(--blue); font-size:.92rem; border:1px solid #adbec7; min-height:2.4rem; background:var(--white); padding:.22rem .35rem }
+.whistleCase [data-deal] .pixel { width:1.45rem; height:1.45rem }
+.whistleCase [data-deal]:hover { color:var(--dark-red); border-color:var(--red) }
+.whistleCase [data-deal][aria-pressed=true] { background:#f9eee7; border-color:var(--red); color:var(--dark-red); box-shadow:inset 3px 0 var(--red) }
+.whistleCase .bid b { color:var(--strong) }
+.whistleCase [data-stall=former] button,.whistleCase [data-stall=self] button { grid-column:3/-1 }
+.whistleCase .bid>span { color:var(--mute); font-size:.92rem; line-height:1.5 }
+.whistleCase .bid.unavailable span { grid-column:2/-1 }
+.whistleCase #fluteEnd { margin:.8rem 0 0; font-weight:500; line-height:1.72; min-height:3.45em }
+@media(max-width:690px){
+  .tools.whistleCase { padding:.75rem .7rem }
+  .whistleStory { grid-template-columns:2.25rem minmax(0,1fr); gap:.55rem .65rem }
+  .whistleStory .pixel { grid-row:span 2; margin-top:0; width:2.25rem }
+  .whistleStory select { padding:.45rem .32rem; font-size:1rem }
+  .whistleCase .bid { grid-template-columns:2.3rem minmax(0,1fr); padding:.6rem; gap:.45rem }
+  .whistleCase .bid [data-deal] { grid-column:1/-1; grid-row:2; min-height:2.6rem }
+  .whistleCase .bid [data-deal$=Money] { margin-right:54% }
+  .whistleCase .bid [data-deal$=Item] { margin-left:49% }
+  .whistleCase #fluteEnd { min-height:5.16em }
+}

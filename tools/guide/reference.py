@@ -2,9 +2,13 @@
 
 from collections import Counter
 from html import escape
+from pathlib import Path
+import re
 
 from .routes import LAYERS, NAMES, ROMAN
 from .names import RELICS
+from .relic_sources import BEDS
+from .village import TABLES
 
 LANDMARKS = ("rim/grave", "forest/base", "fault/wreck", "goblets/hut", "sea/dive", "city/workshop", "vortex/cliff")
 SIDE = ("rim/dig", "forest/skyfall", "fault/trail", "goblets/garden", "sea/fish", "city/spring", "vortex/spiral")
@@ -48,7 +52,17 @@ TUTORIALS = {
         ("city/map", "绘制生骸村手绘图", "交给村民一张纸，再按图寻找市集、工房和眼底。"),
         ("trade", "在生骸村交易", "交换货物、使用价值天平以及偿还债务。"),
     ),
+    "villagers": (
+        ("stations/camp", "和栈铃拆三招", "看准横扫、收网和直刺。训练中接水、盛汤、扎营。"),
+        ("stations/ido", "取得检查资格", "在前线基地交样品、挑战装具，或带纸去两处观察窗。"),
+        ("market/first", "用一本书换眼镜", "看半页的价钱，查私藏的去向，翻阅村里收下的书。"),
+        ("market/history", "给旧镐刻记", "把工具交给同伴，再到村里看转手和修补记录。"),
+        ("market/debt", "讨回剪刀的赔款", "借剪刀给绕线，等村子裁定损失，再去眼底收钱。"),
+        ("vow", "成为村里的生骸", "五种代价和六副身体，逐项看过再做决定。"),
+        ("successor", "留下前代", "选住处和手艺，交接探窟者，在同一存档里回来见他。"),
+    ),
     "players": (
+        ("vow/errands", "托同伴带货", "一人留在村里挂单，另一人从外面带回想要的东西。"),
         ("whistles/signal", "向附近的同伴报位", "使用苍笛或更高级的笛子发送坐标。"),
         ("post/send", "寄送物品", "整备传报船，选择收件人并确认头顶净空。"),
         ("sea/dive", "乘坐下潜舱", "用白笛启动下潜舱，检查同伴的乘坐位置。"),
@@ -68,6 +82,7 @@ PLACES = (
 )
 
 STATIC = {
+    **TABLES,
     "survey": ("测线盘的定位目标", ("副手", "站立使用", "潜行使用"), (
         ("空", "本层主地标", "本层另一处地点"),
         ("纸", "本层主地标", "本层主地标"),
@@ -135,6 +150,23 @@ def table(book, caption, headers, rows):
             f'<tbody>{"".join(content)}</tbody></table></div>')
 
 
+def depths(layers):
+    """Read the two coordinate schemes from their sources. Metres are lore, Y levels are game data."""
+    root = Path(__file__).resolve().parents[2] / "src"
+    java = (root / "main/java/dev/deepwell/world/Stratum.java").read_text("utf8")
+    trial = (root / "probe/java/dev/deepwell/world/DepthTrial.java").read_text("utf8")
+    low = int(re.search(r"MIN_Y\s*=\s*(-?\d+)", java)[1])
+    span = int(re.search(r"SPAN\s*=\s*(\d+)", java)[1])
+    edges = [int(n) for n in re.search(r"EDGES\s*=\s*\{([^}]+)\}", trial)[1].split(",")]
+    if (low, span, edges[0], edges[-1], len(edges)) != (-384, 96, 288, -864, 8):
+        raise ValueError("Refresh the depth comparison with the cutaway")
+    metres = [0, 1350, 2600, 7000, 12000, 13000, 15500]
+    for i, layer in enumerate(layers):
+        bottom = low + (6-i)*span
+        depth = f"{metres[i]:,}～{metres[i+1]:,}" if i<6 else "15,500起，深度未知"
+        yield (layer, depth, f"{bottom}～{bottom+span-1}".replace("-", "−"), str(span), str(edges[i]-edges[i+1]))
+
+
 def render(book, word, lang, grades):
     def link(key, label):
         return f'[[{key}|{label}]]'
@@ -152,8 +184,12 @@ def render(book, word, lang, grades):
     if word in STATIC:
         return grid(*STATIC[word])
     if word in TUTORIALS:
-        return grid({"basics":"生存入门", "crafts":"制作与收集", "players":"多人游戏"}[word] + "教程",
+        return grid({"basics":"生存入门", "crafts":"制作与收集", "players":"多人游戏", "villagers":"人物与村庄"}[word] + "教程",
                     ("教程", "内容"), [(link(url, label), what) for url, label, what in TUTORIALS[word]])
+    if word == "depths":
+        result = grid("原作深度与模组高度", ("层", "原作深度（米）", "游戏坐标 Y", "层高（格）", "试验层高（格）"),
+                      depths(layers))
+        return result + '<p class="depthSource">原作数据见<a href="https://www.takeshobo.co.jp/sp/made-in-abyss/abyss_guide/index.html">竹书房《奈落指南》</a>。深度自井口向下计，游戏里的Y值向下递减。</p>'
     if word == "itinerary":
         return grid("各层的主要地点", ("层", "主地标", "另一处定位点", "其他地点"),
                     zip(layers, sites, other, PLACES))
@@ -172,11 +208,18 @@ def render(book, word, lang, grades):
                     [(layers[i], f"{h}格", f"{c}件", f"约{10*(i+1)}秒")
                      for i, (h, c) in enumerate(zip((6,6,9,12,15,24,24), (16,16,8,4,2,1,1)))])
     if word == "drops":
-        return grid("副手留空时的鉴定结果", ("出土层", "日纹", "月纹", "发掘副产物"),
+        return grid("原生矿层的鉴定结果与各层通用副产物", ("出土层", "日纹", "月纹", "发掘副产物"),
                     [(layers[i], relic(2*i), relic(2*i+1), drop + (" ×2" if i < 6 else " ×1"))
                      for i, drop in enumerate(DROPS)])
+    if word == "deposits":
+        def sides(row, i):
+            a,b = row[2*i:2*i+2]
+            return " ／ ".join(link("finds/" + t, lang["item.deepwell." + t]) for t in (a,b))
+        return grid("同一层的四种出土地点（每格先日纹、后月纹）",
+                    ("深界", "原生矿层", "残墙下", "盘根间", "旧营火旁"),
+                    [(ROMAN[i], *(sides(row, i) for row in BEDS)) for i in range(7)])
     if word == "offerings":
-        return grid("可消耗的遗物", ("出土层", "纹样", "遗物", "品级"),
+        return grid("可用于返程的遗物（列出原生矿层的出处）", ("出土层", "纹样", "遗物", "品级"),
                     [(layers[i//2], ("日纹", "月纹")[i%2], relic(i), lang[f"deepwell.grade.{grade}"])
                      for i, grade in enumerate(grades) if grade <= 1])
     if word == "whistles":

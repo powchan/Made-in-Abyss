@@ -16,7 +16,7 @@ from prepare import version
 
 RESULTS=CACHE/'reports'
 NOISE=re.compile(r'Realms|authlib|Yggdrasil Key Fetcher/ERROR\].*Failed to request yggdrasil public key|Authentication service|api\.minecraftservices\.com|profile key|Failed to (?:verify|authenticate|fetch user)|signature public key|Minecraft session service|sessionserver\.mojang',re.I)
-PROBLEMS=re.compile(r'/(?:ERROR|FATAL)\]|(?:Unable|Failed) to (?:load model|load texture|bake model)|Missing textures in model|missing model for|Couldn.t (?:parse|load) (?:data|tag|recipe)|Failed to parse recipe|Unbound values in registry|MATRIX FAIL',re.I)
+PROBLEMS=re.compile(r'/(?:ERROR|FATAL)\]|(?:Unable|Failed) to (?:load model|load texture|bake model)|Missing textures in model|missing model for|Couldn.t (?:parse|load) (?:data|tag|recipe)|Failed to parse recipe|Unbound values in registry|UUID of added entity already exists:.*Resident|MATRIX FAIL',re.I)
 ANSI=re.compile(r'\x1b\[[\d;]*m')
 
 def inspect_run(wd,kind,game=None,loader=None):

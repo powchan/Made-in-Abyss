@@ -13,8 +13,8 @@ SCENARIOS={
     'full': 'All seven layers both ways in survival',
     'walk':'Seven layers, 72 habitat photos',
     'walk_forge':'Seven layers, 72 habitat photos',
-    'book_1':'44 pages; 0 overflows',
-    'book_2':'44 pages; 0 overflows',
+    'book_1':'54 pages; 0 overflows',
+    'book_2':'54 pages; 0 overflows',
     'delivery':'Survival post, flight and one delivery after restart',
     'photo':'Survival recovery, recording and replay',
     'start':'Red whistle, brush, mine, climb, gate, sun sphere and chart',
@@ -32,6 +32,10 @@ SCENARIOS={
 
 
 FIELD_TRIPS={
+  'posts':('Sparring and pressure with real keyboard movement and sword swings','Posts PASS:','foot-finished','pressure-won'),
+    'bazaar':('Village field trip, dinner and public record','Bazaar PASS:','01-gate','31-second'),
+    'bodies':('Six silhouettes and training plus restitution','Bodies PASS:','01-wish','21-signed'),
+    'succession':('Succession reloaded and confirmed with a physical former explorer','Succession PASS:','01-eye','10-gift'),
     'cap':('Local projection, selection, direction, block replacement, whistle and removal', 'Hat changed local light only', 'lamp-dark', 'lamp-removed'),
     'circuit':('Star hill from compass, mill, rest, lift and safe return to same gate', 'Full circuit on foot and winch', 'quay-flags', 'quay-horizon'),
     'stone':('Stone steps, lens, ark and pool at full health', 'Compass observed by spring', 'bank-5', 'bank-14'),
@@ -133,8 +137,8 @@ def from_client(key,name,expected):
     if key.startswith('book_'):
         language='zh_cn' if key=='book_1' else 'en_us'
         assert 'lang:'+language in (w/'options.txt').read_text('utf8').splitlines()
-        assert data['screenshots']==45
-        details=dict(language=language,pages=44)
+        assert data['screenshots']==55
+        details=dict(language=language,pages=54)
     if key=='full':
         for y in (-288,-192):
             assert sum(f'y={y},' in s and 'alive, coverage spent' in s
@@ -175,13 +179,16 @@ def from_suite(key,record):
     if key.startswith('migration/'):
         assert key.split('/')[1]==record['previous'] and record['previous_sha256']==digest(w/'previous.jar.disabled','sha256')
         assert any('840 solid samples across seven layers' in e for e in record['events'])
-        if record['previous'] in ('2.2.0-beta.4','2.2.0-beta.5'):
+        if record['previous'] in ('2.2.0-beta.4','2.2.0-beta.5','2.2.0-beta.6'):
             assert any('preview retained personal arrival, paid VII, journal 63 and 74' in s for s in record['events'])
             assert any('crossed staged VII and VI with two payments' in s for s in record['events'])
             item.update(journal_indices=[63,74],staged_protected_crossings=2)
-            if record['previous']=='2.2.0-beta.5':
+            if record['previous'] in ('2.2.0-beta.5','2.2.0-beta.6'):
                 assert any('retained village study 95' in s for s in record['events'])
                 item['journal_indices'].append(95)
+            if record['previous']=='2.2.0-beta.6':
+                assert any('old village foundations, five pearls of debt once, fresh explorer' in s for s in record['events'])
+                item.update(old_foundation=True,legacy_debt=5,automatic_vow=False)
         item.update(previous=record['previous'],previous_sha256=record['previous_sha256'],
                     old_recipe_ids=sorted(set(re.search(r'deepwell:\w+',s).group()
                                              for s in record['retired_recipe_messages'])))
@@ -203,7 +210,14 @@ def published_frames(manifest, checked):
     choices=json.loads(Path(manifest).read_bytes())
     dest=ROOT/'docs/field'
     record=json.loads((dest/'manifest.json').read_bytes())
-    assert record['version']==MOD_VERSION and len(record['captures'])==121
+    assert record['version']==MOD_VERSION and len(record['captures'])==166
+    from continuity import illustrations
+    checked=dict(checked)
+    for key,folder,report,labels in illustrations():
+        assert key not in checked and key not in choices
+        checked[key]=dict(report,file=report['filename'])
+        choices[key]=folder
+        assert all(record['captures'][name]['scenario']==key for name in labels)
     results={}
     for stem,entry in record['captures'].items():
         assert re.fullmatch(r'[a-z0-9-]+',stem),stem
@@ -233,7 +247,7 @@ def checks(manifest):
             report[k]=from_client(k,choices[k],'Two normal survival duels')
         if k.startswith('meal-'):
             report[k]=from_client(k,choices[k],'Six full-hunger meals.')
-    for k in ('compass','pair','upgrade','migration/2.0.0','migration/2.1.0','migration/2.2.0-beta.4','migration/2.2.0-beta.5'):
+    for k in ('compass','pair','upgrade','migration/2.0.0','migration/2.1.0','migration/2.2.0-beta.4','migration/2.2.0-beta.5','migration/2.2.0-beta.6'):
         report[k]=from_suite(k,json.loads((Path(manifest).parent/choices[k]).read_bytes()))
     assert set(report)==set(choices)
     return report

@@ -64,6 +64,10 @@ public final class FieldJournal extends ExplorerItem {
                     s.hunter?null:s.food(),s.reward(),null));
         }
         ServerLivingEntityEvents.AFTER_DEATH.register((victim,source)->{
+            if(victim instanceof ServerPlayerEntity guest){
+                dev.deepwell.explore.Reparation.injury(guest,source,true);
+                FieldPractice.onDeath(guest);
+            }
             if(source.getAttacker() instanceof ServerPlayerEntity p&&victim instanceof net.minecraft.entity.mob.HostileEntity)
                 study(p,victim);
         });

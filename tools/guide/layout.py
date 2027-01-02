@@ -8,13 +8,14 @@ GROUPS = (
     ("导航", ("home", "install", "changelog", "tutorial", "kit", "progress")),
     ("深渊", (*LAYERS, "atlas", "cutaway")),
     ("游戏内容", ("blocks", "items", "life", "finds", "recipes", "food")),
+    ("人物与村庄", ("stations", "market", "vow", "successor")),
     ("游戏机制", ("climb", "excavation", "whistles", "post", "trade")),
 )
 OTHER = {
     "kit": ("progress", "atlas", "climb"), "progress": ("kit", "climb", "atlas"),
     "rim": ("kit", "forest", "excavation"), "forest": ("rim", "fault", "life"),
     "fault": ("forest", "goblets", "climb/rope"), "goblets": ("fault", "sea", "climb/offerings"),
-    "sea": ("goblets", "city", "climb/protection"), "city": ("sea", "vortex", "trade"),
+    "sea": ("goblets", "city", "climb/protection"), "city": ("sea", "vortex", "market"),
     "vortex": ("city", "climb", "atlas/map"), "cutaway": ("atlas", "progress"),
     "climb": ("finds", "progress", "post"), "post": ("whistles", "climb"),
     "finds": ("excavation", "climb/offerings", "trade/scale"), "life": ("forest/lens", "food", "trade"),
@@ -22,8 +23,10 @@ OTHER = {
     "changelog": ("install", "tutorial"), "tutorial": ("install", "progress", "kit"),
     "atlas": ("progress", "cutaway", "items"), "whistles": ("excavation", "sea/dive", "post"),
     "excavation": ("whistles", "finds", "kit"), "food": ("rim/kitchen", "sea/fish", "trade"),
-    "trade": ("city", "food", "finds"), "items": ("blocks", "recipes", "finds"),
+    "trade": ("market", "city", "food"), "items": ("blocks", "recipes", "finds"),
     "blocks": ("items", "recipes", "atlas"),
+    "stations": ("forest", "sea", "excavation"), "market": ("city", "trade", "vow"),
+    "vow": ("market", "successor", "climb"), "successor": ("vow", "market", "progress"),
 }
 LABELS = {
     "climb/rope":"使用探窟绳", "climb/offerings":"返程遗物", "climb/protection":"第六、七层的上升",
@@ -43,7 +46,7 @@ def sidebar(book):
     assert set(BOOK) | {"home"} == {k for _, group in GROUPS for k in group}
     out = []
     for group, keys in GROUPS:
-        if book.short and group in ("深渊", "游戏机制"):
+        if book.short and group in ("深渊", "游戏机制", "人物与村庄"):
             continue
         if book.short and group == "导航":
             keys = ("home", "kit", "rim", "climb", "install", "changelog")
@@ -157,9 +160,10 @@ PORTALS = (
     ("recipes","prism","合成与烧炼"), ("food","riko_soup","食物与烹饪"),
     ("atlas","ruin_chart","地标与结构"), ("climb","field_meter","上升负荷"),
     ("whistles","white_whistle","探窟笛"), ("excavation","sealed_relic","发掘与鉴定"),
-    ("trade","value_pearl","生骸村交易"), ("post","mail_balloon","传报船"),
+    ("trade","value_pearl","普通交易"), ("post","mail_balloon","传报船"),
     ("cutaway","vortex_imprint","大穴剖面"), ("tutorial","star_compass","教程"),
-    ("canon","ghost_seek","设定对照"),
+    ("stations","moon_whistle","教官与主任"), ("market","village_map","生骸村市集"),
+    ("successor","recollection","探窟者交接"), ("canon","ghost_seek","设定对照"),
 )
 
 
@@ -185,7 +189,7 @@ def feature(book, folder):
         ("rim/wind", "quay-windmill", "星见之丘", "星见之丘位于奥斯井口。沿嵌铜的栈道走到风车下方，可以乘缆车前往瀑布休息所。"),
     ) if book.short else (
         ("rim/wind", "quay-windmill", "星见之丘", "奥斯井口的风车下有一座缆车站，连接星见之丘与下方的瀑布休息所。"),
-        ("city/village", "village-top", "生骸村", "第六层的聚落伊路布鲁。村中有食堂、织匠的摊位和可以打磨白笛的工房。"),
+        ("successor", "08-reunion", "探窟者交接", "把这一生留在生骸村，下一代就能从主世界出发。回村后翻开名册，还能找到曾经的自己。"),
     )
     return "".join(f'<article><a href="{book.url(key)}"><img src="{book.asset(folder/(photo+".jpg"))}" '
                    f'alt="" width="1280" height="720">{title}</a><p>{words}</p></article>'
@@ -208,12 +212,14 @@ def front(book, rows, folder, depth, tag):
     )
     shortcuts = "".join(link(book, k, n) for k,n in simple)
     notes = "".join(f'<li><time datetime="{row.day}">{row.day[5:]}</time><a href="#changelog/{row.version}">'
-                    f'<b>Beta {row.version.split(".")[-1]}</b>　{escape(row.title)}</a></li>' for row in rows[:6])
+                    f'<b>Beta {row.version.split(".")[-1]}</b>　{escape(row.title)}</a></li>' for row in rows)
     fresh = f'<a href="#changelog/{latest.version}">v{latest.version}</a>'
     links = (("kit/prepare","制作星之罗盘"), ("climb/rope","在井壁上接绳"),
              ("sea/whistle","刻制白笛"), ("rim/kitchen","烹饪莉可汤"),
              ("city/map","取得生骸村手绘图"), ("climb/protection","从第七层返回"),
-             ("atlas/map","合成七层立体地图"), ("vortex/care","救助同伴"))
+             ("atlas/map","合成七层立体地图"), ("vortex/care","救助同伴"),
+             ("market/first","用一本书换眼镜"), ("vow","献身与村中生活"),
+             ("stations/camp","在森林里住十天"), ("successor/pack","交接前要收好什么"))
     if not full:
         links = (("rim/grove","寻找备用发掘点"), ("rim/lamp","制作石灯探窟帽"),
                  ("rim/nest","寻找锤嘴鸟巢"), ("rim/kitchen","烹饪莉可汤"),

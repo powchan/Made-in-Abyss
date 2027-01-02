@@ -1,129 +1,129 @@
 {
-  "version": "2.2.0-beta.6",
+  "version": "2.2.0-beta.7",
   "game": "1.20.4",
   "loader": "Fabric",
-  "jar": "Made-in-Abyss-1.20.4-Fabric-2.2.0-beta.6.jar",
-  "sha256": "662099fa72b64e4b23903f72bb86731dcfe9063930e3bf64b7a51091dda48b83",
+  "jar": "Made-in-Abyss-1.20.4-Fabric-2.2.0-beta.7.jar",
+  "sha256": "ea1ed93286b18aaba2f8497a3fa9f8ffdd217539d918e24a5818e4a3f20db84c",
   "pages": {
     "forest_carrion": {
       "page": 67,
-      "sha256": "24ad4fe40753a2b143333dd31df1c0706ddc34a0d650a1218961d72fb7ff28b2"
+      "sha256": "730674cc8e858497c8e8c48da9d4958d35f3acbeef3e14f8c14947688d0bee6c"
     },
     "goblets_orbpiercer": {
       "page": 68,
-      "sha256": "b7ddfaa5df4dfc1f21f51090923ec7af57be5da8c8cb787812671d4d0aa39d56"
+      "sha256": "b8a066a0a9a0097a80617c7bcfa201081b3cff796adeede904f72bb225baa995"
     },
     "city_weaver": {
       "page": 70,
-      "sha256": "e3340d7507b9ba4a0f802ef7ce4ed9c9b05fd56fc894232e8350452e28073194"
+      "sha256": "fb64d1e5ce27be0ba06a9d2cf50d879a9dd890e66ddab0b01451ab0e43195954"
     },
     "city_cook": {
       "page": 71,
-      "sha256": "20f0f8881ff5979779f114c5eeb4be7c95946094e8be1b78879068c435bca1f0"
+      "sha256": "892dbc881178f0e01c14eaf6a0e73ee21ba97e979e26e34e8704c49f319bc52e"
     },
     "city_turbinid": {
       "page": 72,
-      "sha256": "12a62731c39deff67bbdf6752ca7627a4e76e0276c5d46d08931c7e1745a3967"
+      "sha256": "67f0e9a32c77951d5d48382ec2ac44159a758486b946fc27694241749a1c494e"
     },
     "rim_crimsonjaw": {
       "page": 73,
-      "sha256": "ed29cac7fff59e4301420e02d06d7ae40e7e0ee11385af5ccfa766173b51f0b3"
+      "sha256": "69c2bb81615c1d6bdc206dcdabdeee34d8f1892cbbe4afe3297e4057590da49e"
     },
     "city_mist": {
       "page": 74,
-      "sha256": "df508f4478edc81c99873d5a3acd450fa8c583a12d257ba1f0de6736fb414cc4"
+      "sha256": "0f03c2aff9d4f6b7cd56b8c4c69f16df4cf3956eba6650ae5734e721e5e1997c"
     },
     "rim_hammerbeak": {
       "page": 75,
-      "sha256": "0c92b7171b07d34fb41fb0e7f4fd9c3fa1be8fe1aa76f657e68b5aae1d3bb02b"
+      "sha256": "d2760bb0b60903cc5af4a721d310ec1b828020c1674ed9f013729246dc640fb5"
     },
     "rim_gankimasu": {
       "page": 76,
-      "sha256": "bbe20a17e9148fb12c9ae1356ccbc029d21ab70e8a9c6ff99d04386501fc319a"
+      "sha256": "907ec862db43f6bc75fa02ea5aa46acd26688b50e5a4b37c58134a413b50491b"
     },
     "rim_gokouge": {
       "page": 77,
-      "sha256": "85ff4810bff4274757667755c98ea80848d09603f2797e553dd58eef7611362c"
+      "sha256": "41a9eb739f8e857f65da82dca86c0d0ffb53058d7952c745d3eee29b5657e3fc"
     },
     "forest_rohana": {
       "page": 78,
-      "sha256": "622e3103559e516015c3855960cedf38afa44686f32d70cce83172d995d3c879"
+      "sha256": "d6e8299be1661d22897c65787a34dee708c099c7e5da9aba04531b98b1c7213d"
     },
     "forest_ottobasu": {
       "page": 79,
-      "sha256": "e23df5ebf2fbfbed559be35471d9d08f2691e747c4c0b567802a5f1c5fdcd0a8"
+      "sha256": "514289b7ad0d5ea5f463bbbc48f2eef6014a1945b89909752f1329485197b2f1"
     },
     "forest_inbyo": {
       "page": 80,
-      "sha256": "481e3d16cd86dc0848136ed0a48dd97fa18fcdfb86dca4c38fbeafdde85d5279"
+      "sha256": "271d5a6b3928ba2396c2781a6b77379293e7de0d7782f7dc54be18be21eb9378"
     },
     "fault_madokajack": {
       "page": 81,
-      "sha256": "5642b7c6ff082ef9e7b8a88f0469198b5e82783bdcaf17971fab4662a66d2e7c"
+      "sha256": "c6acd6dbf0bf6ca780aa9dc17d88d965b6a8618a8d8fcf929eff4bdccd06cdfd"
     },
     "fault_neritantan": {
       "page": 82,
-      "sha256": "8d0c79f1a75796ccf99e4b10de2ab53e2f6b73bc764c46e42955e97bf742c52d"
+      "sha256": "c58ee6799651461957a580c096e9ffe9c37e7305af49226aab25a76329216d5e"
     },
     "goblets_takeguma": {
       "page": 83,
-      "sha256": "ef01badce79d7d47de0917b5e3b45614bf4f294adbc33483206e56e765d99c74"
+      "sha256": "fb9dde4a2f69116920abfd960108cf90e4a5cdee72528023a6643b4011ceddf0"
     },
     "goblets_onitsuchibashi": {
       "page": 84,
-      "sha256": "8880b84236162c73c8d60023f5f9daf770799e79b43bb33031f8a9a7e65122a4"
+      "sha256": "800a20ae60bc25bd7c592b8999c651c2240bd7f981ec75c7cc9b4db7db7a24c3"
     },
     "goblets_kuongatari": {
       "page": 85,
-      "sha256": "420403a49e4f4328d4df716a2c127013fb8321ecf5a7c68079cf5e60758bfe07"
+      "sha256": "edcdc151e9675bb5cd0c1692e6dea3f1534a947647ea304606f93e171535480b"
     },
     "sea_kassyogashira": {
       "page": 86,
-      "sha256": "ece39bd8684d488f0fddf44e7fca769ec86abb391effc917f605e0b214b118a5"
+      "sha256": "79c572e628daa881b36e558515bf0bdf568c52693aef00499467328019df9f2a"
     },
     "sea_hamashirama": {
       "page": 87,
-      "sha256": "766bad2976faec659c680a471e36636757977fd773d974ef760e7d1fae93b6f4"
+      "sha256": "39c2e384da3a89646bb29400c9bd80c057cf3e97e22bf445b4aed195d32b38d9"
     },
     "city_mizoujack": {
       "page": 88,
-      "sha256": "0af13c79fea79a4eca67420b8af34047122812b91c759319f60c1890e5aeb46e"
+      "sha256": "405e8c349b2980b756c638a311f97c682d2808219a5ac92da50676d06e50a5ce"
     },
     "vortex_abductor": {
       "page": 89,
-      "sha256": "83eb058f996168a157d966f29a60b29cd37bbfa7be3df73ea0f2b586d2b90d0e"
+      "sha256": "3f688f2a3260b42d2434eb36450dfd2892a33bd3c21ff8b0ed9b3ef856a4eeed"
     },
     "city_yadone": {
       "page": 90,
-      "sha256": "34bed32776ea17a435860bc17195516f663012c3ab4ae8154f989a714c3b07c4"
+      "sha256": "1238df0614b4c62d5c9865bc2b9f42bdd5d1b8ae550f4bc113236366dbce9dc8"
     },
     "city_daiokaburi": {
       "page": 91,
-      "sha256": "aac45d0a70b876b781a2c6f53e6c344a71400a2d78251eec452d6843ba682fab"
+      "sha256": "c34007c84356b35fe247c492f10fb7fa81248343f04c54b671f083875738f727"
     },
     "rim_sakawatari": {
       "page": 92,
-      "sha256": "181bc83b647bf3cfe51e712f541b6f54f7056749c3837f96804002a74af9db18"
+      "sha256": "3ba680fe29972ac8b1fdb55519e4c5015643189fb033ff6d56e57c263126af57"
     },
     "fault_amakagame": {
       "page": 93,
-      "sha256": "0f75d92dd02bcab72e4adb52b7b99858973f21f8395e3cd492615b6dbed72d44"
+      "sha256": "9ffa4c07818f82a72105764d1e9c6c083a59ffb6b717b46f8602aea03e30180d"
     },
     "sea_edusan": {
       "page": 94,
-      "sha256": "fcdd9c11b7ccd11d0c9370bc4474976d45682b20431a6e7ebb5f77aff114fe6b"
+      "sha256": "d9e700d58b99e613447cc4dc07face8d42d5c13ab5aff455c975555f480998fe"
     },
     "city_local": {
       "page": 95,
-      "sha256": "4d94b81f1209cb0f3ad52030e88f2a79da9be35d3f7ac6f6a9b38c56b6ec6771"
+      "sha256": "7d9bbb895d9e1c2fc95df70b6962bb39d3f81670d11957c52f80bcbbabe5d5d6"
     },
     "vortex_tidebird": {
       "page": 96,
-      "sha256": "9ef9f1c2cc8cc398038c589e778db974d8d60c70dfdfe1330aab3b7cae8c9987"
+      "sha256": "044ec116cb3682a2371da3534178247f7ef961e580785469a01f0874cc016dfc"
     },
     "goblets_springfish": {
       "page": 97,
-      "sha256": "4103a2dae3aa8cab19f641f854887af97fc9eee7fef6fe903a6bb59f06185f53"
+      "sha256": "57c3d3199800307350b8e7021d723f49d9f83445c0fece81dfef5177afe2a6b0"
     }
   }
 }

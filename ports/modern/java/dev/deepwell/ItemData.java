@@ -26,9 +26,9 @@ public final class ItemData {
         change.accept(data);
         write(stack,data);
     }
-    public static boolean unsuitable(ItemStack stack,RegistryWrapper.WrapperLookup registries) {
+    public static boolean unsuitable(ItemStack stack,RegistryWrapper.WrapperLookup registries,int budget) {
         if (stack.contains(DataComponentTypes.BLOCK_ENTITY_DATA) || stack.contains(DataComponentTypes.CONTAINER))
             return true;
-        return stack.encode(registries).getSizeInBytes()>8192;
+        return stack.encode(registries).getSizeInBytes()>budget;
     }
 }

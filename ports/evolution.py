@@ -123,6 +123,7 @@ def render(name,s,version):
         state='''    static final class Pose extends net.minecraft.client.render.entity.state.LivingEntityRenderState {
         boolean charging, stunned, special, threat;
         float swing, growth;
+        int identity;
     }
     EntityModel<Pose> view() {
         return new EntityModel<Pose>(root) {
@@ -138,6 +139,7 @@ def render(name,s,version):
 '''
         if wild:
             s=s.replace('mob instanceof dev.deepwell.wild.Resident r&&r.special()', 'pose.special')
+            s=s.replace('mob instanceof dev.deepwell.wild.Resident villager?villager.appearance():0','pose.identity')
             s=s.replace('mob instanceof dev.deepwell.wild.ShellLizard l&&l.isAttacking()', 'pose.threat')
             s=s.replace('dev.deepwell.wild.ShellLizard.sizeOf(e)', 'pose.growth')
             s=s.replace('        super(material(species));','')
@@ -158,6 +160,7 @@ def render(name,s,version):
                 pose.charging=mob instanceof CLASS h && h.charging();
                 pose.stunned=mob instanceof CLASS h && h.METHOD();
                 pose.special=mob instanceof dev.deepwell.wild.Resident r&&r.special();
+                pose.identity=mob instanceof dev.deepwell.wild.Resident villager?villager.appearance():0;
                 pose.threat=mob instanceof dev.deepwell.wild.ShellLizard l&&l.isAttacking();
                 pose.growth=dev.deepwell.wild.ShellLizard.sizeOf(mob);
                 pose.swing=mob.getHandSwingProgress(partial);
@@ -187,6 +190,16 @@ def blocks(name,s):
 def mobs(name,s,version):
     world='net.minecraft.server.world.ServerWorld'
     s=s.replace('EntityAttributes.GENERIC_', 'EntityAttributes.')
+    # From 1.21.2 TemptGoal reads TEMPT_RANGE even without any bait nearby.
+    # The vanilla animal builder supplies the 10-block default. MobEntity
+    # alone does not. Keep the original builder for entities without that AI.
+    if name in ('Fauna','Species'):
+        mob='MobEntity.createMobAttributes()'
+        animal='net.minecraft.entity.passive.AnimalEntity.createAnimalAttributes()'
+        if s.count(mob)!=1:raise ValueError('Check temptation attributes: '+name)
+        if name=='Species':
+            animal='(hunter||trader||skill.equals("daiokaburi")?'+mob+':'+animal+')'
+        s=s.replace(mob,animal)
     s=s.replace('n.setCanEnterOpenDoors(false);','')
     s=s.replace('.type().create(client.world)', '.type().create(client.world,net.minecraft.entity.SpawnReason.LOAD)')
     s=s.replace('var entity=type.create(w);','var entity=type.create(w,why);')
@@ -218,6 +231,7 @@ def mobs(name,s,version):
     s=s.replace('e.damage(w.getDamageSources()', 'e.damage(('+world+')w,w.getDamageSources()')
     s=s.replace('a.damage(getDamageSources().thorns','a.damage(damageWorld,getDamageSources().thorns')
     s=re.sub(r'(\w+)\.damage\(p\.getDamageSources\(\)',r'\1.damage(p.getServerWorld(),p.getDamageSources()',s)
+    s=s.replace('p.damage(npc.getDamageSources()', 'p.damage(w,npc.getDamageSources()')
     s=s.replace('player.damage(player.getDamageSources()','player.damage(player.getServerWorld(),player.getDamageSources()')
     s=re.sub(r'(\w+)\.damage\(getDamageSources\(\).mobAttack',r'\1.damage(('+world+r')getWorld(),getDamageSources().mobAttack',s)
     return s
@@ -230,6 +244,8 @@ def modern_items(s):
 
 def adapt(name,s,version,loader):
     s=s.replace('net.minecraft.client.option.ParticlesMode', 'net.minecraft.particle.ParticlesMode')
+    if name=='VillageLives':
+        s=s.replace('at.getZ()+.5,p.getYaw(),0);','at.getZ()+.5,java.util.Set.of(),p.getYaw(),0,true);')
     if name=='CompassView':
         s=s.replace('d.drawTexture(PLATE,','d.drawTexture(net.minecraft.client.render.RenderLayer::getGuiTextured,PLATE,')
     if name=='VillageSheet':
